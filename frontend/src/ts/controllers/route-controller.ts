@@ -6,6 +6,19 @@ import * as TestState from "../test/test-state";
 import { navigationEvent, type NavigateOptions } from "../events/navigation";
 import { authEvent } from "../events/auth";
 import { isDevEnvironment } from "../utils/env";
+import { getStoredToken } from "../utils/custom-auth";
+
+async function loadAdminPage(
+  page: Parameters<typeof PageController.change>[0],
+  options: NavigateOptions,
+  params?: Record<string, string>,
+): Promise<void> {
+  if (getStoredToken() === null) {
+    await navigate("/boshqaruv-paneli-x9", options);
+    return;
+  }
+  await PageController.change(page, params ? { ...options, params } : options);
+}
 
 //source: https://www.youtube.com/watch?v=OstALBk-jTc
 // https://www.youtube.com/watch?v=OstALBk-jTc
@@ -129,55 +142,55 @@ const routes: Route[] = [
   {
     path: "/boshqaruv-paneli-x9/dashboard",
     load: async (_params, options) => {
-      await PageController.change("adminDashboard", options);
+      await loadAdminPage("adminDashboard", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/users",
     load: async (_params, options) => {
-      await PageController.change("adminUsers", options);
+      await loadAdminPage("adminUsers", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/users/:uid",
     load: async (params, options) => {
-      await PageController.change("adminUserDetail", { ...options, params });
+      await loadAdminPage("adminUserDetail", options, params);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/content",
     load: async (_params, options) => {
-      await PageController.change("adminContent", options);
+      await loadAdminPage("adminContent", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/analytics",
     load: async (_params, options) => {
-      await PageController.change("adminAnalytics", options);
+      await loadAdminPage("adminAnalytics", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/ai",
     load: async (_params, options) => {
-      await PageController.change("adminAi", options);
+      await loadAdminPage("adminAi", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/notifications",
     load: async (_params, options) => {
-      await PageController.change("adminNotifications", options);
+      await loadAdminPage("adminNotifications", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/ads",
     load: async (_params, options) => {
-      await PageController.change("adminAds", options);
+      await loadAdminPage("adminAds", options);
     },
   },
   {
     path: "/boshqaruv-paneli-x9/settings",
     load: async (_params, options) => {
-      await PageController.change("adminSettings", options);
+      await loadAdminPage("adminSettings", options);
     },
   },
   {

@@ -595,7 +595,7 @@ export function LeaderboardPage(): JSXElement {
                   when={
                     isAuthenticated() &&
                     rankQuery.data &&
-                    !entries().some((e) => (e as unknown as { uid?: string }).uid === getUserId())
+                    !entries().some((e: unknown) => (e as { uid?: string }).uid === getUserId())
                   }
                 >
                   <div class="mt-6 flex items-center gap-4 rounded-2xl border-2 border-main/50 bg-main/10 px-6 py-4 shadow-xl backdrop-blur-md">

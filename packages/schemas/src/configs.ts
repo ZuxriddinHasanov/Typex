@@ -211,6 +211,7 @@ export const TypingSpeedUnitSchema = z.enum([
   "wps",
   "cps",
   "wph",
+  "cph",
 ]);
 export type TypingSpeedUnit = z.infer<typeof TypingSpeedUnitSchema>;
 

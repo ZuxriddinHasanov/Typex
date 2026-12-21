@@ -33,7 +33,8 @@ export type ModalId =
   | "GoogleSignup"
   | "ForgotPassword"
   | "UserReport"
-  | "EditResultTags";
+  | "EditResultTags"
+  | "GlobalFeedback";
 
 export type ModalVisibility = {
   visible: boolean;

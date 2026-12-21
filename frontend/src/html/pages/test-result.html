@@ -28,11 +28,7 @@
     <div class="stats morestats">
       <div class="group testType">
         <div class="top">Test turi</div>
-        <div class="bottom">
-      <div id="aiAnalysisContainer" style="margin-bottom: 20px;">
-        <button id="aiAnalysisButton" class="textButton" style="display: inline-block; padding: 10px 20px; background: var(--main-color); color: var(--bg-color); border-radius: 10px; font-weight: bold;"><i class="fas fa-robot"></i> AI Tahlil</button>
-        <div id="aiAnalysisResult" style="margin-top: 10px; font-size: 14px; color: var(--sub-color);"></div>
-      </div>-</div>
+        <div class="bottom">-</div>
         <div class="tags hidden" style="margin-top: 0.5rem">
           <div class="top">
             <span>tags</span>
@@ -79,7 +75,7 @@
       <!-- <div class="subgroup"> -->
       <div class="group flat consistency">
         <div class="top" aria-label="Barqarorlik&#10;Test davomida yozish tezligingiz qanchalik bir xil bo'lganini ko'rsatadi." data-balloon-pos="up" data-balloon-length="large" data-balloon-break>Barqarorlik</div>
-        <div class="bottom" aria-label="" data-balloon-pos="up">2 -</div>
+        <div class="bottom" aria-label="" data-balloon-pos="up">-</div>
       </div>
       <div class="group time">
         <div class="top" aria-label="Vaqt&#10;Test qancha vaqt davom etganligini ko'rsatadi." data-balloon-pos="up" data-balloon-length="large" data-balloon-break>Vaqt</div>
@@ -234,6 +230,10 @@
         <i class="fas fa-redo"></i>
         Retry saving result
       </button>
+      <div id="aiAnalysisContainer" style="margin-bottom: 20px; text-align: center;">
+        <button id="aiAnalysisButton" class="textButton" style="display: inline-block; padding: 10px 20px; background: var(--main-color); color: var(--bg-color); border-radius: 10px; font-weight: bold;"><i class="fas fa-robot"></i> AI Tahlil</button>
+        <div id="aiAnalysisResult" style="margin-top: 10px; font-size: 14px; color: var(--sub-color); max-width: 700px; margin-left: auto; margin-right: auto;"></div>
+      </div>
       <div class="buttons">
         <button
           class="text"

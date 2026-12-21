@@ -151,10 +151,10 @@ const inboxCollection = createCollection(
 );
 
 setInterval(() => {
-  if (isAuthenticated()) {
+  if (isAuthenticated() && document.visibilityState === "visible") {
     refetchInboxCollection().catch(console.error);
   }
-}, 15000);
+}, 5 * 60 * 1000);
 
 export async function refetchInboxCollection(): Promise<void> {
   try {
@@ -162,7 +162,7 @@ export async function refetchInboxCollection(): Promise<void> {
     if (response.status === 200) {
       const rawData = response.body.data.inbox;
       
-      const addStatus = (item) => ({
+      const addStatus = (item: MonkeyMail): InboxItem => ({
         ...item,
         status: item.rewards.length > 0 && !item.read ? "unclaimed" : item.read ? "read" : "unread",
       });

@@ -177,10 +177,14 @@ export function formatSeconds(
 }
 
 export function isDevEnvironment(): boolean {
-  return false;
+  return process.env["MODE"] === "dev";
 }
 
 export function getFrontendUrl(): string {
+  const configured = process.env["FRONTEND_URL"];
+  if (configured !== undefined && configured !== "") {
+    return configured.replace(/\/+$/, "");
+  }
   return isDevEnvironment() ? "http://localhost:3000" : "https://www.typex.uz";
 }
 

@@ -188,6 +188,7 @@ export async function update(
           AND pb->>'timestamp' IS NOT NULL
           AND (pb->>'wpm')::numeric > 0
           AND COALESCE((pb->>'lazyMode')::boolean, false) = false
+          AND u.uid NOT LIKE 'guest_%'
           AND COALESCE(u.banned, false) = false
           AND COALESCE(u.lb_opt_out, false) = false
           AND COALESCE(u.needs_to_change_name, false) = false
@@ -343,9 +344,10 @@ export async function getPeriod(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE $1 = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
+      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
         AND r.timestamp >= $5
         AND r.wpm > 0 AND r.acc > 0
+        AND u.uid NOT LIKE 'guest_%'
         AND COALESCE(u.banned, false) = false
         AND COALESCE(u.lb_opt_out, false) = false
         AND COALESCE(u.needs_to_change_name, false) = false
@@ -430,9 +432,10 @@ export async function getPeriodRank(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE $1 = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
+      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
         AND r.timestamp >= $5
         AND r.wpm > 0 AND r.acc > 0
+        AND u.uid NOT LIKE 'guest_%'
         AND COALESCE(u.banned, false) = false
         AND COALESCE(u.lb_opt_out, false) = false
         AND COALESCE(u.needs_to_change_name, false) = false
@@ -483,9 +486,10 @@ export async function getPeriodCount(
       SELECT r.uid
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE $1 = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
+      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
         AND r.timestamp >= $5
         AND r.wpm > 0 AND r.acc > 0
+        AND u.uid NOT LIKE 'guest_%'
         AND COALESCE(u.banned, false) = false
         AND COALESCE(u.lb_opt_out, false) = false
         AND COALESCE(u.needs_to_change_name, false) = false
@@ -530,6 +534,7 @@ export async function getActiveLeaderboards(): Promise<
          COALESCE(u.personal_bests #> ARRAY['time', time_mode.mode2]::text[], '[]'::jsonb)
        ) AS pb
        WHERE pb->>'language' IS NOT NULL
+        AND u.uid NOT LIKE 'guest_%'
        UNION
        SELECT
          'words' AS mode,
@@ -544,6 +549,7 @@ export async function getActiveLeaderboards(): Promise<
          COALESCE(u.personal_bests #> ARRAY['words', words_mode.mode2]::text[], '[]'::jsonb)
        ) AS pb
        WHERE pb->>'language' IS NOT NULL
+        AND u.uid NOT LIKE 'guest_%'
        UNION
        SELECT mode, mode2, language, numbers
        FROM leaderboard_entries

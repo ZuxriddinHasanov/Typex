@@ -28,9 +28,55 @@ function buildApp(): express.Application {
   app.use(urlencoded({ extended: true, limit: "50mb" }));
   app.use(json({ limit: "50mb" }));
 
+  const defaultOrigins = new Set([
+    "https://typex.uz",
+    "https://www.typex.uz",
+    "https://typex-uz.vercel.app",
+    "https://typex-frontend.vercel.app",
+    "https://typeuz.uz",
+    "https://www.typeuz.uz",
+  ]);
+  const envOrigins = (process.env["ALLOWED_ORIGINS"] ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter((o) => o !== "");
+  for (const o of envOrigins) {
+    defaultOrigins.add(o);
+  }
+  const frontendUrl = process.env["FRONTEND_URL"]?.trim();
+  if (frontendUrl !== undefined && frontendUrl !== "") {
+    defaultOrigins.add(frontendUrl.replace(/\/+$/, ""));
+  }
+
   const corsOptions = {
-    origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void) => {
-      callback(null, true);
+    origin: (
+      origin: string | undefined,
+      callback: (err: Error | null, allow?: boolean) => void,
+    ) => {
+      if (origin === undefined || origin === "") {
+        callback(null, true);
+        return;
+      }
+      if (defaultOrigins.has(origin)) {
+        callback(null, true);
+        return;
+      }
+      if (
+        /^https:\/\/typex-frontend-[a-z0-9-]+-zuxriddin1\.vercel\.app$/i.test(
+          origin,
+        )
+      ) {
+        callback(null, true);
+        return;
+      }
+      if (
+        process.env["MODE"] === "dev" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+      ) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],

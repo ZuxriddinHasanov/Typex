@@ -12,9 +12,16 @@ types.setTypeParser(20, Number);
 types.setTypeParser(1700, Number);
 
 export async function connect(): Promise<void> {
-  // Force Supabase connection even if Render has an old MongoDB URL in env vars
-  const databaseUrl =
-    "postgresql://postgres.knzbopsocekorqzngckc:Zuxriddin-2026@aws-0-ap-northeast-1.pooler.supabase.com:6543/postgres";
+  const databaseUrl = process.env["DATABASE_URL"];
+  if (databaseUrl === undefined || databaseUrl === "") {
+    if (isDevEnvironment()) {
+      Logger.warning(
+        "DATABASE_URL is not set — continuing without PostgreSQL in dev mode.",
+      );
+      return;
+    }
+    throw new Error("DATABASE_URL is required in production.");
+  }
 
   const hostname = (() => {
     try {

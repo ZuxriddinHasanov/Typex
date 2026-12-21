@@ -226,6 +226,7 @@ function getValidLeaderboards(
       },
     },
     weekly: {},
+    monthly: {},
     daily: dailyRules.reduce<
       Partial<Record<Mode, Record<string /*mode2*/, Language[]>>>
     >((acc, { mode, mode2, languages }) => {

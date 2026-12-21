@@ -24,8 +24,8 @@ services:
       - key: LOG_FOLDER_PATH
         value: ./logs
       - key: DATABASE_URL
-        value: postgresql://postgres.knzbopsocekorqzngckc:Zuxriddin-2026@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres
+        sync: false
       - key: JWT_SECRET
-        value: super-secret-jwt-key-typeuz-2026
+        sync: false
       - key: RECAPTCHA_SECRET
         sync: false

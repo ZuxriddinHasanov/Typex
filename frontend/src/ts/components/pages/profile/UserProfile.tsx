@@ -24,10 +24,7 @@ import {
   getUserId,
 } from "../../../states/core";
 import { cn } from "../../../utils/cn";
-import {
-  formatTopPercentage,
-  isUsersProfile,
-} from "../../../utils/misc";
+import { formatTopPercentage } from "../../../utils/misc";
 import { formatDistanceToNowStrict } from "date-fns/formatDistanceToNowStrict";
 import { uz } from "date-fns/locale";
 import { bp } from "../../../states/breakpoints";
@@ -85,7 +82,7 @@ function WeeklyAnalysis(): JSXElement {
   const uid = getUserId();
 
   onMount(() => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Date().toISOString().split("T")[0] ?? "";
     const keyDate = `ai_analysis_date_${uid ?? "guest"}`;
     const keyAttempts = `ai_analysis_attempts_${uid ?? "guest"}`;
     
@@ -184,7 +181,8 @@ function WeeklyAnalysis(): JSXElement {
               <div class="flex flex-col gap-6 text-left">
                 <div class="flex items-center justify-between">
                   <h2 class="text-xl font-bold tracking-tight text-text">
-                    Haftalik AI Tahlil <span class="ml-2 text-sm font-normal text-sub">(kuniga 3 marta)</span>`n                    </h2>
+                    Haftalik AI Tahlil <span class="ml-2 text-sm font-normal text-sub">(kuniga 3 marta)</span>
+                  </h2>
                   <span class="rounded-full bg-main/10 px-3 py-1 text-xs font-bold text-main">
                     AI Beta
                   </span>
@@ -454,7 +452,19 @@ function LastTestCard(props: {
   lastResult: Record<string, unknown>;
 }): JSXElement {
   const [expanded, setExpanded] = createSignal(false);
-  const lr = () => props.lastResult as Record<string, any>;
+  const lr = () => props.lastResult;
+  const ts = () => {
+    const v = lr()["timestamp"];
+    return typeof v === "number" || typeof v === "string" ? v : undefined;
+  };
+  const num = (key: string, fallback: number): number => {
+    const v = lr()[key];
+    return typeof v === "number" ? v : fallback;
+  };
+  const str = (key: string, fallback = ""): string => {
+    const v = lr()[key];
+    return typeof v === "string" ? v : fallback;
+  };
 
   return (
     <div class="overflow-hidden rounded-2xl border border-sub/10 bg-sub-alt/30 p-6 shadow-sm backdrop-blur-sm transition-all">
@@ -468,8 +478,8 @@ function LastTestCard(props: {
               So&apos;nggi test natijasi
             </h2>
             <span class="text-xs text-sub">
-              {lr().timestamp
-                ? formatDate(lr().timestamp, "dd MMM yyyy, HH:mm", { locale: uz })
+              {ts() !== undefined
+                ? formatDate(ts()!, "dd MMM yyyy, HH:mm", { locale: uz })
                 : "Yaqinda topshirilgan"}
             </span>
           </div>
@@ -489,20 +499,20 @@ function LastTestCard(props: {
           <span class="text-[10px] font-bold tracking-widest text-sub uppercase">
             Tezlik (WPM)
           </span>
-          <span class="text-2xl font-black text-main">{lr().wpm ?? 0}</span>
+          <span class="text-2xl font-black text-main">{num("wpm", 0)}</span>
         </div>
         <div class="flex flex-col gap-1 rounded-xl bg-bg/50 p-4">
           <span class="text-[10px] font-bold tracking-widest text-sub uppercase">
             Aniqlik
           </span>
-          <span class="text-2xl font-black text-text">{lr().acc ?? 100}%</span>
+          <span class="text-2xl font-black text-text">{num("acc", 100)}%</span>
         </div>
         <div class="flex flex-col gap-1 rounded-xl bg-bg/50 p-4">
           <span class="text-[10px] font-bold tracking-widest text-sub uppercase">
             Sof tezlik (Raw)
           </span>
           <span class="text-2xl font-black text-text">
-            {lr().rawWpm ?? lr().wpm ?? 0}
+            {num("rawWpm", num("wpm", 0))}
           </span>
         </div>
         <div class="flex flex-col gap-1 rounded-xl bg-bg/50 p-4">
@@ -510,7 +520,7 @@ function LastTestCard(props: {
             Konsistensiya
           </span>
           <span class="text-2xl font-black text-text">
-            {lr().consistency ? Math.round(lr().consistency) : 100}%
+            {Math.round(num("consistency", 100))}%
           </span>
         </div>
       </div>
@@ -521,22 +531,22 @@ function LastTestCard(props: {
             <div>
               <span class="text-sub">Rejim: </span>
               <span class="font-bold text-text uppercase">
-                {lr().mode} {lr().mode2}
+                {str("mode")} {str("mode2")}
               </span>
             </div>
             <div>
               <span class="text-sub">Til: </span>
               <span class="font-bold text-text">
-                {lr().language ?? "english"}
+                {str("language", "english")}
               </span>
             </div>
             <div>
               <span class="text-sub">Davomiylik: </span>
-              <span class="font-bold text-text">{lr().testDuration ?? 0}s</span>
+              <span class="font-bold text-text">{num("testDuration", 0)}s</span>
             </div>
             <div>
               <span class="text-sub">AFK vaqti: </span>
-              <span class="font-bold text-text">{lr().afkDuration ?? 0}s</span>
+              <span class="font-bold text-text">{num("afkDuration", 0)}s</span>
             </div>
           </div>
         </div>

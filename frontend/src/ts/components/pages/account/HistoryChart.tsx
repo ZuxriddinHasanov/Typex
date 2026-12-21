@@ -174,7 +174,7 @@ export function HistoryChart(props: {
             // responsive: true,
             maintainAspectRatio: false,
             hover: {
-              rejim: "nearest",
+              mode: "nearest",
               intersect: false,
             },
             onClick: (_, elements) => {

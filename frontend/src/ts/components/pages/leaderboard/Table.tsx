@@ -19,7 +19,7 @@ import { abbreviateNumber } from "../../../utils/numbers";
 import { Fa } from "../../common/Fa";
 import { User } from "../../common/User";
 import { DataTable, DataTableColumnDef } from "../../ui/table/DataTable";
-import { PageController } from "../../../controllers/page-controller";
+import * as PageController from "../../../controllers/page-controller";
 
 type SpeedEntry = LeaderboardEntry;
 type XpEntry = XpLeaderboardEntry;
@@ -178,7 +178,10 @@ const userColumn = ({
           avatarFallback="user-circle"
           avatarColor="sub"
           flagsColor="sub"
-          user={info.row.original}
+          user={{
+            ...info.row.original,
+            avatar: info.row.original.avatar ?? undefined,
+          }}
           isFriend={hasConnection(info.row.original.uid, "accepted")}
           class="w-min text-[1em] **:data-[ui-element='button']:[--themable-button-text:var(--text-color)]"
           linkToProfile={false}

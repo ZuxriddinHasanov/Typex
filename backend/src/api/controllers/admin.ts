@@ -43,11 +43,12 @@ async function getUsersArray(): Promise<Array<Record<string, unknown>>> {
   if (isDevEnvironment()) {
     return devGet<Array<Record<string, unknown>>>("users") ?? [];
   }
-  const { getDb } = await import("../../init/db.js");
-  const db = getDb();
-  if (!db) return [];
-  const res = await db.query("SELECT * FROM users");
-  return res.rows.map(u => ({
+  const pool = db.getDb();
+  if (!pool) return [];
+  const res = await pool.query(
+    "SELECT * FROM users WHERE uid NOT LIKE 'guest_%'",
+  );
+  return res.rows.map((u) => ({
     uid: u.uid,
     name: u.name,
     addedAt: Number(u.added_at),
@@ -483,16 +484,16 @@ export async function getAnalytics(
     const [userCountResult, testStatsResult, activeUsersResult] =
       await Promise.all([
         db.queryOne<{ count: number }>(
-          "SELECT COUNT(*)::int AS count FROM users",
+          "SELECT COUNT(*)::int AS count FROM users WHERE uid NOT LIKE 'guest_%'",
         ),
         db.queryOne<{
           completed_tests: number;
           time_typing: number;
         }>(
-          "SELECT COALESCE(SUM(completed_tests), 0)::int AS completed_tests, COALESCE(SUM(time_typing), 0)::numeric AS time_typing FROM users",
+          "SELECT COALESCE(SUM(completed_tests), 0)::int AS completed_tests, COALESCE(SUM(time_typing), 0)::numeric AS time_typing FROM users WHERE uid NOT LIKE 'guest_%'",
         ),
         db.queryOne<{ count: number }>(
-          "SELECT COUNT(*)::int AS count FROM users WHERE last_login_at > $1",
+          "SELECT COUNT(*)::int AS count FROM users WHERE uid NOT LIKE 'guest_%' AND last_login_at > $1",
           [Date.now() - 24 * 60 * 60 * 1000],
         ),
       ]);
@@ -583,7 +584,7 @@ export async function searchUsers(
   try {
     const safeQ = `%${q}%`;
     const users = await db.queryAll(
-      "SELECT u.uid, u.name, u.email, u.banned, u.added_at, u.completed_tests, u.started_tests, u.time_typing, u.last_login_at, u.streak, u.max_streak, u.xp, u.gender, u.age, u.avatar, u.personal_bests, (SELECT row_to_json(r) FROM results r WHERE r.uid = u.uid ORDER BY r.timestamp DESC LIMIT 1) AS last_test FROM users u WHERE u.uid ILIKE $1 OR u.name ILIKE $1 OR u.email ILIKE $1 LIMIT 50",
+      "SELECT u.uid, u.name, u.email, u.banned, u.added_at, u.completed_tests, u.started_tests, u.time_typing, u.last_login_at, u.streak, u.xp, u.gender, u.age, u.avatar, COALESCE(u.ad_views, 0)::int AS ad_views, u.personal_bests, (SELECT row_to_json(r) FROM results r WHERE r.uid = u.uid ORDER BY r.timestamp DESC LIMIT 1) AS last_test FROM users u WHERE u.uid NOT LIKE 'guest_%' AND (u.uid ILIKE $1 OR u.name ILIKE $1 OR u.email ILIKE $1) ORDER BY u.added_at DESC NULLS LAST LIMIT 50",
       [safeQ],
     );
 
@@ -605,6 +606,10 @@ export async function searchUsers(
           }
         }
       }
+      const streakObj =
+        typeof u.streak === "object" && u.streak !== null
+          ? (u.streak as { length?: number; maxLength?: number })
+          : undefined;
       return {
         uid: u.uid ?? "",
         name: u.name ?? "",
@@ -621,12 +626,13 @@ export async function searchUsers(
           u.last_login_at !== null && u.last_login_at !== undefined
             ? Number(u.last_login_at)
             : undefined,
-        streak: u.streak ?? 0,
-        maxStreak: u.max_streak ?? 0,
+        streak: streakObj?.length ?? (typeof u.streak === "number" ? u.streak : 0),
+        maxStreak: streakObj?.maxLength ?? 0,
         xp: u.xp ?? 0,
         gender: u.gender ?? null,
         age: u.age ?? null,
         avatar: u.avatar ?? null,
+        adViews: u.ad_views ?? 0,
         pbs,
         personalBests: u.personal_bests ?? {},
         lastTest: u.last_test ?? null,
@@ -739,12 +745,22 @@ export async function sendNotification(
         void _e;
       });
     } else {
-      const allUsers = await db.queryAll<{uid: string}>("SELECT uid FROM users");
-      const entries = allUsers.map(u => ({ uid: u.uid, mail: [mail] }));
+      const allUsers = await db.queryAll<{ uid: string }>(
+        "SELECT uid FROM users WHERE uid NOT LIKE 'guest_%'",
+      );
+      const entries = allUsers.map((u) => ({ uid: u.uid, mail: [mail] }));
       await UserDAL.addToInboxBulk(entries, config).catch((_e: unknown) => {
         void _e;
       });
     }
+    await db
+      .query(
+        "INSERT INTO notifications (uid, subject, body, timestamp, read) VALUES ($1, $2, $3, $4, false)",
+        [sendToAll ? "*" : uid, subject, body, Date.now()],
+      )
+      .catch((e: unknown) => {
+        Logger.warning(`Failed to record notification history: ${String(e)}`);
+      });
     safeImportantLog(
       "admin_notification_sent",
       { uid: sendToAll ? "*" : uid, subject },
@@ -1144,24 +1160,43 @@ const defaultSiteContent: SiteContentData = {
   },
 };
 
-function loadSiteContent(dev: boolean): SiteContentData {
-  if (dev) {
-    return devGet<SiteContentData>(SITE_CONTENT_KEY) ?? defaultSiteContent;
+async function loadConfigDoc<T extends object>(
+  key: string,
+  fallback: T,
+): Promise<T> {
+  if (isDevEnvironment()) {
+    return devGet<T>(key) ?? fallback;
   }
-  const doc = devGet<SiteContentData>(SITE_CONTENT_KEY) ?? null;
-  return doc ?? defaultSiteContent;
+  try {
+    const row = await db.queryOne<{ data: T }>(
+      "SELECT data FROM configuration WHERE _id = $1",
+      [key],
+    );
+    if (row?.data !== undefined && row.data !== null) {
+      return { ...fallback, ...row.data };
+    }
+  } catch (e) {
+    Logger.warning(`Failed to load ${key} from configuration: ${String(e)}`);
+  }
+  return fallback;
 }
 
-function saveSiteContent(dev: boolean, data: SiteContentData): void {
-  if (dev) {
-    devSet(SITE_CONTENT_KEY, data);
+async function saveConfigDoc<T extends object>(key: string, data: T): Promise<void> {
+  if (isDevEnvironment()) {
+    devSet(key, data);
+    return;
   }
+  await db.query(
+    `INSERT INTO configuration (_id, data) VALUES ($1, $2::jsonb)
+     ON CONFLICT (_id) DO UPDATE SET data = $2::jsonb`,
+    [key, JSON.stringify(data)],
+  );
 }
 
 export async function getSiteContent(
   _req: TypeUZRequest,
 ): Promise<TypeUZResponse<SiteContentData>> {
-  const content = loadSiteContent(isDevEnvironment());
+  const content = await loadConfigDoc(SITE_CONTENT_KEY, defaultSiteContent);
   return new TypeUZResponse("Site content retrieved", content);
 }
 
@@ -1169,7 +1204,7 @@ export async function updateSiteContent(
   req: TypeUZRequest<undefined, SiteContentData>,
 ): Promise<TypeUZResponse<SiteContentData>> {
   const data = req.body;
-  saveSiteContent(isDevEnvironment(), data);
+  await saveConfigDoc(SITE_CONTENT_KEY, data);
   return new TypeUZResponse("Site content updated", data);
 }
 
@@ -1187,23 +1222,18 @@ const defaultThemeSettings: ThemeSettingsData = {
 export async function getThemeSettings(
   _req: TypeUZRequest,
 ): Promise<TypeUZResponse<ThemeSettingsData>> {
-  if (isDevEnvironment()) {
-    const saved = devGet<ThemeSettingsData>(THEME_SETTINGS_KEY);
-    return new TypeUZResponse(
-      "Theme settings retrieved",
-      saved ?? defaultThemeSettings,
-    );
-  }
-  return new TypeUZResponse("Theme settings retrieved", defaultThemeSettings);
+  const settings = await loadConfigDoc(
+    THEME_SETTINGS_KEY,
+    defaultThemeSettings,
+  );
+  return new TypeUZResponse("Theme settings retrieved", settings);
 }
 
 export async function updateThemeSettings(
   req: TypeUZRequest<undefined, ThemeSettingsData>,
 ): Promise<TypeUZResponse<ThemeSettingsData>> {
   const data = req.body;
-  if (isDevEnvironment()) {
-    devSet(THEME_SETTINGS_KEY, data);
-  }
+  await saveConfigDoc(THEME_SETTINGS_KEY, data);
   return new TypeUZResponse("Theme settings updated", data);
 }
 
@@ -1309,9 +1339,27 @@ export async function getNotifications(_req: TypeUZRequest): Promise<
           read: boolean;
         }>
       >(NOTIFICATIONS_KEY) ?? [];
-    return new TypeUZResponse("Notifications retrieved", list.reverse());
+    return new TypeUZResponse("Notifications retrieved", [...list].reverse());
   }
-  return new TypeUZResponse("Notifications retrieved", []);
+  try {
+    const rows = await db.queryAll<{
+      id: string;
+      uid: string;
+      subject: string;
+      body: string;
+      timestamp: number;
+      read: boolean;
+    }>(
+      "SELECT id::text AS id, uid, subject, body, timestamp, read FROM notifications ORDER BY timestamp DESC LIMIT 100",
+    );
+    return new TypeUZResponse(
+      "Notifications retrieved",
+      rows.map((r) => ({ ...r, timestamp: Number(r.timestamp) })),
+    );
+  } catch (e) {
+    Logger.warning(`Failed to fetch notifications history: ${String(e)}`);
+    return new TypeUZResponse("Notifications retrieved", []);
+  }
 }
 
 // --- Legal Content ---
@@ -1338,22 +1386,14 @@ const defaultLegalContent = {
 export async function getLegalContent(
   _req: TypeUZRequest,
 ): Promise<TypeUZResponse<typeof defaultLegalContent>> {
-  if (isDevEnvironment()) {
-    const saved = devGet<typeof defaultLegalContent>(LEGAL_CONTENT_KEY);
-    return new TypeUZResponse(
-      "Legal content retrieved",
-      saved ?? defaultLegalContent,
-    );
-  }
-  return new TypeUZResponse("Legal content retrieved", defaultLegalContent);
+  const content = await loadConfigDoc(LEGAL_CONTENT_KEY, defaultLegalContent);
+  return new TypeUZResponse("Legal content retrieved", content);
 }
 
 export async function updateLegalContent(
   req: TypeUZRequest<undefined, typeof defaultLegalContent>,
 ): Promise<TypeUZResponse> {
-  if (isDevEnvironment()) {
-    devSet(LEGAL_CONTENT_KEY, req.body);
-  }
+  await saveConfigDoc(LEGAL_CONTENT_KEY, req.body);
   return new TypeUZResponse("Legal content updated", null);
 }
 
@@ -1423,54 +1463,13 @@ export async function listUsers(
 
   try {
     const totalResult = await db.queryOne<{ count: number | string }>(
-      "SELECT COUNT(*)::int AS count FROM users",
+      "SELECT COUNT(*)::int AS count FROM users WHERE uid NOT LIKE 'guest_%'",
     );
-    let total = Number(totalResult?.count ?? 0);
-    let rawUsers = await db.queryAll<any>(
-      "SELECT u.uid, u.name, u.email, u.banned, u.added_at, u.completed_tests, u.started_tests, u.time_typing, u.last_login_at, u.streak, u.xp, u.gender, u.age, u.avatar, u.personal_bests, (SELECT row_to_json(r) FROM results r WHERE r.uid = u.uid ORDER BY r.timestamp DESC LIMIT 1) AS last_test FROM users u ORDER BY u.added_at DESC NULLS LAST OFFSET $1 LIMIT $2",
+    const total = Number(totalResult?.count ?? 0);
+    const rawUsers = await db.queryAll<any>(
+      "SELECT u.uid, u.name, u.email, u.banned, u.added_at, u.completed_tests, u.started_tests, u.time_typing, u.last_login_at, u.streak, u.xp, u.gender, u.age, u.avatar, COALESCE(u.ad_views, 0)::int AS ad_views, u.personal_bests, (SELECT row_to_json(r) FROM results r WHERE r.uid = u.uid ORDER BY r.timestamp DESC LIMIT 1) AS last_test FROM users u WHERE u.uid NOT LIKE 'guest_%' ORDER BY u.added_at DESC NULLS LAST OFFSET $1 LIMIT $2",
       [skip, limit],
     );
-
-    if (total === 0 || rawUsers.length === 0) {
-      const byUid =
-        devGet<Record<string, { uid: string; email: string; name: string }>>(
-          "users_by_uid",
-        ) ?? {};
-      const list = Object.values(byUid);
-      if (list.length > 0) {
-        const users: ListUserRecord[] = list
-          .slice(skip, skip + limit)
-          .map((u) => {
-            const profile =
-              devGet<Record<string, unknown>>(`user_profile_${u.uid}`) ?? {};
-            return {
-              uid: u.uid,
-              name: u.name,
-              email: u.email,
-              banned: (profile["banned"] as boolean) ?? false,
-              addedAt: (profile["addedAt"] as number) ?? Date.now(),
-              completedTests: (profile["completedTests"] as number) ?? 0,
-              startedTests: (profile["startedTests"] as number) ?? 0,
-              timeTyping: (profile["timeTyping"] as number) ?? 0,
-              lastLoginAt: (profile["lastLoginAt"] as number) ?? undefined,
-              streak: (profile["streak"] as number) ?? 0,
-              maxStreak: (profile["maxStreak"] as number) ?? 0,
-              xp: (profile["xp"] as number) ?? 0,
-              gender: (profile["gender"] as string) ?? null,
-              age: (profile["age"] as number) ?? null,
-              avatar: (profile["avatar"] as string) ?? null,
-              pbs: ((profile["personal_bests"] || profile["pbs"]) as Record<string, number>) ?? {},
-              personalBests:
-                (profile["personalBests"] as Record<string, unknown>) ?? {},
-            };
-          });
-        Logger.info(`[ADMIN] devGet fallback returning ${users.length} users. user[0]: ${JSON.stringify(users[0])}`);
-        return new TypeUZResponse("Users listed", {
-          total: list.length,
-          users,
-        });
-      }
-    }
 
     return new TypeUZResponse("Users listed", {
       total,
@@ -1508,12 +1507,17 @@ export async function listUsers(
             u.last_login_at !== null && u.last_login_at !== undefined
               ? Number(u.last_login_at)
               : undefined,
-          streak: typeof u.streak === "object" && u.streak ? u.streak.length : (u.streak ?? 0),
-          maxStreak: typeof u.streak === "object" && u.streak ? u.streak.maxLength : 0,
+          streak:
+            typeof u.streak === "object" && u.streak
+              ? u.streak.length
+              : (u.streak ?? 0),
+          maxStreak:
+            typeof u.streak === "object" && u.streak ? u.streak.maxLength : 0,
           xp: u.xp ?? 0,
           gender: u.gender ?? null,
           age: u.age ?? null,
           avatar: u.avatar ?? null,
+          adViews: u.ad_views ?? 0,
           pbs,
           personalBests: u.personal_bests ?? {},
           lastTest: u.last_test ?? null,

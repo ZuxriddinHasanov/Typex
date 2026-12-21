@@ -41,8 +41,8 @@ export function GlobalFeedbackModal() {
 
   const handleImageUpload = (e: Event) => {
     const target = e.target as HTMLInputElement;
-    if (target.files && target.files.length > 0) {
-      const file = target.files[0];
+    const file = target.files?.[0];
+    if (file !== undefined) {
       if (!file.type.startsWith("image/")) {
         showErrorNotification("Faqat rasm yuklash mumkin");
         return;

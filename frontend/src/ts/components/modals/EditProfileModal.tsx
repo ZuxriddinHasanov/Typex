@@ -16,6 +16,7 @@ import {
   showSuccessNotification,
 } from "../../states/notifications";
 import { cn } from "../../utils/cn";
+import type { FaSolidIcon } from "../../types/font-awesome";
 import { Fa } from "../common/Fa";
 import { AnimatedModal } from "../common/AnimatedModal";
 import { Button } from "../common/Button";
@@ -27,7 +28,7 @@ import { TextareaField } from "../ui/form/TextareaField";
 import { fromSchema } from "../ui/form/utils";
 import { showUpdateNameModal } from "./account-settings/UpdateNameModal";
 
-const AVATARS = [
+const AVATARS: FaSolidIcon[] = [
   "fa-user-astronaut",
   "fa-user-ninja",
   "fa-user-tie",

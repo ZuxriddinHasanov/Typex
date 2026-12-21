@@ -162,7 +162,28 @@ export function AdminUsersPage(): JSXElement {
                   Foydalanuvchilar ({total()})
                 </h3>
                 <div class="flex gap-2">
-                  <button class="rounded-lg bg-main/20 px-4 py-2 text-xs font-bold text-main transition-all hover:bg-main hover:text-bg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const list = users();
+                      if (list.length === 0) return;
+                      const headers = ["uid", "name", "email", "banned", "completedTests", "timeTyping", "xp", "streak"];
+                      const rows = list.map((u: any) =>
+                        headers
+                          .map((h) => `"${String(u[h] ?? "").replace(/"/g, '""')}"`)
+                          .join(","),
+                      );
+                      const csv = [headers.join(","), ...rows].join("\n");
+                      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `typex-users-${new Date().toISOString().slice(0, 10)}.csv`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    class="rounded-lg bg-main/20 px-4 py-2 text-xs font-bold text-main transition-all hover:bg-main hover:text-bg"
+                  >
                     Export (CSV)
                   </button>
                 </div>
@@ -648,7 +669,7 @@ export function AdminUsersPage(): JSXElement {
                 </div>
                 <div class="flex items-center justify-between border-b border-sub/5 pb-3">
                   <span class="text-sub">Ko'rilgan reklamalar:</span>
-                  <span class="font-bold text-text">0 ta</span>
+                  <span class="font-bold text-text">{selectedUser()?.adViews ?? 0} ta</span>
                 </div>
                 <div class="flex items-center justify-between border-b border-sub/5 pb-3">
                   <span class="text-sub">Yoshi:</span>

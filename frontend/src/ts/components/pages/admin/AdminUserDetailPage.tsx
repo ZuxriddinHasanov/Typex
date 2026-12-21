@@ -82,13 +82,13 @@ export function AdminUserDetailPage(props: { uid: string }): JSXElement {
                 <div class="rounded-2xl border border-sub/10 bg-sub-alt/10 p-5">
                   <span class="block text-xs font-bold text-sub uppercase tracking-wider">Jami testlar</span>
                   <span class="mt-2 block text-xl font-black text-text">
-                    {userQuery.data?.pub?.completedTests ?? 0}
+                    {userQuery.data?.admin?.completedTests ?? 0}
                   </span>
                 </div>
                 <div class="rounded-2xl border border-sub/10 bg-sub-alt/10 p-5">
                   <span class="block text-xs font-bold text-sub uppercase tracking-wider">Yozish vaqti</span>
                   <span class="mt-2 block text-xl font-black text-text">
-                    {((userQuery.data?.pub?.timeTyping ?? 0) / 3600).toFixed(1)} soat
+                    {((userQuery.data?.admin?.timeTyping ?? 0) / 3600).toFixed(1)} soat
                   </span>
                 </div>
                 <div class="rounded-2xl border border-sub/10 bg-sub-alt/10 p-5">

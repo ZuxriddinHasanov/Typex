@@ -1,15 +1,17 @@
-import Logger from "./logger";
 import jwt from "jsonwebtoken";
 import TypeUZError from "./error";
 import { isDevEnvironment } from "./misc";
+
+const DEV_FALLBACK_SECRET =
+  "typeuz_dev_fallback_jwt_secret_not_for_production_use";
 
 const getSecret = (): string => {
   const secret = process.env["JWT_SECRET"];
   if (secret === undefined || secret === null || secret === "") {
     if (!isDevEnvironment()) {
-      Logger.warning("JWT_SECRET is missing! Using fallback secret.");
+      throw new Error("JWT_SECRET is required in production");
     }
-    return "typeuz_default_fallback_jwt_secret_change_me_in_production";
+    return DEV_FALLBACK_SECRET;
   }
   return secret;
 };

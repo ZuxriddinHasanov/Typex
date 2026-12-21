@@ -7,7 +7,6 @@ import {
   RequestAuthenticationOptions,
   PermissionId,
 } from "@typeuz/contracts/util/api";
-import { isDevEnvironment } from "../utils/misc";
 import { AsyncTsRestRequestHandler, getMetadata } from "./utility";
 import { TsRestRequestWithContext } from "../api/types";
 import { DecodedToken } from "./auth";
@@ -88,8 +87,6 @@ export function verifyPermissions<
       return;
     }
 
-    console.log(">>>>>>>> ROUTE:", req.path, "REQUIRES:", requiredPermissionIds);
-
     const checks = requiredPermissionIds.map((id) => permissionChecks[id]);
 
     if (checks.some((it) => it === undefined)) {
@@ -101,7 +98,6 @@ export function verifyPermissions<
     const requestChecks = checks.filter((it) => it.type === "request");
     for (const check of requestChecks) {
       if (!(await check.criteria(req, metadata))) {
-        console.log(">>>>>>>> THROWING 403 FROM REQUEST CHECK:", check.invalidMessage);
         next(
           new TypeUZError(
             403,
@@ -120,7 +116,6 @@ export function verifyPermissions<
     );
 
     if (!checkResult.passed) {
-      console.log(">>>>>>>> THROWING 403 FROM USER CHECK:", checkResult.invalidMessage);
       next(
         new TypeUZError(
           403,
@@ -149,9 +144,7 @@ function getRequiredPermissionIds(
   return [metadata.requirePermission];
 }
 
-import Logger from "../utils/logger";
-
-async function checkIfUserIsAdmin(decodedToken: DecodedToken | undefined, options: RequestAuthenticationOptions | undefined): Promise<boolean> { if (!decodedToken || !decodedToken.uid) return false; return await isAdmin(decodedToken.uid); }
+async function checkIfUserIsAdmin(decodedToken: DecodedToken | undefined, _options: RequestAuthenticationOptions | undefined): Promise<boolean> { if (!decodedToken || !decodedToken.uid) return false; return await isAdmin(decodedToken.uid); }
 
 type CheckResult =
   | {

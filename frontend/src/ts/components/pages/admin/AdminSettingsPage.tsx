@@ -205,7 +205,6 @@ export function AdminSettingsPage(): JSXElement {
         <p class="text-sm text-sub">
           Admin endpointlari himoyalangan. So'rovlar cheklangan.
         </p>
-        <p class="mt-1 text-xs text-sub/60">Dev login: admin / admin123</p>
       </div>
     </AdminLayout>
   );

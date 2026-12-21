@@ -1081,13 +1081,15 @@ export async function finish(difficultyFailed = false): Promise<void> {
   );
   Result.updateTodayTracker();
   try {
-    (window as any)._lastResultStats = {
+    (window as unknown as { _lastResultStats?: unknown })._lastResultStats = {
       wpm: Math.round(completedEvent.wpm),
       acc: Math.round(completedEvent.acc),
       duration: Math.round(completedEvent.testDuration),
-      errors: completedEvent.chartData?.err ? Math.max(...completedEvent.chartData.err) : 0
+      errors: completedEvent.charStats[1] ?? 0,
     };
-  } catch(e){}
+  } catch {
+    // ignore
+  }
 
   let savingResultPromise: ReturnType<typeof saveResult> =
     Promise.resolve(null);

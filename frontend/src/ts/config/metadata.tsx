@@ -439,7 +439,6 @@ export const configMetadata: ConfigMetadataObject = {
   },
   customLayoutfluid: {
     key: "customLayoutfluid",
-    displayString: "maxsus o'zgaruvchan klaviatura",
     fa: { icon: "fa-tint" },
     displayString: "maxsus layoutfluid",
     changeRequiresRestart: true,
@@ -692,7 +691,6 @@ export const configMetadata: ConfigMetadataObject = {
   },
   paceCaret: {
     key: "paceCaret",
-    displayString: "maqsad kursori",
     fa: { icon: "fa-i-cursor" },
     displayString: "kursor tezligi (pace)",
     changeRequiresRestart: false,
@@ -840,7 +838,6 @@ export const configMetadata: ConfigMetadataObject = {
   },
   tapeMode: {
     key: "tapeMode",
-    displayString: "lenta rejimi",
     fa: { icon: "fa-tape" },
     triggerResize: true,
     changeRequiresRestart: false,

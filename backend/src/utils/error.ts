@@ -61,18 +61,13 @@ class TypeUZError extends Error implements TypeUZServerErrorType {
     }
     this.uid = uid;
 
-    if (this.status === 403) {
-      console.log(">>>>>>>> INSTANTIATED 403 ERROR:", message);
-      console.trace();
-    }
-
     if (isDevEnvironment()) {
       this.message =
-        (this.stack ?? "")
-          ? `${String(message)}\nStack: ${String(this.stack)}`
+        (stack ?? "")
+          ? `${String(message)}\nStack: ${String(stack)}`
           : String(message);
     } else {
-      if ((this.stack ?? "") && this.status >= 500) {
+      if ((stack ?? "") && this.status >= 500) {
         this.message = `Internal Server Error ${this.errorId}`;
       } else {
         this.message = String(message);

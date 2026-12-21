@@ -1,3 +1,9 @@
+import {
+  escapeTelegramMarkdown,
+  getTelegramBotToken,
+  getTelegramChatIds,
+} from "../../utils/telegram";
+import Logger from "../../utils/logger";
 import * as UserDAL from "../../dal/user";
 import TypeUZError, {
   getErrorMessage,
@@ -1293,46 +1299,33 @@ export async function reportUser(
 
   // Send Telegram notification
   try {
-    const token =
-      process.env["TELEGRAM_BOT_TOKEN"] ??
-      "8795683362:AAF3aOEI11aSlj9jXKo1Czc0z8P8iEgttEg";
-    const chatIdEnv = process.env["TELEGRAM_CHAT_ID"];
-    const chat1 = process.env["TELEGRAM_CHAT_ID_1"] ?? "5594075164";
-    const chat2 = process.env["TELEGRAM_CHAT_ID_2"] ?? "5860578943";
-    const chat3 = process.env["TELEGRAM_CHAT_ID_3"] ?? "7454746576";
+    const token = getTelegramBotToken();
+    const chatIds = getTelegramChatIds();
 
-    const chatIds = new Set<string>();
-    if (chatIdEnv !== undefined && chatIdEnv !== "") {
-      chatIdEnv
-        .split(",")
-        .map((id) => id.trim())
-        .filter((id) => id !== "")
-        .forEach((id) => chatIds.add(id));
-    }
-    if (chat1 !== "") chatIds.add(chat1.trim());
-    if (chat2 !== "") chatIds.add(chat2.trim());
-    if (chat3 !== "") chatIds.add(chat3.trim());
-
-    if (token !== "" && chatIds.size > 0) {
+    if (token !== "" && chatIds.length > 0) {
       let reporterStr = uid;
       try {
         const reporter = await UserDAL.getUser(uid, "report user");
         reporterStr = `${reporter.name} (${reporter.email ?? "Noma'lum"})`;
-      } catch (e: unknown) {}
+      } catch {
+        // fallback to uid
+      }
 
       let reportedStr = uidToReport;
       try {
         const reported = await UserDAL.getUser(uidToReport, "report user");
         reportedStr = `${reported.name} (${reported.email ?? "Noma'lum"})`;
-      } catch (e: unknown) {}
+      } catch {
+        // fallback to uid
+      }
 
       const msg =
         `🚩 *Yangi Shikoyat (Foydalanuvchi)*\n\n` +
-        `*Kimdan:* ${reporterStr}\n` +
+        `*Kimdan:* ${escapeTelegramMarkdown(reporterStr)}\n` +
         `*UID:* \`${uid}\`\n` +
-        `*Kim ustidan:* ${reportedStr}\n` +
-        `*Sabab:* ${reason}\n` +
-        `*Izoh:* ${comment !== "" ? comment : "Yo'q"}`;
+        `*Kim ustidan:* ${escapeTelegramMarkdown(reportedStr)}\n` +
+        `*Sabab:* ${escapeTelegramMarkdown(reason)}\n` +
+        `*Izoh:* ${comment !== undefined && comment !== "" ? escapeTelegramMarkdown(comment) : "Yo'q"}`;
 
       for (const chatId of chatIds) {
         fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -1344,12 +1337,12 @@ export async function reportUser(
             parse_mode: "Markdown",
           }),
         }).catch((err: unknown) =>
-          console.error(`Telegram API error for chat ${chatId}:`, err),
+          Logger.error(`Telegram API error for chat ${chatId}: ${String(err)}`),
         );
       }
     }
   } catch (e: unknown) {
-    console.error("Failed to send Telegram notification:", e);
+    Logger.error(`Failed to send Telegram notification: ${String(e)}`);
   }
 
   return new TypeUZResponse("User reported", null);
@@ -1667,96 +1660,57 @@ export async function getWeeklyAnalysis(
   }
 
   const aiConfig = req.ctx.configuration.users.ai;
+  const geminiApiKey =
+    (aiConfig?.apiKey !== undefined && aiConfig.apiKey !== ""
+      ? aiConfig.apiKey
+      : process.env["GEMINI_API_KEY"]) ?? "";
   if (
     aiConfig?.enabled &&
-    aiConfig.apiKey &&
+    geminiApiKey !== "" &&
     aiUses.count < aiConfig.maxDailyUses
   ) {
     try {
-              if (results.length > 50) {
-          // Complex analysis using real AI for active users
-          const prompt = `Men "TypeUZ" platformasi foydalanuvchisiman. Mening haftalik yozish o'rtacha tezligim ${avgWpm} WPM, aniqligim ${avgAccuracy}%. Men 7 kun ichida jami ${results.length} ta test topshirdim va ${Math.round(totalTimeSeconds)} soniya sarfladim. Trendim: ${trend}. Eng zo'r tezligim: ${bestWpm} WPM bo'ldi (${bestDay} kuni). Shu natijalarim asosida o'zbek tilida qisqa (2-3 abzas), chiroyli formatda va motivatsion AI tahlil xulosasini yozib ber. QAT'IY QOIDA: Matnda faqat men bergan haqiqiy raqamlarni (o'rtacha WPM, aniqlik) ishlating, o'zingizdan raqam to'qimang! Agar o'rtacha wpm ni eslatib o'tsangiz, aniq shu ${avgWpm} ni yozing. Natijalarni maqta va xatolarni kamaytirishga maslahat ber.`;
+      const prompt = `Men "TypeX.uz" platformasi foydalanuvchisiman. Mening haftalik yozish o'rtacha tezligim ${avgWpm} WPM, aniqligim ${avgAccuracy}%. Men 7 kun ichida jami ${results.length} ta test topshirdim va ${Math.round(totalTimeSeconds)} soniya sarfladim. Trendim: ${trend}. Eng zo'r tezligim: ${bestWpm} WPM bo'ldi (${bestDay} kuni). Shu natijalarim asosida o'zbek tilida qisqa (2-3 abzas), chiroyli formatda va motivatsion AI tahlil xulosasini yozib ber. QAT'IY QOIDA: Matnda faqat men bergan haqiqiy raqamlarni (o'rtacha WPM, aniqlik) ishlating, o'zingizdan raqam to'qimang! Agar o'rtacha wpm ni eslatib o'tsangiz, aniq shu ${avgWpm} ni yozing. Natijalarni maqta va xatolarni kamaytirishga maslahat ber.`;
 
-          const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${aiConfig.apiKey}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }],
-              }),
-            },
-          );
-
-          if (!response.ok) {
-            throw new Error(`Gemini API error: ${response.status}`);
-          }
-          const data = (await response.json()) as {
-            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-          };
-          if (
-            data?.candidates?.[0]?.content?.parts?.[0]?.text !== undefined &&
-            data?.candidates?.[0]?.content?.parts?.[0]?.text !== ""
-          ) {
-            recommendation = data.candidates[0].content.parts[0].text.trim();
-            aiUses.count++;
-            await UserDAL.updateAiUses(uid, aiUses);
-          } else {
-            throw new Error("Invalid AI response");
-          }
-        } else {
-          // Fast deterministic mock for standard users to save AI calls
-          let mockAI = `Hurmatli foydalanuvchi! Ushbu hafta siz jami **${results.length} ta** test topshirgansiz va **${Math.round(totalTimeSeconds / 60)} daqiqa** vaqtingizni mashg'ulotlarga sarfladingiz.\n\n`;
-          if (bestDay && bestWpm > 0) {
-            mockAI += `🚀 **Sizning eng zo'r natijangiz:** Haftaning eng yaxshi kuni bu **${bestDay}** bo'ldi, o'sha kuni siz rekord darajada **${bestWpm} WPM** tezlikka erisha oldingiz!\n\n`;
-          }
-          if (avgAccuracy >= 95) {
-            mockAI += `🎯 **Aniqlik ajoyib:** Sizning o'rtacha aniqligingiz **${avgAccuracy}%** ni tashkil qildi. Siz tezlik bilan bir qatorda to'g'ri yozishga ham juda katta e'tibor qaratmoqdasiz, bu haqiqiy professionallik belgisi!\n\n`;
-          } else if (avgAccuracy >= 90) {
-            mockAI += `👍 **Aniqlik yaxshi:** Sizning o'rtacha aniqligingiz **${avgAccuracy}%**. Natija yomon emas, lekin tezlikni biroz ushlab, aniqlikni yanada oshirsangiz, yozishingiz mukammal bo'ladi.\n\n`;
-          } else {
-            mockAI += `⚠️ **Aniqlikka e'tibor bering:** Sizning o'rtacha aniqligingiz **${avgAccuracy}%** ga teng. AI maslahati: hozircha tezlikni biroz pasaytirib bo'lsa ham xatolarsiz yozishga harakat qiling. Shoshilmang!\n\n`;
-          }
-
-          if (trend === "improving") {
-            mockAI += `📈 **O'sish kuzatilmoqda:** Hafta boshidan beri sizning yozish tezligingiz va mahoratingiz o'sib boryapti. Mehnatlaringiz o'z samarasini bermoqda. Shu ruhda davom eting!\n\n`;
-          } else if (trend === "declining") {
-            mockAI += `📉 **Biroz pasayish:** O'tgan kunlarga nisbatan tezligingiz biroz pasaygan. Balki siz charchagandirsiz? Ko'proq dam oling va yana to'liq kuch bilan urinib ko'ring.\n\n`;
-          } else {
-            mockAI += `⚖️ **Barqaror natija:** Yozish tezligingiz hafta davomida bir xil barqarorlikni saqlab qoldi. Endi komfort zonadan chiqib, yana qattiqroq mashq qilib natijani yaxshilash vaqti keldi!\n\n`;
-          }
-          mockAI += `✨ **Xulosa:** Tahlil xulosasiga ko'ra, hozirgi o'rtacha tezligingiz ${Math.round(avgWpm)} WPM, agar keyingi haftada har kuni qat'iyat bilan kamida 10-15 daqiqa mashq qilsangiz, bemalol **${Math.round(avgWpm + 10)} WPM** marrasini zabt eta olasiz! Omad!`;
-
-          recommendation = mockAI;
-          aiUses.count++;
-          await UserDAL.updateAiUses(uid, aiUses);
-        }
-    } catch (e) {
-      recommendation =
-        "AI tahlil vaqtinchalik ishlamayapti. O'z ustingizda ishlashda davom eting!";
+      const aiText = await generateGeminiText(geminiApiKey, prompt);
+      if (aiText !== null) {
+        recommendation = aiText;
+        aiUses.count++;
+        await UserDAL.updateAiUses(uid, aiUses);
+      } else {
+        recommendation = buildFallbackWeeklyRecommendation(
+          results.length,
+          totalTimeSeconds,
+          bestDay,
+          bestWpm,
+          avgAccuracy,
+          avgWpm,
+          trend,
+        );
+      }
+    } catch {
+      recommendation = buildFallbackWeeklyRecommendation(
+        results.length,
+        totalTimeSeconds,
+        bestDay,
+        bestWpm,
+        avgAccuracy,
+        avgWpm,
+        trend,
+      );
     }
   } else if (aiConfig?.enabled && aiUses.count >= aiConfig.maxDailyUses) {
     recommendation = `Siz bugungi AI tahlil limitiga (${aiConfig.maxDailyUses} marta) yetib keldingiz. Yaxshi natijalar! Erta yana ko'rishguncha.`;
   } else {
-    if (avgWpm < 30) {
-      recommendation =
-        "Tezlikni oshirish uchun har kuni 5-10 daqiqa mashq qiling. Klaviaturada barmoqlarning to'g'ri joylashishiga e'tibor bering.";
-    } else if (avgAccuracy < 90) {
-      recommendation =
-        "Aniqlikni oshirishga e'tibor qarating. Sekinroq yozing, lekin xatolarni kamaytiring. To'g'ri barmoq joylashuvi muhim.";
-    } else if (dailyBreakdown.length < 3) {
-      recommendation =
-        "Haftada kamida 3-4 kun test topshirishni maqsad qiling. Muntazamlik tezlikni oshirishning kalitidir.";
-    } else if (trend === "improving") {
-      recommendation =
-        "Yaxshi natija! Tezligingiz oshib bormoqda. Shu tartibda davom eting va yangi maqsadlar qo'ying.";
-    } else if (trend === "declining") {
-      recommendation =
-        "Oxirgi kunlarda tezlik pasaygan. Dam olish va diqqatni jamlash uchun tanaffus qiling.";
-    } else {
-      recommendation =
-        "Barqaror natijalar ko'rsatyapsiz. Tezlikni oshirish uchun turli xil matnlar bilan mashq qilib ko'ring.";
-    }
+    recommendation = buildFallbackWeeklyRecommendation(
+      results.length,
+      totalTimeSeconds,
+      bestDay,
+      bestWpm,
+      avgAccuracy,
+      avgWpm,
+      trend,
+    );
   }
 
   return new TypeUZResponse("Haftalik tahlil", {
@@ -1789,9 +1743,86 @@ export async function getFriends(
 
   return new TypeUZResponse("Friends retrieved", data);
 }
-export async function getTestAnalysis(req: TypeUZRequest<undefined, {wpm: number; acc: number; duration: number; errors?: number}>): Promise<TypeUZResponse<string>> {
+async function generateGeminiText(
+  apiKey: string,
+  prompt: string,
+): Promise<string | null> {
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash"];
+  for (const model of models) {
+    try {
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+          }),
+        },
+      );
+      if (!response.ok) {
+        Logger.warning(`Gemini ${model} returned ${response.status}`);
+        continue;
+      }
+      const data = (await response.json()) as {
+        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      };
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      if (text !== undefined && text !== "") {
+        return text;
+      }
+    } catch (err) {
+      Logger.warning(`Gemini ${model} error: ${String(err)}`);
+    }
+  }
+  return null;
+}
+
+function buildFallbackWeeklyRecommendation(
+  totalTests: number,
+  totalTimeSeconds: number,
+  bestDay: string,
+  bestWpm: number,
+  avgAccuracy: number,
+  avgWpm: number,
+  trend: "improving" | "declining" | "stable",
+): string {
+  let summary = `Ushbu hafta siz jami **${totalTests} ta** test topshirib, **${Math.max(1, Math.round(totalTimeSeconds / 60))} daqiqa** mashq qildingiz.\n\n`;
+  if (bestDay !== "" && bestWpm > 0) {
+    summary += `🚀 **Eng yaxshi natija:** ${bestDay} kuni **${bestWpm} WPM** tezlikka erishdingiz.\n\n`;
+  }
+  if (avgAccuracy >= 95) {
+    summary += `🎯 **Aniqlik (${avgAccuracy}%):** Juda yaxshi aniqlik! Endi tezlikni bosqichma-bosqich oshirish mumkin.\n\n`;
+  } else if (avgAccuracy >= 90) {
+    summary += `👍 **Aniqlik (${avgAccuracy}%):** Yaxshi natija, lekin xatolarni kamaytirsangiz tezlik ham o'z-o'zidan oshadi.\n\n`;
+  } else {
+    summary += `⚠️ **Aniqlik (${avgAccuracy}%):** Tezlikdan ko'ra xatosiz yozishga e'tibor qarating.\n\n`;
+  }
+  if (trend === "improving") {
+    summary += `📈 **Trend:** Tezligingiz o'sib bormoqda — shu ruhda davom eting!`;
+  } else if (trend === "declining") {
+    summary += `📉 **Trend:** Oxirgi kunlarda biroz pasayish bor — dam olib, keyin davom eting.`;
+  } else {
+    summary += `⚖️ **Trend:** Barqaror ${Math.round(avgWpm)} WPM natija. Turli matnlar bilan mashq qilib ko'ring!`;
+  }
+  return summary;
+}
+
+export async function getTestAnalysis(
+  req: TypeUZRequest<
+    undefined,
+    { wpm: number; acc: number; duration: number; errors?: number }
+  >,
+): Promise<TypeUZResponse<string>> {
   const { uid } = req.ctx.decodedToken;
   const { wpm, acc, duration, errors } = req.body;
+
+  if (uid === "" || uid.startsWith("guest_")) {
+    return new TypeUZResponse(
+      "AI Tahlil",
+      `Tezligingiz ${Math.round(wpm)} WPM, aniqlik ${Math.round(acc)}%. To'liq AI tahlil va tarixni saqlash uchun tizimga kiring.`,
+    );
+  }
 
   const user = await UserDAL.getUser(uid, `getTestAnalysis`);
   let aiUses = user?.aiUses ?? { date: ``, count: 0 };
@@ -1799,26 +1830,38 @@ export async function getTestAnalysis(req: TypeUZRequest<undefined, {wpm: number
   if (aiUses.date !== today) aiUses = { date: today, count: 0 };
 
   const aiConfig = req.ctx.configuration.users.ai;
-  if (!aiConfig?.enabled || !aiConfig.apiKey || aiUses.count >= aiConfig.maxDailyUses) {
-    return new TypeUZResponse(`AI`, `AI tahlil limiti tugagan yoki o'chirilgan.`);
+  const geminiApiKey =
+    (aiConfig?.apiKey !== undefined && aiConfig.apiKey !== ""
+      ? aiConfig.apiKey
+      : process.env["GEMINI_API_KEY"]) ?? "";
+
+  if (!aiConfig?.enabled) {
+    return new TypeUZResponse(`AI`, `AI tahlil vaqtinchalik o'chirilgan.`);
+  }
+  if (aiUses.count >= aiConfig.maxDailyUses) {
+    return new TypeUZResponse(
+      `AI`,
+      `Bugungi AI tahlil limiti (${aiConfig.maxDailyUses} marta) tugadi.`,
+    );
   }
 
-  try {
-    const prompt = `Foydalanuvchi hozirgina TypeUZ da test topshirdi. Natijasi: WPM: ${wpm}, Aniqlik: ${acc}%. Test davomiyligi: ${duration} sek. Testda qilingan xatolar soni: ${errors ?? "Noma'lum"}. Ushbu test natijasini juda qisqa (2-3 gap) qilib o'zbek tilida tahlil qilib bering. Unga testdagi yutuq va kamchiligini ayting. Matn Markdown ko'rinishida bo'lsin.`;
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${aiConfig.apiKey}`, {
-      method: `POST`,
-      headers: { 'Content-Type': `application/json` },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-    });
-    if (!response.ok) throw new Error(`Gemini API error`);
-    const data = await response.json() as any;
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? `Tahlil olinmadi.`;
+  const fallbackText =
+    acc >= 95
+      ? `Ajoyib natija: **${Math.round(wpm)} WPM** va **${Math.round(acc)}%** aniqlik! Shu aniqlikni saqlab tezlikni oshirishda davom eting.`
+      : `**${Math.round(wpm)} WPM** tezlik va **${Math.round(acc)}%** aniqlik (${errors ?? 0} ta xato). Keyingi urinishda aniqlikni 95%+ ga olib chiqishga e'tibor bering.`;
+
+  if (geminiApiKey === "") {
+    return new TypeUZResponse(`AI Tahlil`, fallbackText);
+  }
+
+  const prompt = `Foydalanuvchi hozirgina TypeX.uz da test topshirdi. Natijasi: WPM: ${wpm}, Aniqlik: ${acc}%. Test davomiyligi: ${duration} sek. Xatolar soni: ${errors ?? "Noma'lum"}. Ushbu test natijasini qisqa (2-3 gap) o'zbek tilida tahlil qilib bering, yutuq va kamchiligini ayting.`;
+  const text = await generateGeminiText(geminiApiKey, prompt);
+  if (text !== null) {
     aiUses.count++;
     await UserDAL.updateAiUses(uid, aiUses);
     return new TypeUZResponse(`AI Tahlil`, text);
-  } catch (e) {
-    return new TypeUZResponse(`Error`, `AI tahlil vaqtinchalik ishlamayapti.`);
   }
+  return new TypeUZResponse(`AI Tahlil`, fallbackText);
 }
 
 

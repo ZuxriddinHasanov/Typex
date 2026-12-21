@@ -1,12 +1,17 @@
-import { contract } from "@typeuz/contracts";
-
 import { isDevEnvironment } from "../../utils/misc";
 import { devGet } from "../../utils/dev-store";
 import { TypeUZResponse } from "../../utils/typeuz-response";
 import { TypeUZRequest } from "../types";
 import * as PublicDAL from "../../dal/public";
+import * as UserDAL from "../../dal/user";
+import * as db from "../../init/db";
 import { GetTypingStatsResponse } from "@typeuz/contracts/public";
 import Logger from "../../utils/logger";
+import {
+  escapeTelegramMarkdown,
+  getTelegramBotToken,
+  getTelegramChatIds,
+} from "../../utils/telegram";
 
 export async function getSpeedHistogram(
   _req: any,
@@ -51,24 +56,21 @@ export async function getPublicAdConfig(
     });
   }
 
-  const { getDb } = await import("../../init/db.js");
-  const db = getDb();
-  if (!db) {
-    console.log("DB_IS_NULL");
+  const pool = db.getDb();
+  if (!pool) {
     return new TypeUZResponse("OK", defaultEmpty);
   }
 
   try {
-    const res = await db.query("SELECT data FROM configuration WHERE _id = 'ad_config'");
+    const res = await pool.query(
+      "SELECT data FROM configuration WHERE _id = 'ad_config'",
+    );
     if (res.rows.length === 0) {
-      console.log("DB_ROWS_EMPTY");
       return new TypeUZResponse("OK", defaultEmpty);
     }
 
-    const ads = res.rows[0].data;
-    console.log("DB_ADS_OBJ:", JSON.stringify(ads));
+    const ads = res.rows[0]?.data;
     if (!ads || !ads.enabled) {
-      console.log("DB_ADS_DISABLED");
       return new TypeUZResponse("OK", defaultEmpty);
     }
 
@@ -76,17 +78,21 @@ export async function getPublicAdConfig(
       .filter((s: any) => s.enabled && s.creativeId)
       .map((s: any) => {
         const cr = (ads.creatives || []).find((c: any) => c.id === s.creativeId);
-        return { slotId: s.slotId, imageUrl: cr?.imageUrl, targetUrl: cr?.targetUrl, size: cr?.size };
+        return {
+          slotId: s.slotId,
+          imageUrl: cr?.imageUrl,
+          targetUrl: cr?.targetUrl,
+          size: cr?.size,
+        };
       })
       .filter((s: any) => s.imageUrl && s.targetUrl !== undefined);
 
-    console.log("DB_RESULT_SLOTS:", JSON.stringify(resultSlots));
     return new TypeUZResponse("OK", {
       enabled: true,
       slots: resultSlots,
     });
   } catch (e) {
-    console.log("DB_ERROR:", e);
+    Logger.error(`Failed to load public ad config: ${String(e)}`);
     return new TypeUZResponse("OK", defaultEmpty);
   }
 }
@@ -170,15 +176,28 @@ const defaultSiteContent: SiteContentData = {
   },
 };
 
-function loadSiteContent(): SiteContentData {
-  if (!isDevEnvironment()) return defaultSiteContent;
-  const saved = devGet<SiteContentData>(SITE_CONTENT_KEY);
-  return saved ?? defaultSiteContent;
+async function loadSiteContent(): Promise<SiteContentData> {
+  if (isDevEnvironment()) {
+    const saved = devGet<SiteContentData>(SITE_CONTENT_KEY);
+    return saved ?? defaultSiteContent;
+  }
+  try {
+    const row = await db.queryOne<{ data: SiteContentData }>(
+      "SELECT data FROM configuration WHERE _id = $1",
+      [SITE_CONTENT_KEY],
+    );
+    if (row?.data !== undefined && row.data !== null) {
+      return { ...defaultSiteContent, ...row.data };
+    }
+  } catch (e) {
+    Logger.error(`Failed to load site content from DB: ${String(e)}`);
+  }
+  return defaultSiteContent;
 }
 
 export async function getSiteContent(_req: any) {
   try {
-    const data = loadSiteContent();
+    const data = await loadSiteContent();
     return new TypeUZResponse("OK", data as never);
   } catch (e) {
     Logger.error(`Failed to get site content: ${e}`);
@@ -186,61 +205,48 @@ export async function getSiteContent(_req: any) {
   }
 }
 
-
 export async function submitFeedback(req: any) {
   if (isDevEnvironment()) {
     return new TypeUZResponse("Fikr yuborildi (Dev Mode)", {});
   }
-  
+
   const { title, description, imageBase64 } = req.body;
-  
-  const token =
-    process.env["TELEGRAM_BOT_TOKEN"] ??
-    "8795683362:AAF3aOEI11aSlj9jXKo1Czc0z8P8iEgttEg";
-  const chatIdEnv = process.env["TELEGRAM_CHAT_ID"];
-  const chat1 = process.env["TELEGRAM_CHAT_ID_1"] ?? "5594075164";
-  const chat2 = process.env["TELEGRAM_CHAT_ID_2"] ?? "5860578943";
-  const chat3 = process.env["TELEGRAM_CHAT_ID_3"] ?? "7454746576";
 
-  const chatIds = new Set<string>();
-  if (chatIdEnv !== undefined && chatIdEnv !== "") {
-    chatIdEnv.split(",").forEach(id => chatIds.add(id.trim()));
-  }
-  if (chat1 !== "") chatIds.add(chat1.trim());
-  if (chat2 !== "") chatIds.add(chat2.trim());
-  if (chat3 !== "") chatIds.add(chat3.trim());
+  const token = getTelegramBotToken();
+  const chatIds = getTelegramChatIds();
 
-  if (token !== "" && chatIds.size > 0) {
-        let userDisplay = "Mehmon";
+  if (token !== "" && chatIds.length > 0) {
+    let userDisplay = "Mehmon";
     const uid = req.ctx?.decodedToken?.uid;
     if (uid && uid !== "" && !uid.startsWith("guest_")) {
       try {
-        const UserDAL = require("../../dal/user");
         const reporter = await UserDAL.getUser(uid, "submitFeedback");
         userDisplay = `${reporter.name} (${reporter.email ?? "Noma'lum"})`;
-      } catch (e) {
+      } catch {
         userDisplay = `UID: ${uid}`;
       }
     }
-    let uidStr = uid && !uid.startsWith("guest_") ? `*UID:* \`${uid}\`\n` : "";
-    const msg = `?? *Yangi Fikr / Shikoyat*\n\n*Kimdan:* ${userDisplay}\n${uidStr}*Mavzu:* ${title}\n*Tafsilot:* ${description}`;
-    
+    const safeUser = escapeTelegramMarkdown(userDisplay);
+    const safeTitle = escapeTelegramMarkdown(String(title ?? ""));
+    const safeDesc = escapeTelegramMarkdown(String(description ?? ""));
+    const uidStr =
+      uid && !uid.startsWith("guest_") ? `*UID:* \`${uid}\`\n` : "";
+    const msg = `📩 *Yangi Fikr / Shikoyat*\n\n*Kimdan:* ${safeUser}\n${uidStr}*Mavzu:* ${safeTitle}\n*Tafsilot:* ${safeDesc}`;
+
     for (const chatId of chatIds) {
-      if (!chatId) continue;
-      
       try {
         if (imageBase64 && imageBase64.startsWith("data:image")) {
           const b64Data = imageBase64.replace(/^data:image\/\w+;base64,/, "");
           const buffer = Buffer.from(b64Data, "base64");
-          
+
           const formData = new FormData();
           formData.append("chat_id", chatId);
-          formData.append("caption", msg);
+          formData.append("caption", msg.slice(0, 1024));
           formData.append("parse_mode", "Markdown");
-          
+
           const blob = new Blob([buffer], { type: "image/png" });
           formData.append("photo", blob, "screenshot.png");
-          
+
           await fetch(`https://api.telegram.org/bot${token}/sendPhoto`, {
             method: "POST",
             body: formData,

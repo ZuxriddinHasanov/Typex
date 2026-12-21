@@ -1150,6 +1150,9 @@ export async function update(
   await updateTags(dontSave);
   updateOther(difficultyFailed, failReason, afkDetected, isRepeated, tooShort);
 
+  const aiResultEl = qs("#aiAnalysisResult");
+  if (aiResultEl) aiResultEl.setText("");
+
   ((ChartController.result.options as PluginChartOptions<"line" | "scatter">)
     .plugins.annotation.annotations as AnnotationOptions<"line">[]) =
     resultAnnotation;
@@ -1539,6 +1542,35 @@ qs(".pageTest #favoriteQuoteButton")?.on("click", async () => {
       dbSnapshot.favoriteQuotes[quoteLang] ??= [];
       dbSnapshot.favoriteQuotes[quoteLang]?.push(quoteId);
     }
+  }
+});
+
+qs(".pageTest #aiAnalysisButton")?.on("click", async () => {
+  const resultEl = qs("#aiAnalysisResult");
+  if (!resultEl) return;
+
+  if (result === undefined) {
+    resultEl.setText("Natija topilmadi.");
+    return;
+  }
+
+  resultEl.setText("AI tahlil qilmoqda...");
+  try {
+    const response = await Ape.users.getTestAnalysis({
+      body: {
+        wpm: Math.round(result.wpm),
+        acc: Math.round(result.acc),
+        duration: Math.round(result.testDuration),
+        errors: result.charStats[1] ?? 0,
+      },
+    });
+    if (response.status === 200) {
+      resultEl.setText(response.body.data ?? "Tahlil olinmadi.");
+    } else {
+      resultEl.setText("AI tahlil olib bo'lmadi.");
+    }
+  } catch {
+    resultEl.setText("Server bilan bog'lanishda xatolik.");
   }
 });
 

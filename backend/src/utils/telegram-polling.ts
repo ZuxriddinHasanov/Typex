@@ -1,6 +1,7 @@
 import * as UserDAL from "../dal/user";
 import Logger from "./logger";
 import { buildMonkeyMail } from "./monkey-mail";
+import { getTelegramBotToken } from "./telegram";
 
 // Telegram API Types
 type TelegramUser = {
@@ -84,8 +85,11 @@ async function processMessage(msg: TelegramMessage, token: string): Promise<void
 }
 
 export function startTelegramPolling(): void {
-  const token = process.env["TELEGRAM_BOT_TOKEN"] ?? "8795683362:AAF3aOEI11aSlj9jXKo1Czc0z8P8iEgttEg";
-  if (token === "") return;
+  const token = getTelegramBotToken();
+  if (token === "") {
+    Logger.info("TELEGRAM_BOT_TOKEN not set — Telegram polling disabled.");
+    return;
+  }
 
   Logger.info("Telegram fetch-based polling started");
   let lastUpdateId = 0;

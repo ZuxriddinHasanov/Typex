@@ -41,12 +41,22 @@ export const customHandler = (
 };
 
 const getKey = (req: Request, _res: Response): string => {
-  const ip =
-    (req.headers["cf-connecting-ip"] as string) ||
-    (req.headers["x-forwarded-for"] as string) ||
-    (req.ip as string) ||
+  const cfIp = req.headers["cf-connecting-ip"];
+  const forwardedFor = req.headers["x-forwarded-for"];
+  const firstForwarded =
+    typeof forwardedFor === "string"
+      ? forwardedFor.split(",")[0]?.trim()
+      : Array.isArray(forwardedFor)
+        ? forwardedFor[0]?.split(",")[0]?.trim()
+        : undefined;
+  const rawIp =
+    (typeof cfIp === "string" && cfIp.trim() !== "" ? cfIp.trim() : undefined) ||
+    (firstForwarded !== undefined && firstForwarded !== ""
+      ? firstForwarded
+      : undefined) ||
+    req.ip ||
     "255.255.255.255";
-  return ipKeyGenerator(ip);
+  return ipKeyGenerator(rawIp);
 };
 
 const getKeyWithUid = (
