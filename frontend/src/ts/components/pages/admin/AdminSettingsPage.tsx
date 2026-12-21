@@ -36,15 +36,19 @@ export function AdminSettingsPage(): JSXElement {
 
   const saveTheme = async () => {
     try {
-      await Ape.admin.updateThemeSettings({
+      const res = await Ape.admin.updateThemeSettings({
         body: { accentColor: accentColor(), isDark: isDark() },
       });
-      document.documentElement.style.setProperty("--main-color", accentColor());
-      document.documentElement.style.setProperty(
-        "--caret-color",
-        accentColor(),
-      );
-      showSuccessNotification("Rang saqlandi");
+      if (res.status === 200) {
+        document.documentElement.style.setProperty("--main-color", accentColor());
+        document.documentElement.style.setProperty(
+          "--caret-color",
+          accentColor(),
+        );
+        showSuccessNotification("Rang saqlandi");
+      } else {
+        showErrorNotification("Xatolik: " + res.status);
+      }
     } catch {
       showErrorNotification("Xatolik");
     }

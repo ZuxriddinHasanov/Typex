@@ -15,7 +15,63 @@ export type AuthResult = {
   uid?: string;
   email?: string;
   name?: string;
+  firstName?: string;
+  lastName?: string;
 };
+
+export async function quickJoinLeaderboard(
+  firstName: string,
+  lastName?: string,
+  email?: string,
+): Promise<AuthResult> {
+  try {
+    const res = await fetch(`${backendUrl()}/auth/quick-join`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        firstName: firstName.trim(),
+        lastName: lastName?.trim() || undefined,
+        email: email?.trim() || undefined,
+      }),
+    });
+    const json = (await res.json()) as {
+      message: string;
+      data?: {
+        uid: string;
+        email: string;
+        name: string;
+        firstName?: string;
+        lastName?: string;
+        token: string;
+      };
+    };
+    if (!res.ok) return { success: false, message: json.message };
+
+    if (json.data) {
+      setStoredToken(json.data.token, true);
+      setStoredUser({
+        uid: json.data.uid,
+        email: json.data.email,
+        name: json.data.name,
+        firstName: json.data.firstName,
+        lastName: json.data.lastName,
+        avatar: "fa-user",
+      });
+      return {
+        success: true,
+        message: json.message,
+        uid: json.data.uid,
+        email: json.data.email,
+        name: json.data.name,
+        firstName: json.data.firstName,
+        lastName: json.data.lastName,
+      };
+    }
+    return { success: false, message: json.message };
+  } catch (e) {
+    return { success: false, message: (e as Error).message };
+  }
+}
 
 export async function registerWithEmail(
   email: string,

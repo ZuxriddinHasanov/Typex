@@ -952,9 +952,11 @@ export async function updateAdConfig(
   }
 
   try {
-    await db
-      .collection("configuration")
-      .replaceOne({ _id: "ad_config" }, { _id: "ad_config", ...config }, { upsert: true });
+    await db.query(
+      `INSERT INTO configuration (_id, data) VALUES ('ad_config', $1::jsonb)
+       ON CONFLICT (_id) DO UPDATE SET data = $1::jsonb`,
+      [JSON.stringify(config)],
+    );
     safeImportantLog(
       "admin_ad_config_updated",
       {},
@@ -1328,6 +1330,20 @@ export async function getLoginsByDay(
     const d = new Date(e.timestamp).toISOString().slice(0, 10);
     dayMap.set(d, (dayMap.get(d) ?? 0) + 1);
   }
+  if (!isDevEnvironment()) {
+    try {
+      const users = await getUsersArray();
+      for (const u of users) {
+        const ts = u["lastLoginAt"] as number | undefined;
+        if (ts !== undefined && ts >= thirtyDaysAgo) {
+          const d = new Date(ts).toISOString().slice(0, 10);
+          dayMap.set(d, Math.max(dayMap.get(d) ?? 0, 1));
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
   const data = Array.from(dayMap.entries())
     .map(([date, count]) => ({ date, count }))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -1347,6 +1363,23 @@ export async function getLoginsByWeek(
     weekStart.setDate(d.getDate() - d.getDay());
     const weekKey = weekStart.toISOString().slice(0, 10);
     weekMap.set(weekKey, (weekMap.get(weekKey) ?? 0) + 1);
+  }
+  if (!isDevEnvironment()) {
+    try {
+      const users = await getUsersArray();
+      for (const u of users) {
+        const ts = u["lastLoginAt"] as number | undefined;
+        if (ts !== undefined && ts >= twelveWeeksAgo) {
+          const d = new Date(ts);
+          const weekStart = new Date(d);
+          weekStart.setDate(d.getDate() - d.getDay());
+          const weekKey = weekStart.toISOString().slice(0, 10);
+          weekMap.set(weekKey, Math.max(weekMap.get(weekKey) ?? 0, 1));
+        }
+      }
+    } catch {
+      // ignore
+    }
   }
   const data = Array.from(weekMap.entries())
     .map(([week, count]) => ({ week, count }))

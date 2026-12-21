@@ -179,7 +179,7 @@ export async function sendVerificationEmail(): Promise<void> {
   }
 }
 
-async function getDataAndInit(): Promise<boolean> {
+async function getDataAndInit(): Promise<"ok" | "auth_error" | "transient_error"> {
   try {
     console.log("getting account data");
     const snapshot = await DB.initSnapshot();
@@ -196,7 +196,7 @@ async function getDataAndInit(): Promise<boolean> {
     void Sentry.setUser(snapshot.uid, snapshot.name);
 
     await updateConfigFromServer();
-    return true;
+    return "ok";
   } catch (error) {
     console.error(error);
     if (error instanceof SnapshotInitError) {
@@ -215,17 +215,31 @@ async function getDataAndInit(): Promise<boolean> {
         );
       }
 
-      showErrorNotification(`Failed to get user data: ${error.message}`);
+      if (error.responseCode === 401 || error.responseCode === 404) {
+        showErrorNotification(`Failed to get user data: ${error.message}`);
+        return "auth_error";
+      }
+
+      showNoticeNotification(
+        "Foydalanuvchi ma'lumotlarini yuklashda vaqtinchalik uzilish bo'ldi, lekin hisobingiz saqlandi.",
+      );
+      return "transient_error";
     } else {
-      showErrorNotification("Foydalanuvchi ma'lumotlarini olib bo'lmadi", { error });
+      showNoticeNotification(
+        "Foydalanuvchi ma'lumotlarini yuklashda vaqtinchalik uzilish bo'ldi.",
+      );
+      return "transient_error";
     }
-    return false;
   }
 }
 
 export async function loadUser(_user: UserType): Promise<void> {
-  if (!(await getDataAndInit())) {
+  const status = await getDataAndInit();
+  if (status === "auth_error") {
     signOut();
+    return;
+  }
+  if (status !== "ok") {
     return;
   }
   import("./collections/results")

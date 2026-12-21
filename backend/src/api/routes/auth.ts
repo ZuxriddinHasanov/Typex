@@ -72,6 +72,12 @@ const RegistrationSchema = z.object({
   avatar: z.string().max(2048).optional(),
 });
 
+const QuickJoinSchema = z.object({
+  firstName: z.string().trim().min(1).max(40),
+  lastName: z.string().trim().max(40).optional(),
+  email: z.string().trim().email().max(120).optional().or(z.literal("")),
+});
+
 type UserMeta = {
   uid: string;
   email: string;
@@ -213,6 +219,109 @@ router.post(
       res
         .status(500)
         .json(new TypeUZResponse("Ro'yxatdan o'tishda xatolik", null));
+    }
+  },
+);
+
+router.post(
+  "/quick-join",
+  authLimiter,
+  async (req: Request, res: Response) => {
+    try {
+      const parsed = QuickJoinSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res
+          .status(422)
+          .json(
+            new TypeUZResponse(
+              "Ism kamida 1 ta harf bo'lishi kerak (email to'g'ri formatda)",
+              null,
+            ),
+          );
+        return;
+      }
+
+      const { firstName, lastName, email } = parsed.data;
+      const normalizedEmail = email?.trim().toLowerCase() ?? "";
+
+      if (normalizedEmail !== "") {
+        const existing = await findUserByEmail(normalizedEmail);
+        if (existing !== null) {
+          res
+            .status(409)
+            .json(
+              new TypeUZResponse(
+                "Bu email allaqachon ro'yxatdan o'tgan. Tizimga kiring yoki boshqa email kiriting",
+                null,
+              ),
+            );
+          return;
+        }
+        if (await BlocklistDAL.contains({ email: normalizedEmail })) {
+          res
+            .status(409)
+            .json(
+              new TypeUZResponse(
+                "Bu email bilan ro'yxatdan o'tib bo'lmaydi",
+                null,
+              ),
+            );
+          return;
+        }
+      }
+
+      const uid = crypto.randomUUID();
+      const rawBase = `${firstName}${lastName ? `_${lastName}` : ""}`
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, 18);
+      const baseName = rawBase.length >= 2 ? rawBase : "player";
+      let finalName = baseName;
+      let attempts = 0;
+      while ((await findUserByName(finalName)) !== null && attempts < 10) {
+        finalName = `${baseName.slice(0, 14)}_${crypto.randomInt(100, 9999)}`;
+        attempts++;
+      }
+      if ((await findUserByName(finalName)) !== null) {
+        finalName = `player_${uid.slice(0, 8)}`;
+      }
+
+      const finalEmail =
+        normalizedEmail !== "" ? normalizedEmail : `${uid}@quick.typex.uz`;
+
+      await UserDAL.addUser(
+        finalName,
+        finalEmail,
+        uid,
+        undefined,
+        undefined,
+        "fa-user",
+        firstName,
+        lastName && lastName.length > 0 ? lastName : undefined,
+      );
+      recordLogin(uid);
+
+      const token = signToken({
+        uid,
+        email: finalEmail,
+        customAuth: true,
+        tokenVersion: 0,
+      });
+
+      res.status(201).json(
+        new TypeUZResponse("Tez ro'yxatdan o'tish muvaffaqiyatli", {
+          uid,
+          email: finalEmail,
+          name: finalName,
+          firstName,
+          lastName: lastName && lastName.length > 0 ? lastName : undefined,
+          token,
+        }),
+      );
+    } catch (e) {
+      Logger.error(`Quick-join error: ${(e as Error).message}`);
+      res
+        .status(500)
+        .json(new TypeUZResponse("Reytingga qo'shilishda xatolik", null));
     }
   },
 );

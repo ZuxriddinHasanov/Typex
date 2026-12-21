@@ -20,13 +20,14 @@ export type JwtPayload = {
   uid: string;
   email: string;
   admin?: boolean;
+  customAuth?: boolean;
   tokenVersion?: number;
   iat?: number;
   exp?: number;
 };
 
 export function signToken(payload: JwtPayload): string {
-  return jwt.sign(payload, getSecret(), { expiresIn: "7d" });
+  return jwt.sign(payload, getSecret(), { expiresIn: "30d" });
 }
 
 export function assertJwtConfigured(): void {

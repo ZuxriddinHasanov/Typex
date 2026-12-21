@@ -108,7 +108,7 @@ export function AdminContentPage(): JSXElement {
 
   const saveContent = async () => {
     try {
-      await Ape.admin.updateSiteContent({
+      const res = await Ape.admin.updateSiteContent({
         body: {
           hero: {
             title: heroTitle(),
@@ -124,7 +124,11 @@ export function AdminContentPage(): JSXElement {
           },
         } as any,
       });
-      showSuccessNotification("Kontent saqlandi");
+      if (res.status === 200) {
+        showSuccessNotification("Kontent saqlandi");
+      } else {
+        showErrorNotification("Xatolik: " + res.status);
+      }
     } catch {
       showErrorNotification("Xatolik");
     }
@@ -132,14 +136,18 @@ export function AdminContentPage(): JSXElement {
 
   const saveLegal = async () => {
     try {
-      await Ape.admin.updateLegalContent({
+      const res = await Ape.admin.updateLegalContent({
         body: {
           privacy: { title: "Maxfiylik siyosati", content: legalPrivacy() },
           terms: { title: "Foydalanish shartlari", content: legalTerms() },
           security: { title: "Xavfsizlik siyosati", content: legalSecurity() },
         },
       });
-      showSuccessNotification("Yuridik kontent saqlandi");
+      if (res.status === 200) {
+        showSuccessNotification("Yuridik kontent saqlandi");
+      } else {
+        showErrorNotification("Xatolik: " + res.status);
+      }
     } catch {
       showErrorNotification("Xatolik");
     }

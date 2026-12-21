@@ -42,6 +42,7 @@ import {
   setIsRepeated,
   setIsTestInvalid,
   setLastResult,
+  getLastSignedOutResult,
   setLastSignedOutResult,
   setResultVisible,
   setTestActive,
@@ -1402,6 +1403,76 @@ configEvent.subscribe(({ key, newValue, nosave }) => {
 timerEvent.subscribe(({ key: eventKey, value: eventValue }) => {
   if (eventKey === "fail" && eventValue !== undefined) fail(eventValue);
   if (eventKey === "finish") void finish();
+});
+
+qs(".pageTest")?.onChild("submit", "#quickJoinForm", async (e) => {
+  e.preventDefault();
+  const firstInput = document.getElementById(
+    "quickJoinFirstName",
+  ) as HTMLInputElement | null;
+  const lastInput = document.getElementById(
+    "quickJoinLastName",
+  ) as HTMLInputElement | null;
+  const emailInput = document.getElementById(
+    "quickJoinEmail",
+  ) as HTMLInputElement | null;
+  const submitBtn = document.getElementById(
+    "quickJoinSubmitButton",
+  ) as HTMLButtonElement | null;
+  const errEl = qs("#quickJoinError");
+
+  const firstName = firstInput?.value.trim() ?? "";
+  const lastName = lastInput?.value.trim() ?? "";
+  const email = emailInput?.value.trim() ?? "";
+
+  if (!firstName) {
+    errEl?.setText("Iltimos, ismingizni kiriting");
+    errEl?.removeClass("hidden");
+    return;
+  }
+
+  errEl?.addClass("hidden");
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Yuklanmoqda...";
+  }
+
+  try {
+    const { quickJoinLeaderboard } = await import("../utils/custom-auth-api");
+    const res = await quickJoinLeaderboard(firstName, lastName, email);
+    if (!res.success || !res.uid) {
+      errEl?.setText(res.message || "Xatolik yuz berdi");
+      errEl?.removeClass("hidden");
+      return;
+    }
+
+    const pendingResult = getLastSignedOutResult();
+    setLastSignedOutResult(null);
+
+    const { onAuthStateChanged } = await import("../auth");
+    const { setUserVerified } = await import("../states/core");
+    setUserVerified(true);
+    await onAuthStateChanged(true, { uid: res.uid } as never);
+    qs("#result .loginTip")?.hide();
+
+    if (pendingResult !== null) {
+      pendingResult.uid = res.uid;
+      await saveResult(pendingResult, false);
+    }
+
+    showSuccessNotification(
+      `Xush kelibsiz, ${res.name ?? firstName}! Natijangiz reytingga qo'shildi!`,
+      { important: true },
+    );
+  } catch (err) {
+    errEl?.setText((err as Error).message || "Xatolik yuz berdi");
+    errEl?.removeClass("hidden");
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Topga qo'shish";
+    }
+  }
 });
 
 

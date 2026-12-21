@@ -148,7 +148,8 @@ export async function update(
     ]);
     await client.query(
       `DELETE FROM leaderboard_entries
-       WHERE language = $1 AND mode = $2 AND mode2 = $3 AND numbers = $4`,
+       WHERE language = $1 AND mode = $2 AND mode2 = $3 AND numbers = $4
+         AND COALESCE(is_archived, false) = false`,
       [language, mode, mode2, numbers ?? false],
     );
 
@@ -220,14 +221,30 @@ export async function update(
         uid, language, mode, mode2, numbers,
         wpm, acc, raw, consistency, timestamp,
         rank, name, first_name, last_name, avatar,
-        discord_id, discord_avatar, badge_id, is_premium
+        discord_id, discord_avatar, badge_id, is_premium, is_archived
       )
       SELECT
         uid, $1, $2, $3, $4,
         wpm, acc, raw, consistency, timestamp,
         rank, name, first_name, last_name, avatar,
-        discord_id, discord_avatar, badge_id, is_premium
-      FROM ranked`,
+        discord_id, discord_avatar, badge_id, is_premium, false
+      FROM ranked
+      ON CONFLICT (uid, language, mode, mode2, numbers) DO UPDATE SET
+        wpm = EXCLUDED.wpm,
+        acc = EXCLUDED.acc,
+        raw = EXCLUDED.raw,
+        consistency = EXCLUDED.consistency,
+        timestamp = EXCLUDED.timestamp,
+        rank = EXCLUDED.rank,
+        name = EXCLUDED.name,
+        first_name = EXCLUDED.first_name,
+        last_name = EXCLUDED.last_name,
+        avatar = EXCLUDED.avatar,
+        discord_id = EXCLUDED.discord_id,
+        discord_avatar = EXCLUDED.discord_avatar,
+        badge_id = EXCLUDED.badge_id,
+        is_premium = EXCLUDED.is_premium,
+        is_archived = false`,
       [language, mode, mode2, numbers ?? false, 0],
     );
 

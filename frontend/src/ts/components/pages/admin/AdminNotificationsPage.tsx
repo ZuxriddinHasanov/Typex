@@ -34,12 +34,16 @@ export function AdminNotificationsPage(): JSXElement {
     onSubmit: async ({ value }) => {
       try {
         const uid = sendAll() ? "*" : value.uid;
-        await Ape.admin.sendNotification({
+        const res = await Ape.admin.sendNotification({
           body: { uid, subject: value.subject, body: value.body },
         });
-        setResult(sendAll() ? "Barchaga yuborildi" : "Yuborildi");
-        showSuccessNotification("Bildirishnoma yuborildi");
-        void notifQuery.refetch();
+        if (res.status === 200) {
+          setResult(sendAll() ? "Barchaga yuborildi" : "Yuborildi");
+          showSuccessNotification("Bildirishnoma yuborildi");
+          void notifQuery.refetch();
+        } else {
+          showErrorNotification("Xatolik: " + res.status);
+        }
       } catch {
         showErrorNotification("Xatolik");
       }

@@ -62,9 +62,13 @@ export function AdminAdsPage(): JSXElement {
   const deleteCreative = createMutation(() => ({
     mutationFn: async (id: string) =>
       Ape.admin.deleteCreative({ params: { id } }),
-    onSuccess: () => {
-      showSuccessNotification("O'chirildi");
-      void adQuery.refetch();
+    onSuccess: (res) => {
+      if (res.status === 200) {
+        showSuccessNotification("O'chirildi");
+        void adQuery.refetch();
+      } else {
+        showErrorNotification("Xatolik: " + res.status);
+      }
     },
     onError: () => showErrorNotification("Xatolik"),
   }));
@@ -134,7 +138,7 @@ export function AdminAdsPage(): JSXElement {
                 >
                   {adQuery.data?.enabled === true
                     ? "Yoqilgan"
-                    : "O&apos;chirilgan"}
+                    : "O'chirilgan"}
                 </button>
               </div>
               <div class="text-xs text-sub">

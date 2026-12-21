@@ -1049,9 +1049,109 @@ export async function getProfile(
 ): Promise<GetProfileResponse> {
   const { uidOrName } = req.params;
 
-  const user = req.query.isUid
-    ? await UserDAL.getUser(uidOrName, "get user profile")
-    : await UserDAL.getUserByName(uidOrName, "get user profile");
+  let user: UserDAL.DBUser | null = null;
+  try {
+    user = req.query.isUid
+      ? await UserDAL.getUser(uidOrName, "get user profile")
+      : await UserDAL.getUserByName(uidOrName, "get user profile");
+  } catch (e) {
+    if (!(e instanceof TypeUZError) || e.status !== 404) {
+      throw e;
+    }
+  }
+
+  if (user === null) {
+    const archivedRows = await db.queryAll<{
+      uid: string;
+      mode: string;
+      mode2: string;
+      language: string;
+      wpm: number;
+      acc: number;
+      raw: number;
+      consistency: number | null;
+      timestamp: number;
+      name: string;
+      first_name: string | null;
+      last_name: string | null;
+      avatar: string | null;
+      discord_id: string | null;
+      discord_avatar: string | null;
+    }>(
+      req.query.isUid
+        ? `SELECT uid, mode, mode2, language, wpm, acc, raw, consistency, timestamp, name, first_name, last_name, avatar, discord_id, discord_avatar FROM leaderboard_entries WHERE uid = $1 ORDER BY timestamp DESC`
+        : `SELECT uid, mode, mode2, language, wpm, acc, raw, consistency, timestamp, name, first_name, last_name, avatar, discord_id, discord_avatar FROM leaderboard_entries WHERE LOWER(name) = LOWER($1) ORDER BY timestamp DESC`,
+      [uidOrName],
+    );
+
+    if (archivedRows.length === 0) {
+      throw new TypeUZError(404, "User not found", "get user profile", uidOrName);
+    }
+
+    const head = archivedRows[0]!;
+    const timePbs: Record<string, PersonalBest[]> = {};
+    const wordsPbs: Record<string, PersonalBest[]> = {};
+    let earliestTs = Number(head.timestamp);
+
+    for (const row of archivedRows) {
+      const ts = Number(row.timestamp);
+      if (ts < earliestTs) earliestTs = ts;
+      const pbEntry: PersonalBest = {
+        acc: Number(row.acc),
+        consistency: Number(row.consistency ?? 0),
+        difficulty: "normal",
+        lazyMode: false,
+        language: (row.language || "english") as PersonalBest["language"],
+        punctuation: false,
+        raw: Number(row.raw),
+        wpm: Number(row.wpm),
+        timestamp: ts,
+      };
+      if (row.mode === "time") {
+        timePbs[row.mode2] ??= [];
+        timePbs[row.mode2]!.push(pbEntry);
+      } else if (row.mode === "words") {
+        wordsPbs[row.mode2] ??= [];
+        wordsPbs[row.mode2]!.push(pbEntry);
+      }
+    }
+
+    const archivedProfile = {
+      name: head.name,
+      banned: false,
+      addedAt: earliestTs,
+      typingStats: {
+        completedTests: archivedRows.length,
+        startedTests: archivedRows.length,
+        timeTyping: 0,
+      },
+      personalBests: {
+        time: timePbs,
+        words: wordsPbs,
+      },
+      discordId: head.discord_id ?? undefined,
+      discordAvatar: head.discord_avatar ?? undefined,
+      xp: 0,
+      streak: 0,
+      maxStreak: 0,
+      lbOptOut: false,
+      isPremium: false,
+      avatar: head.avatar ?? undefined,
+      uid: head.uid,
+      lastResult: {
+        wpm: Number(head.wpm),
+        rawWpm: Number(head.raw),
+        acc: Number(head.acc),
+        mode: head.mode,
+        mode2: head.mode2,
+        timestamp: Number(head.timestamp),
+        language: head.language || "english",
+        consistency: Number(head.consistency ?? 0),
+      },
+    } as unknown as UserProfile;
+
+    return new TypeUZResponse("Profile retrieved", archivedProfile);
+  }
 
   const {
     name,
@@ -1400,37 +1500,39 @@ async function getAllTimeLbs(uid: string): Promise<AllTimeLbs> {
   for (const mode2 of modes2) timeLbs[mode2] = {};
 
   try {
-    const userRanks = await db.queryAll<{
+    const rows = await db.queryAll<{
       mode2: string;
       language: string;
       rank: number;
+      total_count: number;
     }>(
-      `SELECT mode2, language, rank FROM leaderboard_entries WHERE uid = $1 AND mode = 'time' AND numbers = false`,
-      [uid],
+      `SELECT l.mode2,
+              l.language,
+              l.rank,
+              (SELECT COUNT(*)::int
+               FROM leaderboard_entries l2
+               WHERE l2.mode = 'time'
+                 AND l2.numbers = false
+                 AND l2.mode2 = l.mode2
+                 AND l2.language = l.language) AS total_count
+       FROM leaderboard_entries l
+       WHERE l.uid = $1
+         AND l.mode = 'time'
+         AND l.numbers = false
+         AND l.mode2 = ANY($2::text[])
+         AND l.language = ANY($3::text[])`,
+      [uid, modes2, languages],
     );
 
-    await Promise.all(
-      modes2.map(async (mode2) => {
-        await Promise.all(
-          languages.map(async (language) => {
-            const match = userRanks.find(
-              (r) => r.mode2 === mode2 && r.language === language,
-            );
-            if (match && match.rank > 0) {
-              const count = await LeaderboardsDAL.getCount(
-                "time",
-                mode2,
-                language,
-              );
-              if (timeLbs[mode2]) {
-                timeLbs[mode2][language] = { rank: match.rank, count };
-              }
-            }
-          }),
-        );
-      }),
-    );
-  } catch (e) {
+    for (const r of rows) {
+      if (r.rank > 0 && timeLbs[r.mode2]) {
+        timeLbs[r.mode2]![r.language] = {
+          rank: Number(r.rank),
+          count: Number(r.total_count ?? 1),
+        };
+      }
+    }
+  } catch (_e) {
     // ignore
   }
 
