@@ -2,14 +2,9 @@ import { TypeUZResponse } from "../../utils/typeuz-response";
 import * as LeaderboardsDAL from "../../dal/leaderboards";
 import * as ConnectionsDal from "../../dal/connections";
 import TypeUZError from "../../utils/error";
-import * as DailyLeaderboards from "../../utils/daily-leaderboards";
 import * as WeeklyXpLeaderboard from "../../services/weekly-xp-leaderboard";
 import {
-  DailyLeaderboardQuery,
-  GetDailyLeaderboardQuery,
-  GetDailyLeaderboardRankQuery,
   GetDailyLeaderboardResponse,
-  GetLeaderboardDailyRankResponse,
   GetLeaderboardQuery,
   GetLeaderboardRankQuery,
   GetLeaderboardRankResponse,
@@ -21,7 +16,6 @@ import {
 } from "@typeuz/contracts/leaderboards";
 import { Configuration } from "@typeuz/schemas/configuration";
 import {
-  getCurrentDayTimestamp,
   getCurrentWeekTimestamp,
   MILLISECONDS_IN_DAY,
 } from "@typeuz/util/date-and-time";
@@ -104,29 +98,6 @@ export async function getRankFromLeaderboard(
   const publicEntry = { ...data } as Record<string, unknown>;
   delete publicEntry["_id"];
   return new TypeUZResponse("Rank retrieved", publicEntry as never);
-}
-
-function getDailyLeaderboardWithError(
-  { language, mode, mode2, daysBefore }: DailyLeaderboardQuery,
-  config: Configuration["dailyLeaderboards"],
-): DailyLeaderboards.DailyLeaderboard {
-  const customTimestamp =
-    daysBefore === undefined
-      ? -1
-      : getCurrentDayTimestamp() - daysBefore * MILLISECONDS_IN_DAY;
-
-  const dailyLeaderboard = DailyLeaderboards.getDailyLeaderboard(
-    language,
-    mode,
-    mode2,
-    config,
-    customTimestamp,
-  );
-  if (!dailyLeaderboard) {
-    throw new TypeUZError(404, "There is no daily leaderboard for this mode");
-  }
-
-  return dailyLeaderboard;
 }
 
 export async function getDailyLeaderboard(
@@ -335,11 +306,15 @@ export async function getWeeklyXpLeaderboard(
   if (!results || results.entries.length === 0) {
     const limit = pageSize;
     const offset = page * pageSize;
-    let queryArgs: any[] = [limit, offset];
-    let countQuery = "SELECT COUNT(*)::int AS count FROM users WHERE xp > 0";
-    let dataQuery = `SELECT uid, name, xp AS "totalXp", 0 AS "timeTypedSeconds",
-                     ROW_NUMBER() OVER (ORDER BY xp DESC)::int AS rank
-                     FROM users WHERE xp > 0`;
+    const queryArgs: any[] = [limit, offset];
+    const baseFilter =
+      "xp > 0 AND uid NOT LIKE 'guest_%' AND COALESCE(banned, false) = false AND COALESCE(lb_opt_out, false) = false";
+    let countQuery = `SELECT COUNT(*)::int AS count FROM users WHERE ${baseFilter}`;
+    let dataQuery = `SELECT uid, name, avatar, discord_id AS "discordId", discord_avatar AS "discordAvatar",
+                     xp::int AS "totalXp", COALESCE(time_typing, 0)::numeric AS "timeTypedSeconds",
+                     COALESCE(last_login_at, added_at, 0)::bigint AS "lastActivityTimestamp",
+                     ROW_NUMBER() OVER (ORDER BY xp DESC, added_at ASC)::int AS rank
+                     FROM users WHERE ${baseFilter}`;
 
     if (friendUids && friendUids.length > 0) {
       const allUids = [...friendUids, uid];
@@ -348,13 +323,26 @@ export async function getWeeklyXpLeaderboard(
       dataQuery += " AND uid = ANY($3::text[])";
     }
 
-    dataQuery += " ORDER BY xp DESC LIMIT $1 OFFSET $2";
+    dataQuery += " ORDER BY xp DESC, added_at ASC LIMIT $1 OFFSET $2";
 
-    const countRes = await db.queryOne<{ count: number }>(countQuery, queryArgs.slice(2));
+    const countRes = await db.queryOne<{ count: number }>(
+      countQuery,
+      queryArgs.slice(2),
+    );
     const dataRes = await db.queryAll<any>(dataQuery, queryArgs);
 
     results = {
-      entries: dataRes,
+      entries: dataRes.map((r) => ({
+        uid: r.uid,
+        name: r.name,
+        ...(r.avatar ? { avatar: r.avatar } : {}),
+        ...(r.discordId ? { discordId: r.discordId } : {}),
+        ...(r.discordAvatar ? { discordAvatar: r.discordAvatar } : {}),
+        totalXp: Number(r.totalXp ?? 0),
+        timeTypedSeconds: Number(r.timeTypedSeconds ?? 0),
+        lastActivityTimestamp: Number(r.lastActivityTimestamp ?? 0),
+        rank: Number(r.rank),
+      })),
       count: countRes?.count ?? 0,
     };
   }
@@ -395,20 +383,40 @@ export async function getWeeklyXpLeaderboardRank(
   }
 
   if (!rankEntry) {
-    let rankQuery = `SELECT uid, name, xp AS "totalXp", 0 AS "timeTypedSeconds",
-                     (SELECT COUNT(*)+1 FROM users u2 WHERE u2.xp > u1.xp) AS rank
-                     FROM users u1 WHERE uid = $1`;
-    let args = [uid];
+    const baseFilter =
+      "xp > 0 AND uid NOT LIKE 'guest_%' AND COALESCE(banned, false) = false AND COALESCE(lb_opt_out, false) = false";
+    let rankQuery = `SELECT uid, name, avatar, discord_id AS "discordId", discord_avatar AS "discordAvatar",
+                     xp::int AS "totalXp", COALESCE(time_typing, 0)::numeric AS "timeTypedSeconds",
+                     COALESCE(last_login_at, added_at, 0)::bigint AS "lastActivityTimestamp",
+                     (SELECT COUNT(*) + 1 FROM users u2 WHERE u2.xp > u1.xp AND u2.uid NOT LIKE 'guest_%' AND COALESCE(u2.banned, false) = false AND COALESCE(u2.lb_opt_out, false) = false)::int AS rank
+                     FROM users u1 WHERE uid = $1 AND ${baseFilter}`;
+    const args: any[] = [uid];
     if (friendUids && friendUids.length > 0) {
       const allUids = [...friendUids, uid];
-      rankQuery = `SELECT uid, name, xp AS "totalXp", 0 AS "timeTypedSeconds",
-                   (SELECT COUNT(*)+1 FROM users u2 WHERE u2.xp > u1.xp AND u2.uid = ANY($2::text[])) AS "friendsRank"
-                   FROM users u1 WHERE uid = $1 AND uid = ANY($2::text[])`;
-      args.push(allUids as any);
+      rankQuery = `SELECT uid, name, avatar, discord_id AS "discordId", discord_avatar AS "discordAvatar",
+                   xp::int AS "totalXp", COALESCE(time_typing, 0)::numeric AS "timeTypedSeconds",
+                   COALESCE(last_login_at, added_at, 0)::bigint AS "lastActivityTimestamp",
+                   (SELECT COUNT(*) + 1 FROM users u2 WHERE u2.xp > u1.xp AND u2.uid = ANY($2::text[]) AND COALESCE(u2.banned, false) = false AND COALESCE(u2.lb_opt_out, false) = false)::int AS "friendsRank",
+                   (SELECT COUNT(*) + 1 FROM users u2 WHERE u2.xp > u1.xp AND u2.uid NOT LIKE 'guest_%' AND COALESCE(u2.banned, false) = false AND COALESCE(u2.lb_opt_out, false) = false)::int AS rank
+                   FROM users u1 WHERE uid = $1 AND uid = ANY($2::text[]) AND ${baseFilter}`;
+      args.push(allUids);
     }
     const row = await db.queryOne<any>(rankQuery, args);
-    if (row && row.totalXp > 0) {
-      rankEntry = row;
+    if (row && Number(row.totalXp) > 0) {
+      rankEntry = {
+        uid: row.uid,
+        name: row.name,
+        ...(row.avatar ? { avatar: row.avatar } : {}),
+        ...(row.discordId ? { discordId: row.discordId } : {}),
+        ...(row.discordAvatar ? { discordAvatar: row.discordAvatar } : {}),
+        totalXp: Number(row.totalXp ?? 0),
+        timeTypedSeconds: Number(row.timeTypedSeconds ?? 0),
+        lastActivityTimestamp: Number(row.lastActivityTimestamp ?? 0),
+        rank: Number(row.rank ?? 1),
+        ...(row.friendsRank !== undefined
+          ? { friendsRank: Number(row.friendsRank) }
+          : {}),
+      };
     }
   }
 

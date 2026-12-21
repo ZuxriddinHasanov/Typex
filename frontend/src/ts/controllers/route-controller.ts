@@ -8,12 +8,34 @@ import { authEvent } from "../events/auth";
 import { isDevEnvironment } from "../utils/env";
 import { getStoredToken } from "../utils/custom-auth";
 
+function isAdminTokenStored(): boolean {
+  const token = getStoredToken();
+  if (token === null) return false;
+  try {
+    const payloadPart = token.split(".")[1];
+    if (!payloadPart) return false;
+    const base64 = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const payload = JSON.parse(atob(padded)) as {
+      admin?: unknown;
+      exp?: unknown;
+    };
+    if (payload.admin !== true) return false;
+    if (typeof payload.exp === "number" && payload.exp * 1000 <= Date.now()) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function loadAdminPage(
   page: Parameters<typeof PageController.change>[0],
   options: NavigateOptions,
   params?: Record<string, string>,
 ): Promise<void> {
-  if (getStoredToken() === null) {
+  if (!isAdminTokenStored()) {
     await navigate("/boshqaruv-paneli-x9", options);
     return;
   }

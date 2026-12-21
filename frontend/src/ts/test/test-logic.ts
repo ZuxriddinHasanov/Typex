@@ -22,6 +22,7 @@ import * as TodayTracker from "./today-tracker";
 import * as ChallengeContoller from "../controllers/challenge-controller";
 import { clearQuoteStats } from "../states/quote-rate";
 import * as Result from "./result";
+import { queryClient } from "../queries";
 import {
   getActivePage,
   getCustomTextIndicator,
@@ -1194,6 +1195,8 @@ async function saveResult(
   }
 
   const data = response.body.data;
+  void queryClient.invalidateQueries({ queryKey: ["leaderboard"] });
+  void queryClient.invalidateQueries({ queryKey: ["user", "leaderboard"] });
   qs("#result .stats .tags .editTagsButton")?.setAttribute(
     "data-result-id",
     data.insertedId,

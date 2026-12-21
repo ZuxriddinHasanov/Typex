@@ -24,6 +24,9 @@ export type DBLeaderboardEntry = {
   badgeId?: number;
   isPremium?: boolean;
   friendsRank?: number;
+  mode?: string;
+  mode2?: string;
+  language?: string;
 };
 
 type LeaderboardRow = {
@@ -43,6 +46,9 @@ type LeaderboardRow = {
   badge_id: number | null;
   is_premium: boolean;
   friends_rank?: number;
+  mode?: string | null;
+  mode2?: string | null;
+  language?: string | null;
 };
 
 function mapLeaderboardRow(row: LeaderboardRow): DBLeaderboardEntry {
@@ -69,6 +75,13 @@ function mapLeaderboardRow(row: LeaderboardRow): DBLeaderboardEntry {
     ...(row.friends_rank === undefined
       ? {}
       : { friendsRank: Number(row.friends_rank) }),
+    ...(row.mode === undefined || row.mode === null ? {} : { mode: row.mode }),
+    ...(row.mode2 === undefined || row.mode2 === null
+      ? {}
+      : { mode2: row.mode2 }),
+    ...(row.language === undefined || row.language === null
+      ? {}
+      : { language: row.language }),
   };
 }
 
@@ -301,6 +314,53 @@ export async function purgeUser(uid: string): Promise<void> {
   await db.query("DELETE FROM leaderboard_entries WHERE uid = $1", [uid]);
 }
 
+function buildPeriodFilters(
+  mode: string,
+  mode2: string,
+  language: string,
+  numbers: boolean | undefined,
+  daysBefore: number,
+): { whereSql: string; params: unknown[] } {
+  const params: unknown[] = [];
+  const clauses: string[] = [
+    "r.wpm > 0",
+    "r.acc > 0",
+    "u.uid NOT LIKE 'guest_%'",
+    "COALESCE(u.banned, false) = false",
+    "COALESCE(u.lb_opt_out, false) = false",
+    "COALESCE(u.needs_to_change_name, false) = false",
+  ];
+
+  if (language !== "all") {
+    params.push(language);
+    clauses.push(`COALESCE(r.language, 'english') = $${params.length}`);
+  }
+  if (mode !== "all") {
+    params.push(mode);
+    clauses.push(`r.mode = $${params.length}`);
+  } else {
+    clauses.push("r.mode IN ('time', 'words')");
+  }
+  if (mode2 !== "all") {
+    params.push(mode2);
+    clauses.push(`r.mode2 = $${params.length}`);
+  }
+  if (numbers !== undefined) {
+    params.push(numbers);
+    clauses.push(`COALESCE(r.numbers, false) = $${params.length}`);
+  } else if (mode !== "all" && mode2 !== "all") {
+    params.push(false);
+    clauses.push(`COALESCE(r.numbers, false) = $${params.length}`);
+  }
+  if (daysBefore < 36500) {
+    const minTimestamp = Date.now() - daysBefore * 24 * 60 * 60 * 1000;
+    params.push(minTimestamp);
+    clauses.push(`r.timestamp >= $${params.length}`);
+  }
+
+  return { whereSql: clauses.join(" AND "), params };
+}
+
 export async function getPeriod(
   mode: string,
   mode2: string,
@@ -314,16 +374,32 @@ export async function getPeriod(
 ): Promise<DBLeaderboardEntry[] | false> {
   const skip = page * pageSize;
   const limit = pageSize;
-  const minTimestamp = Date.now() - daysBefore * 24 * 60 * 60 * 1000;
 
   let uidsFilter: string[] = [];
   if (uid !== undefined) {
     uidsFilter = [...(await getFriendsUids(uid)), uid];
   }
 
+  const { whereSql, params } = buildPeriodFilters(
+    mode,
+    mode2,
+    language,
+    numbers,
+    daysBefore,
+  );
+  const limitIdx = params.length + 1;
+  const skipIdx = params.length + 2;
+  const queryParams: unknown[] = [...params, limit, skip];
+  let friendsWhere = "";
+  if (uid !== undefined) {
+    queryParams.push(uidsFilter);
+    friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
+  }
+
   const query = `
     WITH valid_results AS (
       SELECT r.uid, r.wpm, r.acc, r.raw_wpm as raw, r.consistency, r.timestamp,
+        r.mode, r.mode2, COALESCE(r.language, 'english') AS language,
         CASE
           WHEN u.premium->>'expirationTimestamp' IS NULL THEN false
           WHEN (u.premium->>'expirationTimestamp')::bigint = -1 THEN true
@@ -344,13 +420,7 @@ export async function getPeriod(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
-        AND r.timestamp >= $5
-        AND r.wpm > 0 AND r.acc > 0
-        AND u.uid NOT LIKE 'guest_%'
-        AND COALESCE(u.banned, false) = false
-        AND COALESCE(u.lb_opt_out, false) = false
-        AND COALESCE(u.needs_to_change_name, false) = false
+      WHERE ${whereSql}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) *
@@ -363,27 +433,13 @@ export async function getPeriod(
     )
     SELECT *, ROW_NUMBER() OVER (ORDER BY rank ASC)::int AS friends_rank
     FROM ranked
-    ${uid !== undefined ? "WHERE uid = ANY($8::text[])" : ""}
+    ${friendsWhere}
     ORDER BY rank ASC
-    LIMIT $6 OFFSET $7
+    LIMIT $${limitIdx} OFFSET $${skipIdx}
   `;
 
-  const params =
-    uid !== undefined
-      ? [
-          language,
-          mode,
-          mode2,
-          numbers ?? false,
-          minTimestamp,
-          limit,
-          skip,
-          uidsFilter,
-        ]
-      : [language, mode, mode2, numbers ?? false, minTimestamp, limit, skip];
-
   try {
-    const rows = await db.queryAll<LeaderboardRow>(query, params);
+    const rows = await db.queryAll<LeaderboardRow>(query, queryParams);
     const entries = rows.map(mapLeaderboardRow);
     return premiumFeaturesEnabled
       ? entries
@@ -403,15 +459,29 @@ export async function getPeriodRank(
   numbers?: boolean,
   daysBefore: number = 7,
 ): Promise<DBLeaderboardEntry | null | false> {
-  const minTimestamp = Date.now() - daysBefore * 24 * 60 * 60 * 1000;
   let uidsFilter: string[] = [];
   if (friendsOnly) {
     uidsFilter = [...(await getFriendsUids(uid)), uid];
   }
 
+  const { whereSql, params } = buildPeriodFilters(
+    mode,
+    mode2,
+    language,
+    numbers,
+    daysBefore,
+  );
+  const queryParams: unknown[] = [...params];
+  let friendsWhere = "";
+  if (friendsOnly) {
+    queryParams.push(uidsFilter);
+    friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
+  }
+
   const query = `
     WITH valid_results AS (
       SELECT r.uid, r.wpm, r.acc, r.raw_wpm as raw, r.consistency, r.timestamp,
+        r.mode, r.mode2, COALESCE(r.language, 'english') AS language,
         CASE
           WHEN u.premium->>'expirationTimestamp' IS NULL THEN false
           WHEN (u.premium->>'expirationTimestamp')::bigint = -1 THEN true
@@ -432,13 +502,7 @@ export async function getPeriodRank(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
-        AND r.timestamp >= $5
-        AND r.wpm > 0 AND r.acc > 0
-        AND u.uid NOT LIKE 'guest_%'
-        AND COALESCE(u.banned, false) = false
-        AND COALESCE(u.lb_opt_out, false) = false
-        AND COALESCE(u.needs_to_change_name, false) = false
+      WHERE ${whereSql}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) *
@@ -451,15 +515,11 @@ export async function getPeriodRank(
     )
     SELECT *, ROW_NUMBER() OVER (ORDER BY rank ASC)::int AS friends_rank
     FROM ranked
-    ${friendsOnly ? "WHERE uid = ANY($6::text[])" : ""}
+    ${friendsWhere}
   `;
 
-  const params = friendsOnly
-    ? [language, mode, mode2, numbers ?? false, minTimestamp, uidsFilter]
-    : [language, mode, mode2, numbers ?? false, minTimestamp];
-
   try {
-    const rows = await db.queryAll<LeaderboardRow>(query, params);
+    const rows = await db.queryAll<LeaderboardRow>(query, queryParams);
     const rankedRows = rows.map(mapLeaderboardRow);
     return rankedRows.find((r) => r.uid === uid) ?? null;
   } catch (e) {
@@ -475,10 +535,23 @@ export async function getPeriodCount(
   numbers?: boolean,
   daysBefore: number = 7,
 ): Promise<number> {
-  const minTimestamp = Date.now() - daysBefore * 24 * 60 * 60 * 1000;
   let uidsFilter: string[] = [];
   if (uid !== undefined) {
     uidsFilter = [...(await getFriendsUids(uid)), uid];
+  }
+
+  const { whereSql, params } = buildPeriodFilters(
+    mode,
+    mode2,
+    language,
+    numbers,
+    daysBefore,
+  );
+  const queryParams: unknown[] = [...params];
+  let friendsWhere = "";
+  if (uid !== undefined) {
+    queryParams.push(uidsFilter);
+    friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
   }
 
   const query = `
@@ -486,29 +559,18 @@ export async function getPeriodCount(
       SELECT r.uid
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE COALESCE(r.language, 'english') = $1 AND r.mode = $2 AND r.mode2 = $3 AND COALESCE(r.numbers, false) = $4
-        AND r.timestamp >= $5
-        AND r.wpm > 0 AND r.acc > 0
-        AND u.uid NOT LIKE 'guest_%'
-        AND COALESCE(u.banned, false) = false
-        AND COALESCE(u.lb_opt_out, false) = false
-        AND COALESCE(u.needs_to_change_name, false) = false
+      WHERE ${whereSql}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) uid
       FROM valid_results
     )
     SELECT COUNT(*)::int AS count FROM best_results
-    ${uid !== undefined ? "WHERE uid = ANY($6::text[])" : ""}
+    ${friendsWhere}
   `;
 
-  const params =
-    uid !== undefined
-      ? [language, mode, mode2, numbers ?? false, minTimestamp, uidsFilter]
-      : [language, mode, mode2, numbers ?? false, minTimestamp];
-
   try {
-    const result = await db.queryOne<{ count: number }>(query, params);
+    const result = await db.queryOne<{ count: number }>(query, queryParams);
     return result?.count ?? 0;
   } catch (e) {
     console.error("getPeriodCount query failed:", e);

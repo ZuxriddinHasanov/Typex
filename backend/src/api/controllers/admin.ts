@@ -46,17 +46,30 @@ async function getUsersArray(): Promise<Array<Record<string, unknown>>> {
   const pool = db.getDb();
   if (!pool) return [];
   const res = await pool.query(
-    "SELECT * FROM users WHERE uid NOT LIKE 'guest_%'",
+    `SELECT u.*,
+      (SELECT MAX(r.wpm) FROM results r WHERE r.uid = u.uid) AS max_result_wpm,
+      (SELECT r.acc FROM results r WHERE r.uid = u.uid ORDER BY r.wpm DESC, r.acc DESC LIMIT 1) AS max_result_acc,
+      (SELECT MAX(r.timestamp) FROM results r WHERE r.uid = u.uid) AS last_result_ts
+     FROM users u
+     WHERE u.uid NOT LIKE 'guest_%'`,
   );
   return res.rows.map((u) => ({
     uid: u.uid,
     name: u.name,
+    avatar: u.avatar ?? undefined,
+    discordId: u.discord_id ?? undefined,
+    discordAvatar: u.discord_avatar ?? undefined,
     addedAt: Number(u.added_at),
-    lastLoginAt: u.last_login_at ? Number(u.last_login_at) : undefined,
-    completedTests: u.completed_tests,
-    startedTests: u.started_tests,
-    timeTyping: u.time_typing,
+    lastLoginAt: Math.max(
+      u.last_login_at ? Number(u.last_login_at) : 0,
+      u.last_result_ts ? Number(u.last_result_ts) : 0,
+    ) || undefined,
+    completedTests: Number(u.completed_tests ?? 0),
+    startedTests: Number(u.started_tests ?? 0),
+    timeTyping: Number(u.time_typing ?? 0),
     pbs: u.personal_bests,
+    maxResultWpm: u.max_result_wpm ? Number(u.max_result_wpm) : 0,
+    maxResultAcc: u.max_result_acc ? Number(u.max_result_acc) : 0,
   }));
 }
 
@@ -71,6 +84,21 @@ export async function getDau(
     const d = new Date(e.timestamp).toISOString().slice(0, 10);
     if (!dayMap.has(d)) dayMap.set(d, new Set());
     dayMap.get(d)!.add(e.uid);
+  }
+  if (!isDevEnvironment()) {
+    try {
+      const resultRows = await db.queryAll<{ uid: string; timestamp: number }>(
+        "SELECT uid, timestamp FROM results WHERE uid NOT LIKE 'guest_%' AND timestamp >= $1",
+        [thirtyDaysAgo],
+      );
+      for (const r of resultRows) {
+        const d = new Date(Number(r.timestamp)).toISOString().slice(0, 10);
+        if (!dayMap.has(d)) dayMap.set(d, new Set());
+        dayMap.get(d)!.add(r.uid);
+      }
+    } catch {
+      // ignore
+    }
   }
   const data = Array.from(dayMap.entries())
     .map(([date, uids]) => ({ date, count: uids.size }))
@@ -135,6 +163,9 @@ export async function getWpmDistribution(
         }
       }
     }
+    if (maxWpm === 0 && typeof u["maxResultWpm"] === "number") {
+      maxWpm = u["maxResultWpm"];
+    }
     if (maxWpm > 0) {
       if (maxWpm <= 20) buckets.set("0-20", (buckets.get("0-20") ?? 0) + 1);
       else if (maxWpm <= 40) buckets.set("21-40", (buckets.get("21-40") ?? 0) + 1);
@@ -184,10 +215,17 @@ export async function getTopUsers(_req: TypeUZRequest): Promise<
           }
         }
       }
+      if (bestWpm === 0 && typeof u["maxResultWpm"] === "number") {
+        bestWpm = u["maxResultWpm"];
+        bestAcc = typeof u["maxResultAcc"] === "number" ? u["maxResultAcc"] : 0;
+      }
       return {
         uid: (u["uid"] as string) ?? "",
         name: (u["name"] as string) ?? "",
-        wpm: bestWpm,
+        avatar: u["avatar"] as string | undefined,
+        discordId: u["discordId"] as string | undefined,
+        discordAvatar: u["discordAvatar"] as string | undefined,
+        wpm: Math.round(bestWpm * 100) / 100,
         accuracy: bestAcc || undefined,
         tests: (u["completedTests"] as number) ?? 0,
       };
@@ -488,19 +526,23 @@ export async function getAnalytics(
         ),
         db.queryOne<{
           completed_tests: number;
+          started_tests: number;
           time_typing: number;
         }>(
-          "SELECT COALESCE(SUM(completed_tests), 0)::int AS completed_tests, COALESCE(SUM(time_typing), 0)::numeric AS time_typing FROM users WHERE uid NOT LIKE 'guest_%'",
+          "SELECT COALESCE(SUM(completed_tests), 0)::int AS completed_tests, COALESCE(SUM(started_tests), 0)::int AS started_tests, COALESCE(SUM(time_typing), 0)::numeric AS time_typing FROM users WHERE uid NOT LIKE 'guest_%'",
         ),
         db.queryOne<{ count: number }>(
-          "SELECT COUNT(*)::int AS count FROM users WHERE uid NOT LIKE 'guest_%' AND last_login_at > $1",
+          "SELECT COUNT(*)::int AS count FROM users WHERE uid NOT LIKE 'guest_%' AND (last_login_at > $1 OR EXISTS (SELECT 1 FROM results r WHERE r.uid = users.uid AND r.timestamp > $1))",
           [Date.now() - 24 * 60 * 60 * 1000],
         ),
       ]);
 
     totalUsers = userCountResult?.count ?? 0;
     totalTestsCompleted = testStatsResult?.completed_tests ?? 0;
-    totalTestsStarted = Math.round(totalTestsCompleted * 1.2);
+    totalTestsStarted = Math.max(
+      testStatsResult?.started_tests ?? 0,
+      totalTestsCompleted,
+    );
     totalTimeTyping = Number(testStatsResult?.time_typing ?? 0);
     activeUsersLast24h = activeUsersResult?.count ?? 0;
   } catch (e) {
@@ -658,26 +700,26 @@ export async function getActivity(
   }
 
   try {
-    const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
     const rawResults = await db.queryAll<{
-      login_date: string;
+      test_date: string;
       tests: number;
       users: number;
     }>(
       `SELECT
-        to_timestamp(last_login_at / 1000)::date::text AS login_date,
-        SUM(COALESCE(completed_tests, 0))::int AS tests,
-        COUNT(*)::int AS users
-      FROM users
-      WHERE last_login_at >= $1
-      GROUP BY login_date
-      ORDER BY login_date ASC
+        to_timestamp(timestamp / 1000)::date::text AS test_date,
+        COUNT(*)::int AS tests,
+        COUNT(DISTINCT uid)::int AS users
+      FROM results
+      WHERE uid NOT LIKE 'guest_%' AND timestamp >= $1
+      GROUP BY test_date
+      ORDER BY test_date DESC
       LIMIT 30`,
-      [sevenDaysAgo],
+      [thirtyDaysAgo],
     );
 
     const data = rawResults.map((r) => ({
-      date: r.login_date,
+      date: r.test_date,
       tests: r.tests,
       users: r.users,
     }));

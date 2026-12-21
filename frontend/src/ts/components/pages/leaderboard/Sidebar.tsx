@@ -133,41 +133,62 @@ function normalizeSelection(
     } as Selection;
   }
 
-  let { mode, mode2, language } = draft;
+  const { mode, language } = draft;
+  let { mode2 } = draft;
+
+  if (mode === "all") {
+    return {
+      ...draft,
+      mode: "all",
+      mode2: mode2 ?? "all",
+      language: language ?? "all",
+    } as Selection;
+  }
+
+  let validatedMode: Mode | undefined = mode;
   const validModes = valid[draft.type];
 
   if (validModes === undefined) throw new Error("no valid leaderboards");
 
-  if (mode === null || validModes[mode] === undefined) {
+  if (!validatedMode || validModes[validatedMode] === undefined) {
     const firstMode = Object.keys(validModes).sort()[0] as Mode | undefined;
     if (!firstMode) {
       throw new Error(`No valid mode for type ${draft.type}`);
     }
-    mode = firstMode;
+    validatedMode = firstMode;
   }
 
-  const validMode2 = validModes[mode] as Record<string, Language[]>;
+  const validMode2 = validModes[validatedMode] as Record<string, Language[]>;
 
-  if (mode2 === null || validMode2[mode2] === undefined) {
+  if (mode2 === undefined || validMode2[mode2] === undefined) {
     const firstMode2 = Object.keys(validMode2).sort(
       (a, b) => parseInt(a) - parseInt(b),
     )[0];
     if (firstMode2 === undefined) {
-      throw new Error(`No valid mode2 for ${draft.type}:${mode}`);
+      throw new Error(`No valid mode2 for ${draft.type}:${validatedMode}`);
     }
     mode2 = firstMode2;
   }
 
   const supportedLanguages = validMode2[mode2];
   if (!supportedLanguages || supportedLanguages.length === 0) {
-    throw new Error(`Invalid leaderboard config for ${mode}:${mode2}`);
+    throw new Error(`Invalid leaderboard config for ${validatedMode}:${mode2}`);
   }
 
-  if (!language || !supportedLanguages.includes(language)) {
-    language = supportedLanguages.sort()[0] as Language;
+  let validatedLanguage = language;
+  if (
+    validatedLanguage !== "all" &&
+    (!validatedLanguage || !supportedLanguages.includes(validatedLanguage))
+  ) {
+    validatedLanguage = supportedLanguages.sort()[0] as Language;
   }
 
-  return { ...draft, mode, mode2, language };
+  return {
+    ...draft,
+    mode: validatedMode,
+    mode2,
+    language: validatedLanguage,
+  } as Selection;
 }
 
 function getModeButtons(

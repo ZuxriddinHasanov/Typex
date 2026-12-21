@@ -35,18 +35,20 @@ function getUserLevel(entry: unknown): number {
   return 1;
 }
 
-const durationOptions = ["10", "15", "30", "60", "120"] as const;
-const wordCountOptions = ["10", "25", "50", "100"] as const;
+const durationOptions = ["all", "10", "15", "30", "60", "120"] as const;
+const wordCountOptions = ["all", "10", "25", "50", "100"] as const;
 
-const _languages = [
+const languages = [
+  { id: "all", label: "Barchasi", flag: "🌐" },
   { id: "uzbek", label: "O'zbekcha", flag: "🇺🇿" },
   { id: "english", label: "English", flag: "🇬🇧" },
   { id: "russian", label: "Русский", flag: "🇷🇺" },
 ] as const;
 
-type LbTab = "time" | "words" | "weekly";
+type LbTab = "all" | "time" | "words" | "weekly";
 
 const LbTABS: { id: LbTab; label: string; icon: string }[] = [
+  { id: "all", label: "Umumiy Top", icon: "fa-trophy" },
   { id: "time", label: "Vaqt bo'yicha", icon: "fa-stopwatch" },
   { id: "words", label: "So'zlar bo'yicha", icon: "fa-font" },
   { id: "weekly", label: "Tajriba (XP)", icon: "fa-star" },
@@ -60,9 +62,41 @@ const PERIODS: { id: PeriodTab; label: string }[] = [
   { id: "allTime", label: "Umumiy" },
 ];
 
+function formatEntryBadge(entry: {
+  mode?: string;
+  mode2?: string;
+  language?: string;
+}): string | null {
+  if (!entry.mode && !entry.mode2 && !entry.language) return null;
+  const parts: string[] = [];
+  if (entry.mode === "time" && entry.mode2) parts.push(`${entry.mode2}s`);
+  else if (entry.mode === "words" && entry.mode2) parts.push(`${entry.mode2} so'z`);
+  else if (entry.mode) parts.push(entry.mode);
+  if (entry.language) {
+    const map: Record<string, string> = {
+      uzbek: "UZ",
+      english: "EN",
+      russian: "RU",
+    };
+    parts.push(map[entry.language] ?? entry.language.toUpperCase());
+  }
+  return parts.length > 0 ? parts.join(" · ") : null;
+}
+
 export function LeaderboardPage(): JSXElement {
-  const [activeTab, setActiveTab] = createSignal<LbTab>("time");
-  const [activePeriod, setActivePeriod] = createSignal<PeriodTab>("allTime");
+  const initialSelection = getSelection();
+  const initialTab: LbTab =
+    initialSelection.type === "weekly" && initialSelection.mode === undefined
+      ? "weekly"
+      : initialSelection.mode === "words"
+        ? "words"
+        : initialSelection.mode === "time"
+          ? "time"
+          : "all";
+  const initialPeriod: PeriodTab = initialSelection.type ?? "allTime";
+
+  const [activeTab, setActiveTab] = createSignal<LbTab>(initialTab);
+  const [activePeriod, setActivePeriod] = createSignal<PeriodTab>(initialPeriod);
 
   const isOpen = () => getActivePage() === pageName;
 
@@ -78,9 +112,24 @@ export function LeaderboardPage(): JSXElement {
         previous: (s as { previous?: boolean }).previous ?? false,
       };
     }
-    
-    // For words/time, use activePeriod (if it's not supported by API it falls back to allTime internally or throws error, we assume ts-rest handles it or backend has fallback)
+
     const typeVal = activePeriod() as "allTime" | "daily" | "weekly" | "monthly";
+    const langVal = (s as { language?: string }).language;
+    const validLanguage =
+      langVal !== undefined && languages.some((l) => l.id === langVal)
+        ? (langVal as Language | "all")
+        : "all";
+
+    if (activeTab() === "all") {
+      return {
+        ...s,
+        type: typeVal,
+        mode: "all" as const,
+        mode2: "all",
+        language: validLanguage,
+        numbers: undefined,
+      };
+    }
 
     if (activeTab() === "words") {
       const mode2Val = (s as { mode2?: string }).mode2;
@@ -88,13 +137,13 @@ export function LeaderboardPage(): JSXElement {
         mode2Val !== undefined &&
         wordCountOptions.includes(mode2Val as (typeof wordCountOptions)[number])
           ? mode2Val
-          : "10";
+          : "all";
       return {
         ...s,
         type: typeVal,
         mode: "words" as const,
         mode2: validMode2,
-        language: (s as { language?: Language }).language ?? "english",
+        language: validLanguage,
         numbers: undefined,
       };
     }
@@ -103,13 +152,13 @@ export function LeaderboardPage(): JSXElement {
       mode2Val !== undefined &&
       durationOptions.includes(mode2Val as (typeof durationOptions)[number])
         ? mode2Val
-        : "15";
+        : "all";
     return {
       ...s,
       type: typeVal,
       mode: "time" as const,
       mode2: validMode2,
-      language: (s as { language?: Language }).language ?? "english",
+      language: validLanguage,
       numbers: undefined,
     };
   };
@@ -158,17 +207,23 @@ export function LeaderboardPage(): JSXElement {
                     onClick={() => {
                       setActiveTab(tab.id);
                       setPage(0);
-                      if (tab.id === "time") {
+                      if (tab.id === "all") {
+                        setSelection({
+                          ...sel(),
+                          mode: "all",
+                          mode2: "all",
+                        } as never);
+                      } else if (tab.id === "time") {
                         setSelection({
                           ...sel(),
                           mode: "time",
-                          mode2: "15",
+                          mode2: "all",
                         } as never);
                       } else if (tab.id === "words") {
                         setSelection({
                           ...sel(),
                           mode: "words",
-                          mode2: "10",
+                          mode2: "all",
                         } as never);
                       }
                     }}
@@ -233,7 +288,7 @@ export function LeaderboardPage(): JSXElement {
                             : "text-sub hover:text-text hover:bg-sub-alt/50",
                         )}
                       >
-                        {d}s
+                        {d === "all" ? "Barchasi" : `${d}s`}
                       </button>
                     )}
                   </For>
@@ -261,7 +316,35 @@ export function LeaderboardPage(): JSXElement {
                             : "text-sub hover:text-text hover:bg-sub-alt/50",
                         )}
                       >
-                        {w} ta
+                        {w === "all" ? "Barchasi" : `${w} ta`}
+                      </button>
+                    )}
+                  </For>
+                </div>
+              </Show>
+
+              <Show when={activeTab() !== "weekly"}>
+                <div class="flex flex-wrap items-center gap-1 sm:gap-2 rounded-2xl bg-sub-alt/10 p-1.5 shadow-sm">
+                  <For each={languages}>
+                    {(lang) => (
+                      <button aria-label="Button"
+                        type="button"
+                        onClick={() => {
+                          setSelection({
+                            ...sel(),
+                            language: lang.id,
+                          } as never);
+                          setPage(0);
+                        }}
+                        class={cn(
+                          "rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition-all flex items-center gap-1.5",
+                          ((sel() as Record<string, unknown>)["language"] ?? "all") === lang.id
+                            ? "bg-text text-bg shadow-sm scale-105"
+                            : "text-sub hover:text-text hover:bg-sub-alt/50",
+                        )}
+                      >
+                        <span>{lang.flag}</span>
+                        <span>{lang.label}</span>
                       </button>
                     )}
                   </For>
@@ -327,9 +410,11 @@ export function LeaderboardPage(): JSXElement {
                       <span>
                         {activeTab() === "weekly"
                           ? "Haftalik tajriba peshqadamlari"
-                          : activeTab() === "words"
-                            ? "So'zlar bo'yicha peshqadamlar"
-                            : "Vaqt bo'yicha peshqadamlar"}
+                          : activeTab() === "all"
+                            ? "Umumiy reyting peshqadamlari"
+                            : activeTab() === "words"
+                              ? "So'zlar bo'yicha peshqadamlar"
+                              : "Vaqt bo'yicha peshqadamlar"}
                       </span>
                     </div>
 
@@ -346,9 +431,17 @@ export function LeaderboardPage(): JSXElement {
                                   discordId?: string;
                                   discordAvatar?: string;
                                   wpm?: number;
+                                  acc?: number;
+                                  mode?: string;
+                                  mode2?: string;
+                                  language?: string;
                                   totalXp?: number;
                                 }
                               | undefined;
+                          const badgeText = () => {
+                            const item = entry();
+                            return item ? formatEntryBadge(item) : null;
+                          };
                           const rankEmoji = () => (pos === 0 ? "🥇" : pos === 1 ? "🥈" : "🥉");
                           const rankTitle = () => (pos === 0 ? "1-o'rin" : pos === 1 ? "2-o'rin" : "3-o'rin");
                           const hasImage = () => !!(entry()?.avatar ?? entry()?.discordAvatar);
@@ -433,7 +526,7 @@ export function LeaderboardPage(): JSXElement {
                                   </span>
 
                                   {/* Score / WPM Display */}
-                                  <div class="mt-3 flex flex-col items-center">
+                                  <div class="mt-3 flex flex-col items-center gap-1">
                                     <span
                                       class={cn(
                                         "font-black tracking-tighter drop-shadow-sm",
@@ -448,6 +541,11 @@ export function LeaderboardPage(): JSXElement {
                                         ? `${(entry() as { totalXp: number }).totalXp}`
                                         : `${(entry() as { wpm: number })?.wpm} WPM`}
                                     </span>
+                                    <Show when={badgeText()}>
+                                      <span class="rounded-full bg-sub-alt/60 px-2.5 py-0.5 text-[10px] font-bold text-sub">
+                                        {badgeText()}
+                                      </span>
+                                    </Show>
                                   </div>
                                 </div>
 
@@ -484,10 +582,14 @@ export function LeaderboardPage(): JSXElement {
                         wpm?: number;
                         totalXp?: number;
                         acc?: number;
+                        mode?: string;
+                        mode2?: string;
+                        language?: string;
                         avatar?: string | null;
                         discordId?: string;
                         discordAvatar?: string;
                       };
+                      const rowBadge = formatEntryBadge(e);
                       const isMe = () => e.uid === getUserId();
                       const idx = () =>
                         "rank" in e
@@ -559,6 +661,11 @@ export function LeaderboardPage(): JSXElement {
                           </div>
                           
                           <div class="flex items-center justify-end gap-6 sm:gap-12">
+                            <Show when={rowBadge}>
+                              <span class="hidden md:inline-flex rounded-full bg-sub-alt/50 border border-sub-alt/80 px-2.5 py-1 text-[11px] font-bold text-sub">
+                                {rowBadge}
+                              </span>
+                            </Show>
                             <Show when={e.acc}>
                               <div class="hidden sm:flex flex-col items-end">
                                 <span class="text-xs font-semibold text-sub uppercase tracking-wider">Aniqlik</span>

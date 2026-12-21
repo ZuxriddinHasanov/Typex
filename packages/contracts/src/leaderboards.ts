@@ -16,9 +16,9 @@ import { LanguageSchema } from "@typeuz/schemas/languages";
 import { PageNumberSchema } from "@typeuz/schemas/util";
 
 const LanguageAndModeQuerySchema = z.object({
-  language: LanguageSchema,
-  mode: ModeSchema,
-  mode2: Mode2Schema,
+  language: LanguageSchema.or(z.literal("all")),
+  mode: ModeSchema.or(z.literal("all")),
+  mode2: Mode2Schema.or(z.literal("all")),
   numbers: z.boolean().optional(),
 });
 

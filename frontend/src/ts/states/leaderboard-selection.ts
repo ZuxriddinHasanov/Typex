@@ -10,6 +10,9 @@ import { getSnapshot } from "./snapshot";
 export const pageSize = 50;
 
 export type LeaderboardType = Selection["type"];
+const LeaderboardModeSchema = ModeSchema.or(z.literal("all"));
+const LeaderboardLanguageSchema = LanguageSchema.or(z.literal("all"));
+
 const XpSelection = z.object({
   type: z.literal("weekly"),
   friendsOnly: z.boolean().optional().default(false),
@@ -18,15 +21,17 @@ const XpSelection = z.object({
   mode: z.any().optional(),
   mode2: z.any().optional(),
   numbers: z.any().optional(),
+  v: z.number().optional(),
 });
 const SpeedSelection = z.object({
   type: z.enum(["daily", "weekly", "monthly", "allTime"]),
   friendsOnly: z.boolean().optional().default(false),
   previous: z.boolean().optional().default(false),
-  mode: ModeSchema.optional().default("time"),
-  mode2: z.string().optional().default("15"),
-  language: LanguageSchema.optional().default("english"),
+  mode: LeaderboardModeSchema.optional().default("all"),
+  mode2: z.string().optional().default("all"),
+  language: LeaderboardLanguageSchema.optional().default("all"),
   numbers: z.boolean().optional(),
+  v: z.number().optional(),
 });
 
 export const SelectionSchema = SpeedSelection.or(XpSelection);
@@ -35,9 +40,9 @@ export type Selection = z.infer<typeof SelectionSchema>;
 export const LeaderboardUrlParamsSchema = z
   .object({
     type: z.enum(["allTime", "daily", "weekly", "monthly"]),
-    mode: ModeSchema.optional(),
+    mode: LeaderboardModeSchema.optional(),
     mode2: z.string().optional(),
-    language: LanguageSchema.optional(),
+    language: LeaderboardLanguageSchema.optional(),
     numbers: z.boolean().optional(),
     yesterday: z.boolean().optional(),
     lastWeek: z.boolean().optional(),
@@ -79,12 +84,13 @@ export function readLeaderboardGetParameters(
   if (params.type === "weekly") {
     newSelection.previous = params.lastWeek ?? false;
   } else {
-    newSelection.mode = params.mode ?? "time";
-    newSelection.mode2 = params.mode2 ?? "15";
-    newSelection.language = params.language ?? "english";
+    newSelection.mode = params.mode ?? "all";
+    newSelection.mode2 = params.mode2 ?? "all";
+    newSelection.language = params.language ?? "all";
     newSelection.numbers = params.numbers;
     newSelection.previous =
       params.type === "daily" && (params.yesterday ?? false);
+    newSelection.v = 2;
   }
 
   setSelection({ ...getSelection(), ...newSelection } as Selection);
@@ -147,18 +153,27 @@ function lsSelection(): [Accessor<Selection>, Setter<Selection>] {
     schema: SelectionSchema as z.ZodType<Selection>,
     fallback: {
       type: "allTime",
-      mode: "time",
-      mode2: "15",
-      language: "english",
+      mode: "all",
+      mode2: "all",
+      language: "all",
       numbers: undefined,
       friendsOnly: false,
       previous: false,
+      v: 2,
     },
     migrate: (value) => {
       if (value === null || typeof value !== "object") {
-        return {} as Selection;
+        return {
+          type: "allTime",
+          mode: "all",
+          mode2: "all",
+          language: "all",
+          friendsOnly: false,
+          previous: false,
+          v: 2,
+        } as Selection;
       }
-      const result = value as Selection;
+      const result = value as Selection & { v?: number };
       if ("lastWeek" in result) {
         delete result["lastWeek"];
         result.previous = true;
@@ -172,7 +187,14 @@ function lsSelection(): [Accessor<Selection>, Setter<Selection>] {
         delete result.mode2;
         delete result.language;
         delete result.numbers;
+      } else if (result.v !== 2) {
+        // Migrate legacy default selection so returning users see all modes & languages in Top
+        result.type = "allTime";
+        result.mode = "all";
+        result.mode2 = "all";
+        result.language = "all";
       }
+      result.v = 2;
       return result;
     },
   });

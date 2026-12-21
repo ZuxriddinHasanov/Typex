@@ -24,6 +24,9 @@ export const LeaderboardEntrySchema = z.object({
   friendsRank: FriendsRankSchema,
   badgeId: z.number().int().optional(),
   isPremium: z.boolean().optional(),
+  mode: z.string().optional(),
+  mode2: z.string().optional(),
+  language: z.string().optional(),
 });
 export type LeaderboardEntry = z.infer<typeof LeaderboardEntrySchema>;
 
@@ -50,6 +53,9 @@ export const RedisXpLeaderboardEntrySchema = z.object({
   avatar: z.string().optional().nullable(),
   badgeId: z.number().int().optional(),
   isPremium: z.boolean().optional(),
+  mode: z.string().optional(),
+  mode2: z.string().optional(),
+  language: z.string().optional(),
 });
 export type RedisXpLeaderboardEntry = z.infer<
   typeof RedisXpLeaderboardEntrySchema

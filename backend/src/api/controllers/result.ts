@@ -657,6 +657,9 @@ export async function addResult(
 
   await UserDAL.incrementXp(uid, xpGained.xp);
   await UserDAL.incrementTestActivity(user, completedEvent.timestamp);
+  if (!uid.startsWith("guest_")) {
+    void UserDAL.updateLastLoginAt(uid).catch(() => undefined);
+  }
 
   void LeaderboardsDAL.update(
     completedEvent.mode,
