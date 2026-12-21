@@ -457,6 +457,9 @@ async function signInWithGooglePopup(rememberMe: boolean): Promise<AuthResult> {
                 uid: string;
                 email: string;
                 name: string;
+                avatar?: string;
+                firstName?: string;
+                lastName?: string;
               };
               message?: string;
             };
@@ -470,7 +473,11 @@ async function signInWithGooglePopup(rememberMe: boolean): Promise<AuthResult> {
                 uid: json.data.uid,
                 email: json.data.email,
                 name: json.data.name,
+                avatar: json.data.avatar,
+                firstName: json.data.firstName,
+                lastName: json.data.lastName,
               });
+              setUserVerified(true);
               void onAuthStateChanged(true, {
                 uid: json.data.uid,
               } as unknown as User);

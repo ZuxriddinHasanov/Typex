@@ -193,8 +193,11 @@ export async function addResult(
     const guestUid = uid === "" ? "guest_user" : uid;
     const rawGuestName = uid.startsWith("guest_")
       ? uid.replace("guest_", "").split("_")[0]
-      : "Mehmon";
-    const guestName = `${rawGuestName} (Mehmon)`;
+      : "Foydalanuvchi";
+    const guestName =
+      rawGuestName && !/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(rawGuestName)
+        ? rawGuestName
+        : "Foydalanuvchi";
 
     try {
       user = await UserDAL.getUser(guestUid, "add result");
@@ -205,7 +208,7 @@ export async function addResult(
         guestUid,
         undefined,
         undefined,
-        `https://api.dicebear.com/7.x/bottts/svg?seed=${rawGuestName}`,
+        "fa-user",
       );
       user = await UserDAL.getUser(guestUid, "add result");
     }

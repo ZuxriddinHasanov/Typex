@@ -1095,7 +1095,37 @@ export async function finish(difficultyFailed = false): Promise<void> {
 
   let savingResultPromise: ReturnType<typeof saveResult> =
     Promise.resolve(null);
-  const user = getAuthenticatedUser();
+  let user = getAuthenticatedUser();
+  if (user === null && !dontSave) {
+    const storedGuestName = localStorage.getItem("guest_name")?.trim() ?? "";
+    const storedGuestEmail = localStorage.getItem("guest_email")?.trim() ?? "";
+    if (storedGuestName !== "" || storedGuestEmail !== "") {
+      try {
+        const parts = storedGuestName.split(/\s+/).filter(Boolean);
+        const firstName =
+          parts[0] ?? storedGuestEmail.split("@")[0] ?? "Foydalanuvchi";
+        const lastName =
+          parts.length > 1 ? parts.slice(1).join(" ") : undefined;
+        const { quickJoinLeaderboard } = await import(
+          "../utils/custom-auth-api"
+        );
+        const qj = await quickJoinLeaderboard(
+          firstName,
+          lastName,
+          storedGuestEmail || undefined,
+        );
+        if (qj.success && qj.uid) {
+          const { onAuthStateChanged } = await import("../auth");
+          const { setUserVerified } = await import("../states/core");
+          setUserVerified(true);
+          await onAuthStateChanged(true, { uid: qj.uid } as never);
+          user = getAuthenticatedUser();
+        }
+      } catch {
+        // Fall through to signed-out prompt
+      }
+    }
+  }
   if (user !== null) {
     // logged in
     if (dontSave) {
@@ -1438,6 +1468,13 @@ qs(".pageTest")?.onChild("submit", "#quickJoinForm", async (e) => {
   }
 
   try {
+    localStorage.setItem(
+      "guest_name",
+      [firstName, lastName].filter(Boolean).join(" ").trim(),
+    );
+    if (email) {
+      localStorage.setItem("guest_email", email);
+    }
     const { quickJoinLeaderboard } = await import("../utils/custom-auth-api");
     const res = await quickJoinLeaderboard(firstName, lastName, email);
     if (!res.success || !res.uid) {

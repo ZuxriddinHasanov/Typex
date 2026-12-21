@@ -1,7 +1,9 @@
 import { createEffect, createSignal, JSXElement } from "solid-js";
 
 import { getAcceptedCookies, setAcceptedCookies } from "../../cookies";
+import { isAuthenticated, setUserVerified } from "../../states/core";
 import { hideModal, isModalOpen } from "../../states/modals";
+import { showSuccessNotification } from "../../states/notifications";
 import { cn } from "../../utils/cn";
 import { AnimatedModal } from "../common/AnimatedModal";
 import { AnimeSwitch } from "../common/anime";
@@ -21,6 +23,58 @@ export function CookiesModal(): JSXElement {
   const [guestName, setGuestName] = createSignal(
     localStorage.getItem("guest_name") ?? "",
   );
+  const [guestEmail, setGuestEmail] = createSignal(
+    localStorage.getItem("guest_email") ?? "",
+  );
+
+  const persistIdentityAndClose = (nextAccepted: {
+    security: boolean;
+    analytics: boolean;
+    sentry: boolean;
+  }) => {
+    const trimmedName = guestName().trim();
+    const trimmedEmail = guestEmail().trim();
+    if (trimmedName !== "") {
+      localStorage.setItem("guest_name", trimmedName);
+    }
+    if (trimmedEmail !== "") {
+      localStorage.setItem("guest_email", trimmedEmail);
+    }
+
+    setAccepted(nextAccepted);
+    setAcceptedCookies(nextAccepted);
+    hideModal("Cookies");
+
+    if (!isAuthenticated() && (trimmedName !== "" || trimmedEmail !== "")) {
+      const parts = trimmedName.split(/\s+/).filter(Boolean);
+      const firstName =
+        parts[0] ?? trimmedEmail.split("@")[0] ?? "Foydalanuvchi";
+      const lastName = parts.length > 1 ? parts.slice(1).join(" ") : undefined;
+
+      void (async () => {
+        try {
+          const { quickJoinLeaderboard } = await import(
+            "../../utils/custom-auth-api"
+          );
+          const res = await quickJoinLeaderboard(
+            firstName,
+            lastName,
+            trimmedEmail || undefined,
+          );
+          if (res.success && res.uid) {
+            setUserVerified(true);
+            const { onAuthStateChanged } = await import("../../auth");
+            await onAuthStateChanged(true, { uid: res.uid } as never);
+            showSuccessNotification(
+              `Xush kelibsiz, ${res.name ?? firstName}! Natijalaringiz reytingga qo'shiladi.`,
+            );
+          }
+        } catch {
+          // guest_name / guest_email already stored in localStorage
+        }
+      })();
+    }
+  };
 
   createEffect(() => {
     if (!isModalOpen("Cookies")) {
@@ -69,21 +123,38 @@ export function CookiesModal(): JSXElement {
               Cookies enhance your experience and help us improve our website.
             </div>
 
-            <div class="mb-4">
-              <label class="mb-1 block text-sm font-medium text-text">
-                Leaderboard uchun ism (Ixtiyoriy)
-              </label>
-              <input aria-label="Input field"
-                type="text"
-                value={guestName()}
-                onInput={(e) => setGuestName(e.currentTarget.value)}
-                placeholder="Ismingizni kiriting"
-                class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
-                maxLength={20}
-              />
-              <p class="mt-1 text-xs text-sub">
-                Ro&apos;yxatdan o&apos;tmagan bo&apos;lsangiz ham natijangiz
-                reytingda shu ism bilan ko&apos;rinadi.
+            <div class="mb-2 grid gap-2.5">
+              <div>
+                <label class="mb-1 block text-sm font-medium text-text">
+                  Reyting uchun ism-familiya (Ixtiyoriy)
+                </label>
+                <input
+                  aria-label="Reyting uchun ism-familiya"
+                  type="text"
+                  value={guestName()}
+                  onInput={(e) => setGuestName(e.currentTarget.value)}
+                  placeholder="Masalan: Azizbek Karimov"
+                  class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                  maxLength={40}
+                />
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium text-text">
+                  Email (Ixtiyoriy)
+                </label>
+                <input
+                  aria-label="Email"
+                  type="email"
+                  value={guestEmail()}
+                  onInput={(e) => setGuestEmail(e.currentTarget.value)}
+                  placeholder="email@example.com"
+                  class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                  maxLength={120}
+                />
+              </div>
+              <p class="text-xs text-sub">
+                Cookie&apos;ga ruxsat bersangiz ham, rad etsangiz ham natijangiz
+                reytingda shu haqiqiy ismingiz bilan saqlanadi.
               </p>
             </div>
 
@@ -92,31 +163,21 @@ export function CookiesModal(): JSXElement {
                 text="barchasini qabul qilish"
                 active={true}
                 onClick={() => {
-                  setAccepted({
+                  persistIdentityAndClose({
                     security: true,
                     analytics: true,
                     sentry: true,
                   });
-                  setAcceptedCookies(accepted());
-                  if (guestName().trim() !== "") {
-                    localStorage.setItem("guest_name", guestName().trim());
-                  }
-                  hideModal("Cookies");
                 }}
               />
               <Button
                 text="keraksizlarini rad etish"
                 onClick={() => {
-                  setAccepted({
+                  persistIdentityAndClose({
                     security: true,
                     analytics: false,
                     sentry: false,
                   });
-                  setAcceptedCookies(accepted());
-                  if (guestName().trim() !== "") {
-                    localStorage.setItem("guest_name", guestName().trim());
-                  }
-                  hideModal("Cookies");
                 }}
               />
               <Button
@@ -163,11 +224,7 @@ export function CookiesModal(): JSXElement {
             <Button
               text="tanlanganlarni qabul qilish"
               onClick={() => {
-                setAcceptedCookies(accepted());
-                if (guestName().trim() !== "") {
-                  localStorage.setItem("guest_name", guestName().trim());
-                }
-                hideModal("Cookies");
+                persistIdentityAndClose(accepted());
               }}
             />
           </div>
