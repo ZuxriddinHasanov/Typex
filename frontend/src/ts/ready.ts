@@ -52,6 +52,7 @@ onDOMReady(async () => {
         navigator.serviceWorker
           .register("/sw.js", { scope: "/" })
           .then((registration) => {
+            void registration.update();
             console.log(
               "ServiceWorker registration successful with scope: ",
               registration.scope,

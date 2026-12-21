@@ -4,7 +4,7 @@ import * as LeaderboardsDAL from "../dal/leaderboards";
 import { getCachedConfiguration } from "../init/configuration";
 import Logger from "../utils/logger";
 
-const CRON_SCHEDULE = "0 */2 * * * *";
+const CRON_SCHEDULE = "0 */30 * * * *";
 const RECENT_AGE_MINUTES = 10;
 const RECENT_AGE_MILLISECONDS = RECENT_AGE_MINUTES * 60 * 1000;
 

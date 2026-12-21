@@ -40,7 +40,8 @@ export async function connect(): Promise<void> {
   pool = new Pool({
     connectionString: databaseUrl,
     connectionTimeoutMillis: 15000,
-    max: 50,
+    idleTimeoutMillis: 15000,
+    max: 8,
     ssl:
       process.env["DB_SSL"] === "false" || isLocalHost
         ? undefined

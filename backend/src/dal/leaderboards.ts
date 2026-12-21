@@ -320,7 +320,7 @@ function buildPeriodFilters(
   language: string,
   numbers: boolean | undefined,
   daysBefore: number,
-): { whereSql: string; params: unknown[] } {
+): { whereSql: string; lbWhereSql: string; params: unknown[] } {
   const params: unknown[] = [];
   const clauses: string[] = [
     "r.wpm > 0",
@@ -330,35 +330,76 @@ function buildPeriodFilters(
     "COALESCE(u.lb_opt_out, false) = false",
     "COALESCE(u.needs_to_change_name, false) = false",
   ];
+  const lbClauses: string[] = [
+    "l.wpm > 0",
+    "l.acc > 0",
+    "l.uid NOT LIKE 'guest_%'",
+  ];
 
   if (language !== "all") {
     params.push(language);
     clauses.push(`COALESCE(r.language, 'english') = $${params.length}`);
+    lbClauses.push(`COALESCE(l.language, 'english') = $${params.length}`);
   }
   if (mode !== "all") {
     params.push(mode);
     clauses.push(`r.mode = $${params.length}`);
+    lbClauses.push(`l.mode = $${params.length}`);
   } else {
-    clauses.push("r.mode IN ('time', 'words')");
+    clauses.push("r.mode IN ('time', 'words', 'quote', 'custom')");
+    lbClauses.push("l.mode IN ('time', 'words', 'quote', 'custom')");
   }
   if (mode2 !== "all") {
     params.push(mode2);
     clauses.push(`r.mode2 = $${params.length}`);
+    lbClauses.push(`l.mode2 = $${params.length}`);
   }
   if (numbers !== undefined) {
     params.push(numbers);
     clauses.push(`COALESCE(r.numbers, false) = $${params.length}`);
+    lbClauses.push(`COALESCE(l.numbers, false) = $${params.length}`);
   } else if (mode !== "all" && mode2 !== "all") {
     params.push(false);
     clauses.push(`COALESCE(r.numbers, false) = $${params.length}`);
+    lbClauses.push(`COALESCE(l.numbers, false) = $${params.length}`);
   }
   if (daysBefore < 36500) {
     const minTimestamp = Date.now() - daysBefore * 24 * 60 * 60 * 1000;
     params.push(minTimestamp);
     clauses.push(`r.timestamp >= $${params.length}`);
+    lbClauses.push(`l.timestamp >= $${params.length}`);
   }
 
-  return { whereSql: clauses.join(" AND "), params };
+  return {
+    whereSql: clauses.join(" AND "),
+    lbWhereSql: lbClauses.join(" AND "),
+    params,
+  };
+}
+
+function buildAllTimeLegacyUnion(
+  daysBefore: number,
+  lbWhereSql: string,
+): string {
+  if (daysBefore < 36500) return "";
+  return `
+      UNION ALL
+      SELECT l.uid, l.wpm, l.acc, l.raw, l.consistency, l.timestamp,
+        l.mode, l.mode2, COALESCE(l.language, 'english') AS language,
+        COALESCE(l.is_premium, false) AS is_premium,
+        l.name, l.first_name, l.last_name, l.avatar, l.discord_id, l.discord_avatar,
+        l.badge_id
+      FROM leaderboard_entries l
+      WHERE ${lbWhereSql}
+        AND NOT EXISTS (
+          SELECT 1 FROM users u2
+          WHERE u2.uid = l.uid
+            AND (
+              COALESCE(u2.banned, false) = true
+              OR COALESCE(u2.lb_opt_out, false) = true
+              OR COALESCE(u2.needs_to_change_name, false) = true
+            )
+        )`;
 }
 
 export async function getPeriod(
@@ -380,7 +421,7 @@ export async function getPeriod(
     uidsFilter = [...(await getFriendsUids(uid)), uid];
   }
 
-  const { whereSql, params } = buildPeriodFilters(
+  const { whereSql, lbWhereSql, params } = buildPeriodFilters(
     mode,
     mode2,
     language,
@@ -395,6 +436,8 @@ export async function getPeriod(
     queryParams.push(uidsFilter);
     friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
   }
+
+  const legacyUnion = buildAllTimeLegacyUnion(daysBefore, lbWhereSql);
 
   const query = `
     WITH valid_results AS (
@@ -420,7 +463,7 @@ export async function getPeriod(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE ${whereSql}
+      WHERE ${whereSql}${legacyUnion}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) *
@@ -464,7 +507,7 @@ export async function getPeriodRank(
     uidsFilter = [...(await getFriendsUids(uid)), uid];
   }
 
-  const { whereSql, params } = buildPeriodFilters(
+  const { whereSql, lbWhereSql, params } = buildPeriodFilters(
     mode,
     mode2,
     language,
@@ -477,6 +520,8 @@ export async function getPeriodRank(
     queryParams.push(uidsFilter);
     friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
   }
+
+  const legacyUnion = buildAllTimeLegacyUnion(daysBefore, lbWhereSql);
 
   const query = `
     WITH valid_results AS (
@@ -502,7 +547,7 @@ export async function getPeriodRank(
         ) as badge_id
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE ${whereSql}
+      WHERE ${whereSql}${legacyUnion}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) *
@@ -540,7 +585,7 @@ export async function getPeriodCount(
     uidsFilter = [...(await getFriendsUids(uid)), uid];
   }
 
-  const { whereSql, params } = buildPeriodFilters(
+  const { whereSql, lbWhereSql, params } = buildPeriodFilters(
     mode,
     mode2,
     language,
@@ -554,12 +599,30 @@ export async function getPeriodCount(
     friendsWhere = `WHERE uid = ANY($${queryParams.length}::text[])`;
   }
 
+  const legacyCountUnion =
+    daysBefore >= 36500
+      ? `
+      UNION ALL
+      SELECT l.uid
+      FROM leaderboard_entries l
+      WHERE ${lbWhereSql}
+        AND NOT EXISTS (
+          SELECT 1 FROM users u2
+          WHERE u2.uid = l.uid
+            AND (
+              COALESCE(u2.banned, false) = true
+              OR COALESCE(u2.lb_opt_out, false) = true
+              OR COALESCE(u2.needs_to_change_name, false) = true
+            )
+        )`
+      : "";
+
   const query = `
     WITH valid_results AS (
       SELECT r.uid
       FROM results r
       JOIN users u ON r.uid = u.uid
-      WHERE ${whereSql}
+      WHERE ${whereSql}${legacyCountUnion}
     ),
     best_results AS (
       SELECT DISTINCT ON (uid) uid
