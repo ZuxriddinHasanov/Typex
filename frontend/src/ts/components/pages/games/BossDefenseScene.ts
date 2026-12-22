@@ -148,9 +148,9 @@ export class BossDefenseScene {
     );
     this.scene.add(this.starField);
 
-    // Player Starfighter in lower-center foreground
+    // Player Starfighter positioned clearly above cockpit visor
     this.playerShip = createPlayerFighter();
-    this.playerShip.position.set(0, -1.25, 4.6);
+    this.playerShip.position.set(0, -0.45, 4.3);
     this.scene.add(this.playerShip);
 
     // Boss Dreadnought Assembly
@@ -344,7 +344,7 @@ export class BossDefenseScene {
     sAttr.needsUpdate = true;
 
     // Player fighter subtle hover + banking
-    this.playerShip.position.y = -1.25 + Math.sin(t * 2.5) * 0.08;
+    this.playerShip.position.y = -0.45 + Math.sin(t * 2.5) * 0.08;
     this.playerShip.position.x = Math.sin(t * 1.1) * 0.45;
     this.playerShip.rotation.z = -Math.cos(t * 1.1) * 0.16;
 

@@ -1063,10 +1063,10 @@ export function GamesPage(): JSXElement {
                       top: `${ast.screenY}%`,
                     }}
                     class={cn(
-                      "-translate-x-1/2 -translate-y-full rounded-xl border px-3 py-1 font-mono text-sm font-black shadow-lg backdrop-blur-md transition-colors",
+                      "absolute -translate-x-1/2 -translate-y-full rounded-xl border px-3 py-1 font-mono text-sm font-black shadow-xl backdrop-blur-md transition-colors",
                       ast.locked
-                        ? "border-cyan-300 bg-cyan-950/90 text-white ring-2 ring-cyan-400/50"
-                        : "border-amber-400/50 bg-slate-950/85 text-amber-200",
+                        ? "border-cyan-300 bg-cyan-950/95 text-white ring-2 ring-cyan-400/60"
+                        : "border-amber-400/65 bg-slate-950/90 text-amber-200",
                     )}
                   >
                     <span class="text-emerald-400">

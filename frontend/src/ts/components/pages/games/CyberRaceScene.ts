@@ -262,8 +262,8 @@ export class CyberRaceScene {
     this.scene.fog = new THREE.FogExp2(0x040712, 0.015);
 
     this.camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 200);
-    this.camera.position.set(-0.9, 2.55, 5.4);
-    this.camera.lookAt(-0.4, 0.7, -18);
+    this.camera.position.set(-0.6, 3.05, 6.4);
+    this.camera.lookAt(-0.2, 0.15, -18);
 
     // Cinematic Synthwave Lighting
     this.scene.add(new THREE.AmbientLight(0x94a3b8, 1.0));
