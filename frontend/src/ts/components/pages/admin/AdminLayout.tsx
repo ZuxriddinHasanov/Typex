@@ -50,6 +50,20 @@ const navItems: NavItem[] = [
     group: "growth",
   },
   {
+    id: "games",
+    label: "3D O'yinlar",
+    icon: "fa-gamepad",
+    href: "/boshqaruv-paneli-x9/games",
+    group: "growth",
+  },
+  {
+    id: "certificates",
+    label: "Sertifikatlar",
+    icon: "fa-certificate",
+    href: "/boshqaruv-paneli-x9/certificates",
+    group: "growth",
+  },
+  {
     id: "content",
     label: "Kontent",
     icon: "fa-pencil-alt",
@@ -191,8 +205,8 @@ export function AdminLayout(props: {
 
   return (
     <div class="fixed inset-0 z-[100] flex bg-bg font-sans text-text">
-      {/* Desktop Sidebar */}
-      <aside class="hidden w-64 shrink-0 border-r border-sub/10 lg:block">
+      {/* Desktop Sidebar (Expanded) */}
+      <aside class="hidden w-72 shrink-0 border-r border-sub/10 lg:block">
         <SidebarBody />
       </aside>
 
@@ -252,8 +266,8 @@ export function AdminLayout(props: {
         <main class="flex-1 overflow-y-auto bg-gradient-to-b from-bg via-bg to-sub-alt/15">
           <div
             class={cn(
-              "mx-auto w-full p-4 sm:p-6 lg:p-8",
-              props.wide ? "max-w-[1600px]" : "max-w-7xl",
+              "mx-auto w-full p-5 sm:p-8 lg:p-10",
+              props.wide ? "max-w-[1840px]" : "max-w-[1520px]",
             )}
           >
             <Show

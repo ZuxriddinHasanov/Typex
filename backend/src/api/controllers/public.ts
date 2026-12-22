@@ -522,3 +522,108 @@ export async function verifyCertificate(req: {
   });
 }
 
+type GameConfigDbRow = {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  badge: string;
+  is_enabled: boolean;
+  sort_order: number;
+  updated_at: string | number;
+};
+
+export async function getGames(): Promise<
+  TypeUZResponse<
+    Array<{
+      id: string;
+      slug: string;
+      title: string;
+      subtitle: string;
+      badge: string;
+      isEnabled: boolean;
+      sortOrder: number;
+      updatedAt: number;
+    }>
+  >
+> {
+  if (isDevEnvironment()) {
+    const devGames = devGet<Array<Record<string, unknown>>>("games_config");
+    if (devGames && devGames.length > 0) {
+      return new TypeUZResponse(
+        "Games loaded",
+        devGames
+          .filter((g) => g["isEnabled"] !== false)
+          .map((g, i) => ({
+            id: String(g["id"] ?? `game-${i}`),
+            slug: String(g["slug"] ?? g["id"] ?? `game-${i}`),
+            title: String(g["title"] ?? "Game"),
+            subtitle: String(g["subtitle"] ?? ""),
+            badge: String(g["badge"] ?? "3D"),
+            isEnabled: Boolean(g["isEnabled"] ?? true),
+            sortOrder: Number(g["sortOrder"] ?? i + 1),
+            updatedAt: Number(g["updatedAt"] ?? Date.now()),
+          })),
+      );
+    }
+  }
+
+  const rows = await db.queryAll<GameConfigDbRow>(
+    `SELECT id, slug, title, subtitle, badge, is_enabled, sort_order, updated_at
+     FROM games_config
+     WHERE is_enabled = true
+     ORDER BY sort_order ASC, id ASC`,
+  );
+
+  return new TypeUZResponse(
+    "Games loaded",
+    rows.map((r) => ({
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      subtitle: r.subtitle,
+      badge: r.badge,
+      isEnabled: r.is_enabled,
+      sortOrder: Number(r.sort_order),
+      updatedAt: Number(r.updated_at),
+    })),
+  );
+}
+
+export async function submitGameScore(req: {
+  body: {
+    gameId: string;
+    playerName: string;
+    wpm: number;
+    score: number;
+    won: boolean;
+    rankOrStage?: string;
+    language?: string;
+  };
+}): Promise<TypeUZResponse<null>> {
+  const b = req.body;
+  const id = `gs_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const now = Date.now();
+  const safeName = (b.playerName ?? "Mehmon").trim().slice(0, 80) || "Mehmon";
+
+  if (!isDevEnvironment()) {
+    await db.query(
+      `INSERT INTO game_scores (id, game_id, player_name, wpm, score, rank_or_stage, won, language, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+      [
+        id,
+        b.gameId,
+        safeName,
+        Number(b.wpm ?? 0),
+        Math.floor(Number(b.score ?? 0)),
+        b.rankOrStage ?? null,
+        Boolean(b.won),
+        b.language ?? "uzbek",
+        now,
+      ],
+    );
+  }
+
+  return new TypeUZResponse("Game score saved", null);
+}
+

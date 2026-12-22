@@ -757,6 +757,122 @@ export const adminContract = c.router(
         200: AdminUserTestsResponseSchema,
       },
     },
+    getCertificatesOverview: {
+      summary: "list all issued certificates and exam attempts",
+      method: "GET",
+      path: "/certificates",
+      responses: {
+        200: responseWithData(
+          z.object({
+            certificates: z.array(
+              z.object({
+                id: z.string(),
+                uid: z.string(),
+                recipientName: z.string(),
+                wpm: z.number(),
+                acc: z.number(),
+                score: z.number(),
+                tier: z.string(),
+                language: z.string(),
+                issuedAt: z.number(),
+              }),
+            ),
+            attempts: z.array(
+              z.object({
+                id: z.string(),
+                uid: z.string(),
+                recipientName: z.string(),
+                wpm: z.number(),
+                acc: z.number(),
+                score: z.number(),
+                passed: z.boolean(),
+                reason: z.string().nullable(),
+                language: z.string(),
+                certId: z.string().nullable(),
+                createdAt: z.number(),
+              }),
+            ),
+          }),
+        ),
+      },
+    },
+    updateCertificate: {
+      summary: "edit issued certificate details",
+      method: "PATCH",
+      path: "/certificates/:id",
+      pathParams: z.object({ id: z.string() }),
+      body: z.object({
+        recipientName: z.string().min(2).max(80).optional(),
+        tier: z.string().max(40).optional(),
+        wpm: z.number().min(1).max(300).optional(),
+      }),
+      responses: { 200: TypeUZResponseSchema },
+    },
+    deleteCertificate: {
+      summary: "revoke/delete issued certificate",
+      method: "DELETE",
+      path: "/certificates/:id",
+      pathParams: z.object({ id: z.string() }),
+      responses: { 200: TypeUZResponseSchema },
+    },
+    getGamesOverview: {
+      summary: "list all games config and recent game scores",
+      method: "GET",
+      path: "/games",
+      responses: {
+        200: responseWithData(
+          z.object({
+            games: z.array(
+              z.object({
+                id: z.string(),
+                slug: z.string(),
+                title: z.string(),
+                subtitle: z.string(),
+                badge: z.string(),
+                isEnabled: z.boolean(),
+                sortOrder: z.number().int(),
+                updatedAt: z.number(),
+              }),
+            ),
+            scores: z.array(
+              z.object({
+                id: z.string(),
+                gameId: z.string(),
+                playerName: z.string(),
+                wpm: z.number(),
+                score: z.number(),
+                rankOrStage: z.string().nullable(),
+                won: z.boolean(),
+                language: z.string(),
+                createdAt: z.number(),
+              }),
+            ),
+          }),
+        ),
+      },
+    },
+    upsertGameConfig: {
+      summary: "create or update a game configuration",
+      method: "POST",
+      path: "/games",
+      body: z.object({
+        id: z.string().min(1).max(40),
+        slug: z.string().min(1).max(40),
+        title: z.string().min(1).max(80),
+        subtitle: z.string().max(200),
+        badge: z.string().max(60),
+        isEnabled: z.boolean(),
+        sortOrder: z.number().int().min(1).max(100),
+      }),
+      responses: { 200: TypeUZResponseSchema },
+    },
+    deleteGameConfig: {
+      summary: "delete a game configuration",
+      method: "DELETE",
+      path: "/games/:id",
+      pathParams: z.object({ id: z.string() }),
+      responses: { 200: TypeUZResponseSchema },
+    },
   },
   {
     pathPrefix: "/_secure_panel_x9",

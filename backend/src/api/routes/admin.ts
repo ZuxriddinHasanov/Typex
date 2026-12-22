@@ -110,4 +110,22 @@ export default s.router(adminContract, {
   getUserTests: {
     handler: async (r: any) => AdminController.getUserTests(r).then((body) => ({ status: 200, body })),
   },
+  getCertificatesOverview: {
+    handler: async (r) => callController(AdminController.getCertificatesOverview)(r),
+  },
+  updateCertificate: {
+    handler: async (r) => (callController(AdminController.updateCertificate) as any)(r),
+  },
+  deleteCertificate: {
+    handler: async (r) => (callController(AdminController.deleteCertificate) as any)(r),
+  },
+  getGamesOverview: {
+    handler: async (r) => callController(AdminController.getGamesOverview)(r),
+  },
+  upsertGameConfig: {
+    handler: async (r) => callController(AdminController.upsertGameConfig)(r),
+  },
+  deleteGameConfig: {
+    handler: async (r) => (callController(AdminController.deleteGameConfig) as any)(r),
+  },
 });

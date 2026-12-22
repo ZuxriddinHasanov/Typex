@@ -306,3 +306,97 @@ export function playVictoryFanfare(volume = 0.7): void {
     osc.stop(start + 0.36);
   });
 }
+
+
+type EngineHumState = {
+  osc1: OscillatorNode;
+  osc2: OscillatorNode;
+  panner: StereoPannerNode | null;
+  gain: GainNode;
+};
+
+let activeEngine: EngineHumState | null = null;
+
+/**
+ * Start continuous 8D spatial turbine / engine harmonic hum for 3D games.
+ */
+export function startEngine8D(volume = 0.5): void {
+  stopEngine8D();
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const osc1 = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  const panner =
+    typeof ctx.createStereoPanner === "function"
+      ? ctx.createStereoPanner()
+      : null;
+
+  osc1.type = "sawtooth";
+  osc1.frequency.setValueAtTime(58, ctx.currentTime);
+
+  osc2.type = "triangle";
+  osc2.frequency.setValueAtTime(116, ctx.currentTime);
+
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(240, ctx.currentTime);
+  filter.Q.setValueAtTime(2.5, ctx.currentTime);
+
+  const safeVol = Math.max(0, Math.min(1, volume));
+  gain.gain.setValueAtTime(safeVol * 0.055, ctx.currentTime);
+
+  osc1.connect(filter);
+  osc2.connect(filter);
+  filter.connect(gain);
+  if (panner) {
+    gain.connect(panner);
+    panner.connect(ctx.destination);
+  } else {
+    gain.connect(ctx.destination);
+  }
+
+  osc1.start();
+  osc2.start();
+  activeEngine = { osc1, osc2, panner, gain };
+}
+
+/**
+ * Dynamically modulate engine RPM pitch and 8D left-right sweep by speed/turn.
+ */
+export function updateEngine8D(
+  wpm: number,
+  nitro: boolean,
+  turnPan: number,
+  volume: number,
+): void {
+  if (!activeEngine) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const baseFreq = 54 + Math.min(115, wpm * 0.95) + (nitro ? 28 : 0);
+  activeEngine.osc1.frequency.setTargetAtTime(baseFreq, now, 0.08);
+  activeEngine.osc2.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.08);
+  const safeVol = Math.max(0, Math.min(1, volume));
+  activeEngine.gain.gain.setTargetAtTime(safeVol * (nitro ? 0.085 : 0.05), now, 0.1);
+  if (activeEngine.panner) {
+    const pan = Math.max(-0.75, Math.min(0.75, turnPan));
+    activeEngine.panner.pan.setTargetAtTime(pan, now, 0.1);
+  }
+}
+
+export function stopEngine8D(): void {
+  if (!activeEngine) return;
+  try {
+    activeEngine.osc1.stop();
+    activeEngine.osc2.stop();
+    activeEngine.osc1.disconnect();
+    activeEngine.osc2.disconnect();
+    activeEngine.gain.disconnect();
+  } catch {
+    // ignore stopped nodes
+  }
+  activeEngine = null;
+}

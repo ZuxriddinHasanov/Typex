@@ -2155,10 +2155,10 @@ export async function issueCertificate(
   }
 
   const score = Math.min(1000, Math.round(chosen.acc * 10));
-  if (score < 900) {
+  if (score < 900 || chosen.wpm < 30) {
     throw new TypeUZError(
       400,
-      `Aniqlik ${chosen.acc.toFixed(1)}% (${score}/1000). Sertifikat uchun kamida 90.0% (900/1000 ball) talab etiladi`,
+      `Natija: ${Math.round(chosen.wpm)} WPM, ${score}/1000 ball. Sertifikat uchun kamida 30 WPM va 900/1000 ball talab etiladi`,
     );
   }
 
@@ -2261,29 +2261,73 @@ export async function submitCertificateExam(
   const score = Math.round((correctChars / totalChars) * 1000);
   const acc = Math.round((correctChars / totalChars) * 10000) / 100;
 
-  if (score < 900 || acc < 90) {
-    throw new TypeUZError(
-      400,
-      `Imtihondan o'ta olmadingiz: ${score}/1000 ball (${acc.toFixed(1)}%). Sertifikat uchun kamida 900/1000 ball (90.0% aniqlik) kerak.`,
-    );
-  }
-
   // Server-verified WPM calculation bounded cleanly
   const computedWpm =
     Math.round(((correctChars / 5) / (elapsedSeconds / 60)) * 100) / 100;
-  const finalWpm = Math.max(1, Math.min(280, Math.round((body.wpm > 0 ? Math.min(body.wpm, computedWpm + 20) : computedWpm) * 100) / 100));
+  const finalWpm = Math.max(
+    1,
+    Math.min(
+      280,
+      Math.round(
+        (body.wpm > 0 ? Math.min(body.wpm, computedWpm + 20) : computedWpm) *
+          100,
+      ) / 100,
+    ),
+  );
   const finalRawWpm = Math.max(
     finalWpm,
-    Math.min(320, Math.round((body.rawWpm > 0 ? body.rawWpm : finalWpm) * 100) / 100),
+    Math.min(
+      320,
+      Math.round((body.rawWpm > 0 ? body.rawWpm : finalWpm) * 100) / 100,
+    ),
   );
   const consistency =
     typeof body.consistency === "number"
       ? Math.round(Math.max(0, Math.min(100, body.consistency)) * 100) / 100
       : null;
 
+  const passed = score >= 900 && acc >= 90 && finalWpm >= 30;
+  let failReason: string | null = null;
+  if (score < 900 || acc < 90) {
+    failReason = `Ball yetarli emas: ${score}/1000 (${acc.toFixed(1)}%). Kamida 900/1000 ball kerak.`;
+  } else if (finalWpm < 30) {
+    failReason = `Tezlik yetarli emas: ${Math.round(finalWpm)} WPM. Kamida 30 WPM talab etiladi.`;
+  }
+
   const tier = getCertificateTier(finalWpm);
-  const certId = `TX-${new Date().getUTCFullYear()}-${uuidv4().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const certId = passed
+    ? `TX-${new Date().getUTCFullYear()}-${uuidv4().replace(/-/g, "").slice(0, 8).toUpperCase()}`
+    : null;
   const issuedAt = Date.now();
+
+  if (!isDevEnvironment()) {
+    const attemptId = `att_${issuedAt}_${Math.random().toString(36).slice(2, 8)}`;
+    await db.query(
+      `INSERT INTO certificate_attempts
+         (id, uid, recipient_name, wpm, acc, score, passed, reason, language, cert_id, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [
+        attemptId,
+        uid,
+        recipientName,
+        finalWpm,
+        acc,
+        score,
+        passed,
+        failReason,
+        body.language,
+        certId,
+        issuedAt,
+      ],
+    );
+  }
+
+  if (!passed || !certId) {
+    throw new TypeUZError(
+      400,
+      failReason ?? "Sertifikat shartlari bajarilmadi (30+ WPM va 900+ ball).",
+    );
+  }
 
   const cert: CertificateInfo = {
     id: certId,

@@ -243,6 +243,18 @@ const routes: Route[] = [
     },
   },
   {
+    path: "/boshqaruv-paneli-x9/games",
+    load: async (_params, options) => {
+      await loadAdminPage("adminGames", options);
+    },
+  },
+  {
+    path: "/boshqaruv-paneli-x9/certificates",
+    load: async (_params, options) => {
+      await loadAdminPage("adminCertificates", options);
+    },
+  },
+  {
     path: "/boshqaruv-paneli-x9/settings",
     load: async (_params, options) => {
       await loadAdminPage("adminSettings", options);

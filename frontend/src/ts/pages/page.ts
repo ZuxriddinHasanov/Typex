@@ -25,6 +25,8 @@ export type PageName =
   | "adminAi"
   | "adminNotifications"
   | "adminAds"
+  | "adminGames"
+  | "adminCertificates"
   | "adminSettings"
   | "onboarding"
   | "notifications"

@@ -66,6 +66,18 @@ export const CertificateInfoSchema = z.object({
 });
 export type CertificateInfo = z.infer<typeof CertificateInfoSchema>;
 
+export const PublicGameConfigSchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  badge: z.string(),
+  isEnabled: z.boolean(),
+  sortOrder: z.number().int(),
+  updatedAt: z.number().optional(),
+});
+export type PublicGameConfig = z.infer<typeof PublicGameConfigSchema>;
+
 const c = initContract();
 export const publicContract = c.router(
   {
@@ -157,6 +169,39 @@ export const publicContract = c.router(
       path: "/certificates/:id",
       responses: {
         200: responseWithData(CertificateInfoSchema),
+      },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
+    },
+    getGames: {
+      summary: "get enabled 3D typing games",
+      description: "List active 3D typing games configured by admin",
+      method: "GET",
+      path: "/games",
+      responses: {
+        200: responseWithData(z.array(PublicGameConfigSchema)),
+      },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
+    },
+    submitGameScore: {
+      summary: "record 3D typing game score",
+      description: "Log completed 3D typing game telemetry",
+      method: "POST",
+      path: "/games/score",
+      body: z.object({
+        gameId: z.string().min(1).max(40),
+        playerName: z.string().min(1).max(80),
+        wpm: z.number().min(0).max(400),
+        score: z.number().int().min(0),
+        won: z.boolean(),
+        rankOrStage: z.string().max(60).optional(),
+        language: z.string().max(20).optional(),
+      }),
+      responses: {
+        200: TypeUZResponseSchema,
       },
       metadata: meta({
         authenticationOptions: { isPublic: true },

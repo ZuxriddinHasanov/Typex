@@ -1756,3 +1756,248 @@ export async function getTopAdWatchers(_req: TypeUZRequest): Promise<TypeUZRespo
   return new TypeUZResponse('Success', res.rows.map(r => ({ name: r.name, adViews: r.ad_views })));
 }
 
+export async function getCertificatesOverview(
+  _req: TypeUZRequest,
+): Promise<
+  TypeUZResponse<{
+    certificates: Array<{
+      id: string;
+      uid: string;
+      recipientName: string;
+      wpm: number;
+      acc: number;
+      score: number;
+      tier: string;
+      language: string;
+      issuedAt: number;
+    }>;
+    attempts: Array<{
+      id: string;
+      uid: string;
+      recipientName: string;
+      wpm: number;
+      acc: number;
+      score: number;
+      passed: boolean;
+      reason: string | null;
+      language: string;
+      certId: string | null;
+      createdAt: number;
+    }>;
+  }>
+> {
+  if (isDevEnvironment()) {
+    return new TypeUZResponse("Loaded", { certificates: [], attempts: [] });
+  }
+
+  const certsRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT id, uid, recipient_name, wpm, acc, score, tier, language, issued_at
+     FROM certificates
+     ORDER BY issued_at DESC
+     LIMIT 200`,
+  );
+
+  const attemptRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT id, uid, recipient_name, wpm, acc, score, passed, reason, language, cert_id, created_at
+     FROM certificate_attempts
+     ORDER BY created_at DESC
+     LIMIT 200`,
+  );
+
+  return new TypeUZResponse("Certificates overview", {
+    certificates: certsRows.map((r) => ({
+      id: String(r["id"] ?? ""),
+      uid: String(r["uid"] ?? ""),
+      recipientName: String(r["recipient_name"] ?? ""),
+      wpm: Number(r["wpm"] ?? 0),
+      acc: Number(r["acc"] ?? 0),
+      score: Number(r["score"] ?? Math.round(Number(r["acc"] ?? 0) * 10)),
+      tier: String(r["tier"] ?? "Standard"),
+      language: String(r["language"] ?? "uzbek"),
+      issuedAt: Number(r["issued_at"] ?? 0),
+    })),
+    attempts: attemptRows.map((r) => ({
+      id: String(r["id"] ?? ""),
+      uid: String(r["uid"] ?? ""),
+      recipientName: String(r["recipient_name"] ?? ""),
+      wpm: Number(r["wpm"] ?? 0),
+      acc: Number(r["acc"] ?? 0),
+      score: Number(r["score"] ?? 0),
+      passed: Boolean(r["passed"]),
+      reason: r["reason"] ? String(r["reason"]) : null,
+      language: String(r["language"] ?? "uzbek"),
+      certId: r["cert_id"] ? String(r["cert_id"]) : null,
+      createdAt: Number(r["created_at"] ?? 0),
+    })),
+  });
+}
+
+export async function updateCertificate(
+  req: TypeUZRequest<
+    undefined,
+    { recipientName?: string; tier?: string; wpm?: number },
+    { id: string }
+  >,
+): Promise<TypeUZResponse<null>> {
+  const id = req.params.id;
+  const { recipientName, tier, wpm } = req.body;
+  if (!id) throw new TypeUZError(400, "Sertifikat ID ko'rsatilmagan");
+
+  if (!isDevEnvironment()) {
+    if (recipientName !== undefined) {
+      await db.query(`UPDATE certificates SET recipient_name = $1 WHERE id = $2`, [
+        recipientName.trim(),
+        id,
+      ]);
+    }
+    if (tier !== undefined) {
+      await db.query(`UPDATE certificates SET tier = $1 WHERE id = $2`, [
+        tier.trim(),
+        id,
+      ]);
+    }
+    if (wpm !== undefined) {
+      await db.query(`UPDATE certificates SET wpm = $1 WHERE id = $2`, [
+        Number(wpm),
+        id,
+      ]);
+    }
+  }
+  return new TypeUZResponse("Sertifikat yangilandi", null);
+}
+
+export async function deleteCertificate(
+  req: TypeUZRequest<undefined, undefined, { id: string }>,
+): Promise<TypeUZResponse<null>> {
+  const id = req.params.id;
+  if (!id) throw new TypeUZError(400, "Sertifikat ID ko'rsatilmagan");
+
+  if (!isDevEnvironment()) {
+    await db.query(`DELETE FROM certificates WHERE id = $1`, [id]);
+  }
+  return new TypeUZResponse("Sertifikat o'chirildi", null);
+}
+
+export async function getGamesOverview(
+  _req: TypeUZRequest,
+): Promise<
+  TypeUZResponse<{
+    games: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      subtitle: string;
+      badge: string;
+      isEnabled: boolean;
+      sortOrder: number;
+      updatedAt: number;
+    }>;
+    scores: Array<{
+      id: string;
+      gameId: string;
+      playerName: string;
+      wpm: number;
+      score: number;
+      rankOrStage: string | null;
+      won: boolean;
+      language: string;
+      createdAt: number;
+    }>;
+  }>
+> {
+  if (isDevEnvironment()) {
+    return new TypeUZResponse("Games overview", { games: [], scores: [] });
+  }
+
+  const gameRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT id, slug, title, subtitle, badge, is_enabled, sort_order, updated_at
+     FROM games_config
+     ORDER BY sort_order ASC, id ASC`,
+  );
+
+  const scoreRows = await db.queryAll<Record<string, unknown>>(
+    `SELECT id, game_id, player_name, wpm, score, rank_or_stage, won, language, created_at
+     FROM game_scores
+     ORDER BY created_at DESC
+     LIMIT 150`,
+  );
+
+  return new TypeUZResponse("Games overview", {
+    games: gameRows.map((g) => ({
+      id: String(g["id"] ?? ""),
+      slug: String(g["slug"] ?? ""),
+      title: String(g["title"] ?? ""),
+      subtitle: String(g["subtitle"] ?? ""),
+      badge: String(g["badge"] ?? ""),
+      isEnabled: Boolean(g["is_enabled"]),
+      sortOrder: Number(g["sort_order"] ?? 1),
+      updatedAt: Number(g["updated_at"] ?? 0),
+    })),
+    scores: scoreRows.map((s) => ({
+      id: String(s["id"] ?? ""),
+      gameId: String(s["game_id"] ?? ""),
+      playerName: String(s["player_name"] ?? ""),
+      wpm: Number(s["wpm"] ?? 0),
+      score: Number(s["score"] ?? 0),
+      rankOrStage: s["rank_or_stage"] ? String(s["rank_or_stage"]) : null,
+      won: Boolean(s["won"]),
+      language: String(s["language"] ?? "uzbek"),
+      createdAt: Number(s["created_at"] ?? 0),
+    })),
+  });
+}
+
+export async function upsertGameConfig(
+  req: TypeUZRequest<
+    undefined,
+    {
+      id: string;
+      slug: string;
+      title: string;
+      subtitle: string;
+      badge: string;
+      isEnabled: boolean;
+      sortOrder: number;
+    }
+  >,
+): Promise<TypeUZResponse<null>> {
+  const b = req.body;
+  const now = Date.now();
+  if (!isDevEnvironment()) {
+    await db.query(
+      `INSERT INTO games_config (id, slug, title, subtitle, badge, is_enabled, sort_order, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (id) DO UPDATE SET
+         slug = EXCLUDED.slug,
+         title = EXCLUDED.title,
+         subtitle = EXCLUDED.subtitle,
+         badge = EXCLUDED.badge,
+         is_enabled = EXCLUDED.is_enabled,
+         sort_order = EXCLUDED.sort_order,
+         updated_at = EXCLUDED.updated_at`,
+      [
+        b.id.trim(),
+        b.slug.trim(),
+        b.title.trim(),
+        b.subtitle.trim(),
+        b.badge.trim(),
+        Boolean(b.isEnabled),
+        Number(b.sortOrder),
+        now,
+      ],
+    );
+  }
+  return new TypeUZResponse("O'yin sozlamalari saqlandi", null);
+}
+
+export async function deleteGameConfig(
+  req: TypeUZRequest<undefined, undefined, { id: string }>,
+): Promise<TypeUZResponse<null>> {
+  const id = req.params.id;
+  if (!id) throw new TypeUZError(400, "O'yin ID ko'rsatilmagan");
+  if (!isDevEnvironment()) {
+    await db.query(`DELETE FROM games_config WHERE id = $1`, [id]);
+  }
+  return new TypeUZResponse("O'yin o'chirildi", null);
+}
+

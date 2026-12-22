@@ -26,4 +26,10 @@ export default s.router(publicContract, {
   verifyCertificate: {
     handler: async (r) => (callController(PublicController.verifyCertificate) as any)(r),
   },
+  getGames: {
+    handler: async (r) => (callController(PublicController.getGames) as any)(r),
+  },
+  submitGameScore: {
+    handler: async (r) => (callController(PublicController.submitGameScore) as any)(r),
+  },
 });

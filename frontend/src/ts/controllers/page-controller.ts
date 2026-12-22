@@ -98,6 +98,8 @@ const pages = {
   adminAi: solidPage("adminAi"),
   adminNotifications: solidPage("adminNotifications"),
   adminAds: solidPage("adminAds"),
+  adminGames: solidPage("adminGames"),
+  adminCertificates: solidPage("adminCertificates"),
   adminSettings: solidPage("adminSettings"),
   onboarding: solidPage("onboarding"),
   profile: solidPage("profile", {

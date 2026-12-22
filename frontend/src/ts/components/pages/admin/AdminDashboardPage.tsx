@@ -145,6 +145,22 @@ export function AdminDashboardPage(): JSXElement {
         </div>
         <div class="flex flex-wrap gap-2">
           <a
+            href="/boshqaruv-paneli-x9/games"
+            router-link
+            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white shadow-md transition-opacity hover:opacity-90"
+          >
+            <Fa icon="fa-gamepad" />
+            <span>3D O&apos;yinlar</span>
+          </a>
+          <a
+            href="/boshqaruv-paneli-x9/certificates"
+            router-link
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black text-white shadow-md transition-opacity hover:opacity-90"
+          >
+            <Fa icon="fa-certificate" />
+            <span>Sertifikatlar</span>
+          </a>
+          <a
             href="/boshqaruv-paneli-x9/ads"
             router-link
             class="inline-flex items-center gap-2 rounded-xl bg-main px-4 py-2.5 text-xs font-black text-bg shadow-md shadow-main/20 transition-opacity hover:opacity-90"

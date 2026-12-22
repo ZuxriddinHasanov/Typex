@@ -24,8 +24,10 @@ import { MyProfile } from "./pages/account/MyProfile";
 import { AdminAdsPage } from "./pages/admin/AdminAdsPage";
 import { AdminAIPage } from "./pages/admin/AdminAIPage";
 import { AdminAnalyticsPage } from "./pages/admin/AdminAnalyticsPage";
+import { AdminCertificatesPage } from "./pages/admin/AdminCertificatesPage";
 import { AdminContentPage } from "./pages/admin/AdminContentPage";
 import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { AdminGamesPage } from "./pages/admin/AdminGamesPage";
 import { AdminNotificationsPage } from "./pages/admin/AdminNotificationsPage";
 import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
 import { AdminUserDetailPage } from "./pages/admin/AdminUserDetailPage";
@@ -91,6 +93,16 @@ const components: Record<string, () => JSXElement> = {
   adminadspage: () => (
     <Show when={getActivePage() === "adminAds"}>
       <AdminAdsPage />
+    </Show>
+  ),
+  admingamespage: () => (
+    <Show when={getActivePage() === "adminGames"}>
+      <AdminGamesPage />
+    </Show>
+  ),
+  admincertificatespage: () => (
+    <Show when={getActivePage() === "adminCertificates"}>
+      <AdminCertificatesPage />
     </Show>
   ),
   adminsettingspage: () => (

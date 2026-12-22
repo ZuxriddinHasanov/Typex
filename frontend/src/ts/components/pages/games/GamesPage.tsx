@@ -1,4 +1,5 @@
 // oxlint-disable react/no-unknown-property
+import { createQuery } from "@tanstack/solid-query";
 import {
   For,
   JSXElement,
@@ -10,6 +11,7 @@ import {
   untrack,
 } from "solid-js";
 
+import Ape from "../../../ape";
 import { type AcademyLanguage } from "../../../constants/academy-lessons";
 import {
   BOSS_STAGES,
@@ -25,6 +27,9 @@ import {
   playLaserHit,
   playSuccessChime,
   playVictoryFanfare,
+  startEngine8D,
+  stopEngine8D,
+  updateEngine8D,
 } from "../../../utils/typing-sfx";
 import { Fa } from "../../common/Fa";
 import { Page } from "../../common/Page";
@@ -38,6 +43,36 @@ import {
 type GameId = "boss" | "race" | "meteor";
 type Difficulty = "easy" | "normal" | "hard";
 
+const DEFAULT_GAMES = [
+  {
+    id: "race",
+    slug: "race",
+    title: "Cyber Drift: 3D Poyga",
+    subtitle: "Burilishli trassada 3D superkarlar poygasi",
+    badge: "3D Superkar",
+    isEnabled: true,
+    sortOrder: 1,
+  },
+  {
+    id: "boss",
+    slug: "boss",
+    title: "Yovuz Matn: 3D Qamal",
+    subtitle: "Zirhli kosmik Boss ga qarshi ❤️ jang",
+    badge: "Yurakchali 3D",
+    isEnabled: true,
+    sortOrder: 2,
+  },
+  {
+    id: "meteor",
+    slug: "meteor",
+    title: "Meteorit Yomg'iri 3D",
+    subtitle: "Orbital qalqonni uchuvchi meteorlardan asrang",
+    badge: "Orbital 3D",
+    isEnabled: true,
+    sortOrder: 3,
+  },
+];
+
 const HEART_PRESETS: Record<
   Difficulty,
   { hearts: number; chargeMs: number; meteorSpeed: number; meteorInterval: number; label: string }
@@ -45,23 +80,23 @@ const HEART_PRESETS: Record<
   easy: {
     hearts: 6,
     chargeMs: 15000,
-    meteorSpeed: 0.8,
+    meteorSpeed: 0.78,
     meteorInterval: 2.3,
-    label: "Oson (6 ❤️)",
+    label: "Oson",
   },
   normal: {
     hearts: 5,
     chargeMs: 10500,
     meteorSpeed: 1.05,
     meteorInterval: 1.8,
-    label: "O'rta (5 ❤️)",
+    label: "O'rta",
   },
   hard: {
     hearts: 3,
     chargeMs: 7500,
-    meteorSpeed: 1.4,
+    meteorSpeed: 1.38,
     meteorInterval: 1.35,
-    label: "Qiyin (3 ❤️)",
+    label: "Qiyin",
   },
 };
 
@@ -71,10 +106,28 @@ const BOT_WPMS: Record<Difficulty, [number, number, number]> = {
   hard: [62, 90, 118],
 };
 
+function getPlayerLabel(): string {
+  return (localStorage.getItem("guest_name") || "Mehmon").trim() || "Mehmon";
+}
+
 export function GamesPage(): JSXElement {
   const [activeGame, setActiveGame] = createSignal<GameId | null>(null);
   const [lang, setLang] = createSignal<AcademyLanguage>("uzbek");
   const [difficulty, setDifficulty] = createSignal<Difficulty>("normal");
+
+  const gamesQuery = createQuery(() => ({
+    queryKey: ["public", "games"],
+    queryFn: async () => {
+      const r = await Ape.public.getGames();
+      return r.status === 200 ? r.body.data : DEFAULT_GAMES;
+    },
+  }));
+
+  const visibleGames = createMemo(() => {
+    const list = gamesQuery.data;
+    if (list && list.length > 0) return list.filter((g) => g.isEnabled);
+    return DEFAULT_GAMES;
+  });
 
   // 8D Sound & Screen Effects
   const [muted, setMuted] = createSignal(false);
@@ -161,6 +214,28 @@ export function GamesPage(): JSXElement {
     shakeTimer = window.setTimeout(() => setShakeActive(false), 350);
   };
 
+  const recordScore = (
+    gameId: string,
+    wpm: number,
+    score: number,
+    won: boolean,
+    rankOrStage: string,
+  ) => {
+    void Ape.public
+      .submitGameScore({
+        body: {
+          gameId,
+          playerName: getPlayerLabel(),
+          wpm: Math.max(0, Math.round(wpm)),
+          score: Math.max(0, Math.round(score)),
+          won,
+          rankOrStage,
+          language: lang(),
+        },
+      })
+      .catch(() => undefined);
+  };
+
   const resetBossGame = (stageIndex = 0) => {
     const preset = HEART_PRESETS[difficulty()];
     setBossStageIdx(stageIndex);
@@ -223,23 +298,27 @@ export function GamesPage(): JSXElement {
 
   const launchGame = (id: GameId) => {
     setActiveGame(id);
+    startEngine8D(muted() ? 0 : volume());
     if (id === "boss") resetBossGame(0);
     if (id === "race") resetRaceGame();
     if (id === "meteor") resetMeteorGame();
   };
 
   const exitGame = () => {
+    stopEngine8D();
     setActiveGame(null);
   };
 
-  // Exit fullscreen game automatically if navigating away from /games
   createEffect(() => {
     if (getActivePage() !== "games") {
+      stopEngine8D();
       setActiveGame(null);
     }
   });
 
-  // Mount Three.js Boss Defense Scene when activeGame === "boss"
+  onCleanup(() => stopEngine8D());
+
+  // Mount Three.js Boss Defense Scene
   createEffect(() => {
     if (getActivePage() !== "games" || activeGame() !== "boss") return;
     if (!bossContainerRef) return;
@@ -251,7 +330,7 @@ export function GamesPage(): JSXElement {
     });
   });
 
-  // Mount Three.js Cyber Race Scene when activeGame === "race"
+  // Mount Three.js Cyber Race Scene
   createEffect(() => {
     if (getActivePage() !== "games" || activeGame() !== "race") return;
     if (!raceContainerRef) return;
@@ -263,7 +342,7 @@ export function GamesPage(): JSXElement {
     });
   });
 
-  // Mount Three.js Meteor Defense Scene when activeGame === "meteor"
+  // Mount Three.js Meteor Defense Scene
   createEffect(() => {
     if (getActivePage() !== "games" || activeGame() !== "meteor") return;
     if (!meteorContainerRef) return;
@@ -288,14 +367,19 @@ export function GamesPage(): JSXElement {
                 score: meteorScore(),
                 destroyed: meteorDestroyed(),
               });
+              recordScore(
+                "meteor",
+                meteorDestroyed() * 5,
+                meteorScore(),
+                false,
+                `${meteorDestroyed()}/${meteorTotalWave()}`,
+              );
             }
             return rem;
           });
         });
       },
-      (items) => {
-        setMeteorAsteroids(items);
-      },
+      (items) => setMeteorAsteroids(items),
     );
     meteorScene = scene;
     scene.startWave(words, preset.meteorSpeed, preset.meteorInterval);
@@ -306,7 +390,7 @@ export function GamesPage(): JSXElement {
     });
   });
 
-  // Boss villain charge loop
+  // Boss villain loop
   createEffect(() => {
     if (
       getActivePage() !== "games" ||
@@ -344,6 +428,13 @@ export function GamesPage(): JSXElement {
                     ? Math.round(((total - bossErrors()) / total) * 100)
                     : 0;
                 setBossOutcome({ won: false, wpm, acc });
+                recordScore(
+                  "boss",
+                  wpm,
+                  acc * 10,
+                  false,
+                  currentStage().title,
+                );
               }
               return rem;
             });
@@ -353,13 +444,19 @@ export function GamesPage(): JSXElement {
         });
         const textLen = Math.max(1, currentStage().text.length);
         bossScene?.setState(bossTyped().length / textLen, bossDanger() / 100);
+        updateEngine8D(
+          liveBossWpm(),
+          bossCombo() >= 10,
+          Math.sin(performance.now() * 0.002) * 0.45,
+          muted() ? 0 : volume(),
+        );
       });
     }, stepMs);
 
     onCleanup(() => window.clearInterval(id));
   });
 
-  // Race simulation loop
+  // Race simulation + 8D Engine Sweep along road turns
   createEffect(() => {
     if (
       getActivePage() !== "games" ||
@@ -397,6 +494,13 @@ export function GamesPage(): JSXElement {
           nitroActive: raceNitro(),
           errorJitter: errorJitter(),
         });
+
+        updateEngine8D(
+          curWpm,
+          raceNitro(),
+          raceScene?.getTurnPan() ?? 0,
+          muted() ? 0 : volume(),
+        );
       });
     }, 100);
 
@@ -450,6 +554,7 @@ export function GamesPage(): JSXElement {
                   ? Math.round(((total - bossErrors()) / total) * 100)
                   : 0;
               setBossOutcome({ won: false, wpm, acc });
+              recordScore("boss", wpm, acc * 10, false, stage.title);
             }
             return rem;
           });
@@ -500,6 +605,7 @@ export function GamesPage(): JSXElement {
         Math.min(100, Math.round(((total - bossErrors()) / total) * 100)),
       );
       setBossOutcome({ won: true, wpm, acc });
+      recordScore("boss", wpm, acc * 10, true, stage.title);
     }
   };
 
@@ -537,7 +643,7 @@ export function GamesPage(): JSXElement {
         triggerShake();
         playDamageHeart(effVol * 0.75, -0.35);
       } else {
-        playLaserHit(effVol * 0.55, (Math.random() - 0.5) * 0.5);
+        playLaserHit(effVol * 0.55, raceScene?.getTurnPan() ?? 0);
         setRaceCombo((c) => {
           const next = c + added.length;
           if (next >= 12 && !raceNitro()) {
@@ -553,15 +659,18 @@ export function GamesPage(): JSXElement {
 
     if (clipped.length >= target.length) {
       const aheadBots = botProgress().filter((b) => b >= 1).length;
-      setRaceFinishedRank(aheadBots + 1);
+      const rank = aheadBots + 1;
+      setRaceFinishedRank(rank);
       playVictoryFanfare(effVol);
+      const finalWpm = liveRaceWpm();
       raceScene?.updateState({
         playerProgress: 1,
         botsProgress: botProgress(),
-        wpm: liveRaceWpm(),
+        wpm: finalWpm,
         nitroActive: true,
         errorJitter: 0,
       });
+      recordScore("race", finalWpm, finalWpm * 10, rank === 1, `${rank}-o'rin`);
     }
   };
 
@@ -580,16 +689,25 @@ export function GamesPage(): JSXElement {
         playExplosion8D(effVol, res.pan);
         const combo = meteorCombo() + 1;
         setMeteorCombo(combo);
-        setMeteorScore((s) => s + 100 + combo * 10);
-        setMeteorDestroyed((d) => d + 1);
+        const nextScore = meteorScore() + 100 + combo * 10;
+        const nextDestroyed = meteorDestroyed() + 1;
+        setMeteorScore(nextScore);
+        setMeteorDestroyed(nextDestroyed);
         if (res.remainingCount === 0 && meteorHearts() > 0) {
           playVictoryFanfare(effVol);
           meteorScene.stop();
           setMeteorOutcome({
             won: true,
-            score: meteorScore(),
-            destroyed: meteorDestroyed(),
+            score: nextScore,
+            destroyed: nextDestroyed,
           });
+          recordScore(
+            "meteor",
+            nextDestroyed * 6,
+            nextScore,
+            true,
+            `${nextDestroyed}/${meteorTotalWave()}`,
+          );
         }
       } else {
         playLaserHit(effVol, res.pan);
@@ -616,6 +734,8 @@ export function GamesPage(): JSXElement {
     return Math.round(raceTyped().length / 5 / min);
   };
 
+  const liveRaceKmh = () => Math.min(360, Math.round(liveRaceWpm() * 2.85));
+
   const liveRaceRank = () => {
     const fin = raceFinishedRank();
     if (fin !== null) return fin;
@@ -623,204 +743,125 @@ export function GamesPage(): JSXElement {
     return botProgress().filter((b) => b > p).length + 1;
   };
 
+  const gameMeta = (id: string) =>
+    visibleGames().find((g) => g.id === id || g.slug === id);
+
   return (
     <Page id="games">
-      {/* AAA GAME LAUNCHER LOBBY (Each game runs in its own Dedicated 100% Fullscreen 3D World) */}
+      {/* CLEAN OFFICIAL EXECUTIVE 3D GAME LAUNCHER */}
       <Show when={activeGame() === null}>
-        <div class="mx-auto flex w-full max-w-6xl flex-col gap-7 pb-16">
-          {/* Arcade Hub Header */}
-          <div class="relative overflow-hidden rounded-3xl border border-cyan-500/25 bg-gradient-to-br from-[#050814] via-[#0e1733] to-[#1a0d30] p-6 text-white shadow-2xl sm:p-9">
-            <div class="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-24 right-1/4 h-72 w-72 rounded-full bg-rose-500/15 blur-3xl"></div>
+        <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
+          <div class="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-[#070b15] p-6 text-white shadow-2xl sm:p-8 lg:flex-row lg:items-center">
+            <div>
+              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-black tracking-wider text-blue-300 uppercase">
+                <Fa icon="fa-vr-cardboard" />
+                <span>3D WebGL · 8D Stereo</span>
+              </div>
+              <h1 class="text-2xl font-black tracking-tight text-white sm:text-4xl">
+                3D Yozuv O&apos;yinlari
+              </h1>
+            </div>
 
-            <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-              <div>
-                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-3.5 py-1 text-[11px] font-black tracking-wider text-cyan-300 uppercase">
-                  <Fa icon="fa-vr-cardboard" />
-                  <span>Three.js 3D · 8D Stereo Audio Arena</span>
-                </div>
-                <h1 class="text-3xl font-black tracking-tight text-white sm:text-5xl">
-                  3D Yozuv O&apos;yinlari Markazi
-                </h1>
-                <p class="mt-2.5 max-w-2xl text-sm leading-relaxed text-slate-300">
-                  Har bir o&apos;yin alohida{" "}
-                  <strong class="text-cyan-300">to&apos;liq ekranli 3D WebGL olam</strong>{" "}
-                  va{" "}
-                  <strong class="text-emerald-300">
-                    8D fazoviy stereo ovoz
-                  </strong>{" "}
-                  bilan ishlaydi. O&apos;zingizga yoqqan o&apos;yinni tanlang va
-                  jangni boshlang!
-                </p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
+                <For
+                  each={[
+                    { id: "uzbek" as const, label: "O'zbek" },
+                    { id: "english" as const, label: "English" },
+                    { id: "russian" as const, label: "Русский" },
+                  ]}
+                >
+                  {(l) => (
+                    <button
+                      type="button"
+                      onClick={() => setLang(l.id)}
+                      class={cn(
+                        "rounded-lg px-3 py-1.5 transition-all",
+                        lang() === l.id
+                          ? "bg-blue-600 font-black text-white"
+                          : "bg-transparent! text-slate-300 hover:text-white",
+                      )}
+                    >
+                      {l.label}
+                    </button>
+                  )}
+                </For>
               </div>
 
-              {/* Language & Difficulty Controls */}
-              <div class="flex flex-wrap items-center gap-2.5">
-                <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
-                  <For
-                    each={[
-                      { id: "uzbek" as const, label: "O'zbekcha" },
-                      { id: "english" as const, label: "English" },
-                      { id: "russian" as const, label: "Русский" },
-                    ]}
-                  >
-                    {(l) => (
-                      <button
-                        type="button"
-                        onClick={() => setLang(l.id)}
-                        class={cn(
-                          "rounded-lg px-3 py-1.5 transition-all",
-                          lang() === l.id
-                            ? "bg-cyan-500 font-black text-slate-950 shadow-md"
-                            : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
-                        )}
-                      >
-                        {l.label}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
-                  <For
-                    each={[
-                      { id: "easy" as const, label: "Oson" },
-                      { id: "normal" as const, label: "O'rta" },
-                      { id: "hard" as const, label: "Qiyin" },
-                    ]}
-                  >
-                    {(d) => (
-                      <button
-                        type="button"
-                        onClick={() => setDifficulty(d.id)}
-                        class={cn(
-                          "rounded-lg px-3 py-1.5 transition-all",
-                          difficulty() === d.id
-                            ? "bg-violet-500 font-black text-white shadow-md"
-                            : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
-                        )}
-                      >
-                        {d.label}
-                      </button>
-                    )}
-                  </For>
-                </div>
+              <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
+                <For
+                  each={[
+                    { id: "easy" as const, label: "Oson" },
+                    { id: "normal" as const, label: "O'rta" },
+                    { id: "hard" as const, label: "Qiyin" },
+                  ]}
+                >
+                  {(d) => (
+                    <button
+                      type="button"
+                      onClick={() => setDifficulty(d.id)}
+                      class={cn(
+                        "rounded-lg px-3 py-1.5 transition-all",
+                        difficulty() === d.id
+                          ? "bg-slate-200 font-black text-slate-950"
+                          : "bg-transparent! text-slate-300 hover:text-white",
+                      )}
+                    >
+                      {d.label}
+                    </button>
+                  )}
+                </For>
               </div>
             </div>
           </div>
 
-          {/* 3 Dedicated AAA Fullscreen Game Portals */}
-          <div class="grid gap-6 lg:grid-cols-3">
-            {/* GAME 1: 3D CYBER DRIFT POYGA */}
-            <div class="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-cyan-500/30 bg-gradient-to-b from-[#081329] via-[#070d1f] to-[#040712] p-6 text-white shadow-2xl transition-all hover:-translate-y-1 hover:border-cyan-400">
-              <div class="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-cyan-500/25 blur-2xl transition-transform group-hover:scale-125"></div>
-              <div>
-                <div class="mb-4 flex items-center justify-between">
-                  <span class="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 text-xl text-slate-950 shadow-lg shadow-cyan-500/30">
-                    <Fa icon="fa-flag-checkered" />
-                  </span>
-                  <span class="rounded-full border border-cyan-400/40 bg-cyan-500/15 px-3 py-1 text-[10px] font-black tracking-wider text-cyan-300 uppercase">
-                    3D Superkar Poygasi
-                  </span>
-                </div>
-                <h2 class="text-2xl font-black text-white">
-                  Cyber Drift: 3D Poyga
-                </h2>
-                <p class="mt-2 text-xs leading-relaxed text-slate-300">
-                  Neon shahar osmono&apos;par binolari orasidagi ho&apos;l
-                  trassada 3 ta raqib superkar bilan poyga! WPM tezligingiz
-                  dvigatel quvvatini oshiradi va 12x kombo Nitro Turbo yoqadi.
-                </p>
-                <div class="mt-4 flex flex-wrap gap-1.5 text-[10px] font-bold text-cyan-200">
-                  <span class="rounded-md bg-white/10 px-2 py-1">4 ta 3D Superkar</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">8D Stereo Turbo</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">FOV Tezlik Effekti</span>
-                </div>
-              </div>
+          <div class="grid gap-5 lg:grid-cols-3">
+            <For each={visibleGames()}>
+              {(g) => {
+                const icon = () =>
+                  g.slug === "race"
+                    ? "fa-flag-checkered"
+                    : g.slug === "boss"
+                      ? "fa-dragon"
+                      : "fa-meteor";
+                const ctaLabel = () =>
+                  g.slug === "race"
+                    ? "Poygani boshlash →"
+                    : g.slug === "boss"
+                      ? "Jangga kirish →"
+                      : "O'yinni boshlash →";
+                const gid = () =>
+                  (g.slug === "boss" || g.slug === "meteor"
+                    ? g.slug
+                    : "race") as GameId;
 
-              <button
-                type="button"
-                onClick={() => launchGame("race")}
-                class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 py-3.5 text-sm font-black text-white shadow-xl shadow-cyan-500/25 transition-all hover:opacity-95"
-              >
-                <Fa icon="fa-play" />
-                <span>Poygani Boshlash →</span>
-              </button>
-            </div>
+                return (
+                  <div class="flex flex-col justify-between rounded-3xl border border-slate-800 bg-[#090e1b] p-6 text-white shadow-xl transition-all hover:-translate-y-1 hover:border-blue-500/50">
+                    <div>
+                      <div class="mb-4 flex items-center justify-between">
+                        <span class="grid h-11 w-11 place-items-center rounded-xl bg-blue-600/20 text-lg text-blue-400">
+                          <Fa icon={icon()} />
+                        </span>
+                        <span class="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-[10px] font-bold text-slate-300 uppercase">
+                          {g.badge}
+                        </span>
+                      </div>
+                      <h2 class="text-xl font-black text-white">{g.title}</h2>
+                      <p class="mt-1.5 text-xs text-slate-400">{g.subtitle}</p>
+                    </div>
 
-            {/* GAME 2: YOVUZ KUCH QAMALI (3D BOSS + HEARTS) */}
-            <div class="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-rose-500/30 bg-gradient-to-b from-[#1f0a1c] via-[#13091f] to-[#070510] p-6 text-white shadow-2xl transition-all hover:-translate-y-1 hover:border-rose-400">
-              <div class="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-rose-500/25 blur-2xl transition-transform group-hover:scale-125"></div>
-              <div>
-                <div class="mb-4 flex items-center justify-between">
-                  <span class="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-rose-500 to-purple-600 text-xl text-white shadow-lg shadow-rose-500/30">
-                    <Fa icon="fa-dragon" />
-                  </span>
-                  <span class="rounded-full border border-rose-400/40 bg-rose-500/15 px-3 py-1 text-[10px] font-black tracking-wider text-rose-300 uppercase">
-                    ❤️ Yurakchali 3D Jang
-                  </span>
-                </div>
-                <h2 class="text-2xl font-black text-white">
-                  Yovuz Matn: 3D Qamal
-                </h2>
-                <p class="mt-2 text-xs leading-relaxed text-slate-300">
-                  Kosmik kemangiz bilan bahaybat zirhli Yovuz Dron-Boss ga qarshi
-                  jang qiling. Har bir aniq harf lazer otadi; xato qilish esa
-                  yurakchangizni (❤️) yo&apos;qotadi.
-                </p>
-                <div class="mt-4 flex flex-wrap gap-1.5 text-[10px] font-bold text-rose-200">
-                  <span class="rounded-md bg-white/10 px-2 py-1">Kosmik Kema & Boss</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">18x Kombo = +1 ❤️</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">8D Plazma Zarbalari</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => launchGame("boss")}
-                class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-rose-500 via-fuchsia-600 to-purple-600 py-3.5 text-sm font-black text-white shadow-xl shadow-rose-500/25 transition-all hover:opacity-95"
-              >
-                <Fa icon="fa-crosshairs" />
-                <span>Jangga Kirish →</span>
-              </button>
-            </div>
-
-            {/* GAME 3: 3D METEORIT YOMG'IRI */}
-            <div class="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-emerald-500/30 bg-gradient-to-b from-[#061d1c] via-[#07131e] to-[#040710] p-6 text-white shadow-2xl transition-all hover:-translate-y-1 hover:border-emerald-400">
-              <div class="pointer-events-none absolute -top-12 -right-12 h-40 w-40 rounded-full bg-emerald-500/25 blur-2xl transition-transform group-hover:scale-125"></div>
-              <div>
-                <div class="mb-4 flex items-center justify-between">
-                  <span class="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-xl text-slate-950 shadow-lg shadow-emerald-500/30">
-                    <Fa icon="fa-meteor" />
-                  </span>
-                  <span class="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[10px] font-black tracking-wider text-emerald-300 uppercase">
-                    Orbital Himoya 3D
-                  </span>
-                </div>
-                <h2 class="text-2xl font-black text-white">
-                  Meteorit Yomg&apos;iri 3D
-                </h2>
-                <p class="mt-2 text-xs leading-relaxed text-slate-300">
-                  Koinotdan qalqon tomon uchib kelayotgan 3D meteoritlarni
-                  ustidagi so&apos;zlarni tez terib havoda portlatib yuboring —
-                  birortasi yerga tushmasin!
-                </p>
-                <div class="mt-4 flex flex-wrap gap-1.5 text-[10px] font-bold text-emerald-200">
-                  <span class="rounded-md bg-white/10 px-2 py-1">Jonli 3D Tracking</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">8D Chap/O&apos;ng Portlash</span>
-                  <span class="rounded-md bg-white/10 px-2 py-1">To&apos;lqinli Hujum</span>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => launchGame("meteor")}
-                class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-600 py-3.5 text-sm font-black text-slate-950 shadow-xl shadow-emerald-500/25 transition-all hover:opacity-95"
-              >
-                <Fa icon="fa-shield-alt" />
-                <span>Qalqonni Himoya Qilish →</span>
-              </button>
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => launchGame(gid())}
+                      class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3 text-sm font-black text-white transition-colors hover:bg-blue-500"
+                    >
+                      <Fa icon="fa-play" />
+                      <span>{ctaLabel()}</span>
+                    </button>
+                  </div>
+                );
+              }}
+            </For>
           </div>
         </div>
       </Show>
@@ -831,11 +872,10 @@ export function GamesPage(): JSXElement {
       <Show when={activeGame() !== null}>
         <div
           class={cn(
-            "fixed inset-0 z-[150] overflow-hidden bg-[#040611] text-white select-none",
+            "fixed inset-0 z-[150] overflow-hidden bg-[#03050d] text-white select-none",
             shakeActive() && "ring-8 ring-inset ring-rose-500/70 typex-error-shake",
           )}
         >
-          {/* FULLSCREEN THREE.JS CANVAS LAYER */}
           <Show when={activeGame() === "boss"}>
             <div
               ref={(el) => {
@@ -863,73 +903,72 @@ export function GamesPage(): JSXElement {
             ></div>
           </Show>
 
-          {/* FLOATING TOP TELEMETRY BAR OVER 3D CANVAS */}
+          {/* FLOATING HUD */}
           <header class="pointer-events-auto absolute top-4 right-4 left-4 z-30 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={exitGame}
-                class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-slate-950/75 px-3.5 py-2 text-xs font-black text-white backdrop-blur-md transition-colors hover:border-cyan-400"
+                class="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-slate-950/80 px-3.5 py-2 text-xs font-black text-white backdrop-blur-md hover:border-blue-400"
               >
                 <Fa icon="fa-arrow-left" />
                 <span>O&apos;yinlar</span>
               </button>
 
-              {/* Game-Specific Left Telemetry */}
               <Show when={activeGame() === "boss"}>
                 <div
                   class={cn(
-                    "flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/75 px-3.5 py-2 backdrop-blur-md",
+                    "flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md",
                     heartPulse() && "typex-heart-pulse border-emerald-400",
                   )}
                 >
-                  <span class="text-[11px] font-black text-slate-300 uppercase">
-                    Jon:
-                  </span>
                   <div class="flex items-center gap-1 text-base">
                     <For each={Array.from({ length: maxHearts() })}>
                       {(_, idx) => (
                         <Fa
                           icon="fa-heart"
                           class={
-                            idx() < hearts()
-                              ? "text-rose-500 drop-shadow-[0_0_8px_rgba(244,63,94,0.9)]"
-                              : "text-slate-700"
+                            idx() < hearts() ? "text-rose-500" : "text-slate-700"
                           }
                         />
                       )}
                     </For>
                   </div>
-                  <span class="text-xs font-black text-rose-300 tabular-nums">
+                  <span class="text-xs font-black text-slate-200 tabular-nums">
                     {hearts()}/{maxHearts()}
                   </span>
                 </div>
                 <Show when={bossCombo() >= 3}>
-                  <div class="rounded-xl border border-cyan-400/40 bg-cyan-500/20 px-3 py-1.5 text-xs font-black text-cyan-200 backdrop-blur-md">
-                    ⚡ {bossCombo()}x
+                  <div class="rounded-xl border border-blue-400/40 bg-slate-950/80 px-3 py-1.5 text-xs font-black text-blue-300 backdrop-blur-md">
+                    {bossCombo()}x
                   </div>
                 </Show>
               </Show>
 
               <Show when={activeGame() === "race"}>
-                <div class="flex items-center gap-2">
-                  <div class="rounded-xl border border-cyan-400/40 bg-slate-950/80 px-3.5 py-1.5 backdrop-blur-md">
+                <div class="flex items-center gap-2 tabular-nums">
+                  <div class="rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-1.5 backdrop-blur-md">
                     <span class="text-[10px] font-bold text-slate-400 uppercase">
-                      O&apos;rin:{" "}
+                      O&apos;rin{" "}
                     </span>
-                    <span class="text-lg font-black text-cyan-300 tabular-nums">
+                    <span class="text-base font-black text-white">
                       {liveRaceRank()}/4
                     </span>
                   </div>
-                  <div class="rounded-xl border border-indigo-400/40 bg-slate-950/80 px-3.5 py-1.5 backdrop-blur-md">
-                    <span class="text-lg font-black text-white tabular-nums">
-                      {liveRaceWpm()}{" "}
+                  <div class="rounded-xl border border-blue-400/35 bg-slate-950/80 px-3.5 py-1.5 backdrop-blur-md">
+                    <span class="text-lg font-black text-blue-300">
+                      {liveRaceKmh()}
                     </span>
-                    <span class="text-[10px] font-bold text-indigo-300">WPM</span>
+                    <span class="ml-1 text-[10px] font-bold text-slate-400">
+                      km/h
+                    </span>
+                    <span class="ml-2 text-xs font-bold text-slate-300">
+                      ({liveRaceWpm()} WPM)
+                    </span>
                   </div>
                   <Show when={raceNitro()}>
-                    <div class="animate-pulse rounded-xl border border-amber-400/50 bg-amber-500/25 px-3 py-1.5 text-xs font-black text-amber-300 backdrop-blur-md">
-                      ⚡ NITRO ({raceCombo()}x)
+                    <div class="rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 py-1.5 text-xs font-black text-amber-300 backdrop-blur-md">
+                      NITRO ({raceCombo()}x)
                     </div>
                   </Show>
                 </div>
@@ -937,7 +976,7 @@ export function GamesPage(): JSXElement {
 
               <Show when={activeGame() === "meteor"}>
                 <div class="flex items-center gap-2">
-                  <div class="flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md">
+                  <div class="flex items-center gap-1 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md">
                     <For each={Array.from({ length: maxHearts() })}>
                       {(_, idx) => (
                         <Fa
@@ -951,20 +990,19 @@ export function GamesPage(): JSXElement {
                       )}
                     </For>
                   </div>
-                  <div class="rounded-xl border border-emerald-400/35 bg-slate-950/80 px-3.5 py-2 text-xs font-black text-emerald-300 tabular-nums backdrop-blur-md">
-                    Ball: {meteorScore()} · {meteorDestroyed()}/{meteorTotalWave()}
+                  <div class="rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 text-xs font-black text-slate-200 tabular-nums backdrop-blur-md">
+                    {meteorScore()} · {meteorDestroyed()}/{meteorTotalWave()}
                   </div>
                 </div>
               </Show>
             </div>
 
-            {/* Right Controls: Boss HP / Rivals + 8D Audio Slider */}
             <div class="flex items-center gap-2.5">
               <Show when={activeGame() === "boss"}>
-                <div class="w-48 rounded-xl border border-rose-500/35 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md sm:w-60">
+                <div class="w-48 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 backdrop-blur-md sm:w-56">
                   <div class="flex items-center justify-between text-[11px] font-black">
-                    <span class="text-rose-300">{currentStage().bossName}</span>
-                    <span class="text-white tabular-nums">
+                    <span class="text-slate-200">{currentStage().bossName}</span>
+                    <span class="text-rose-400 tabular-nums">
                       {Math.max(
                         0,
                         100 -
@@ -974,12 +1012,12 @@ export function GamesPage(): JSXElement {
                               100,
                           ),
                       )}
-                      % HP · {liveBossWpm()} WPM
+                      % · {liveBossWpm()} WPM
                     </span>
                   </div>
                   <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                     <div
-                      class="h-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-150"
+                      class="h-full bg-rose-500 transition-all duration-150"
                       style={{
                         width: `${Math.max(
                           0,
@@ -995,8 +1033,8 @@ export function GamesPage(): JSXElement {
               </Show>
 
               <Show when={activeGame() === "race"}>
-                <div class="hidden items-center gap-3 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 text-[11px] font-bold backdrop-blur-md md:flex">
-                  <span class="text-cyan-300">
+                <div class="hidden items-center gap-3 rounded-xl border border-white/15 bg-slate-950/80 px-3.5 py-2 text-[11px] font-bold text-slate-200 tabular-nums backdrop-blur-md md:flex">
+                  <span class="text-blue-300">
                     Siz{" "}
                     {Math.round(
                       (raceTyped().length /
@@ -1005,36 +1043,37 @@ export function GamesPage(): JSXElement {
                     )}
                     %
                   </span>
-                  <span class="text-amber-300">
+                  <span>
                     Shadow {Math.round((botProgress()[0] ?? 0) * 100)}%
                   </span>
-                  <span class="text-emerald-300">
+                  <span>
                     Viper {Math.round((botProgress()[1] ?? 0) * 100)}%
                   </span>
-                  <span class="text-rose-400">
+                  <span>
                     Phantom {Math.round((botProgress()[2] ?? 0) * 100)}%
                   </span>
                 </div>
               </Show>
 
-              {/* 8D Sound Mute & Volume */}
               <div class="flex items-center gap-2 rounded-xl border border-white/20 bg-slate-950/80 px-3 py-1.5 backdrop-blur-md">
                 <button
                   type="button"
                   aria-label="8D Ovozni yoqish/o'chirish"
-                  onClick={() => setMuted(!muted())}
-                  class={cn(
-                    "grid h-7 w-7 place-items-center rounded-lg text-xs",
-                    muted()
-                      ? "bg-rose-500/25 text-rose-300"
-                      : "bg-cyan-500/25 text-cyan-300",
-                  )}
+                  onClick={() => {
+                    const nextMuted = !muted();
+                    setMuted(nextMuted);
+                    updateEngine8D(
+                      liveRaceWpm(),
+                      false,
+                      0,
+                      nextMuted ? 0 : volume(),
+                    );
+                  }}
+                  class="grid h-7 w-7 place-items-center rounded-lg bg-white/10 text-xs text-white"
                 >
                   <Fa icon={muted() ? "fa-volume-mute" : "fa-volume-up"} />
                 </button>
-                <span class="hidden text-[10px] font-black text-cyan-300 sm:inline">
-                  8D
-                </span>
+                <span class="text-[10px] font-black text-blue-300">8D</span>
                 <input
                   aria-label="8D Ovoz balandligi"
                   type="range"
@@ -1046,13 +1085,13 @@ export function GamesPage(): JSXElement {
                     setVolume(v);
                     if (v > 0 && muted()) setMuted(false);
                   }}
-                  class="h-1.5 w-16 cursor-pointer accent-cyan-400"
+                  class="h-1.5 w-16 cursor-pointer accent-blue-500"
                 />
               </div>
             </div>
           </header>
 
-          {/* 3D ASTEROID WORD LABELS PROJECTED OVER LIVE WEBGL CANVAS */}
+          {/* PROJECTED METEOR WORD LABELS */}
           <Show when={activeGame() === "meteor"}>
             <div class="pointer-events-none absolute inset-0 z-20">
               <For each={meteorAsteroids()}>
@@ -1065,8 +1104,8 @@ export function GamesPage(): JSXElement {
                     class={cn(
                       "absolute -translate-x-1/2 -translate-y-full rounded-xl border px-3 py-1 font-mono text-sm font-black shadow-xl backdrop-blur-md transition-colors",
                       ast.locked
-                        ? "border-cyan-300 bg-cyan-950/95 text-white ring-2 ring-cyan-400/60"
-                        : "border-amber-400/65 bg-slate-950/90 text-amber-200",
+                        ? "border-blue-400 bg-slate-950/95 text-white ring-2 ring-blue-500/50"
+                        : "border-white/25 bg-slate-950/90 text-slate-200",
                     )}
                   >
                     <span class="text-emerald-400">
@@ -1079,16 +1118,14 @@ export function GamesPage(): JSXElement {
             </div>
           </Show>
 
-          {/* FLOATING COCKPIT GLASS VISOR AT BOTTOM OF 3D SCENE */}
-          <div class="pointer-events-auto absolute right-4 bottom-5 left-4 z-30 mx-auto max-w-4xl">
+          {/* FLOATING COCKPIT TYPING VISOR */}
+          <div class="pointer-events-auto absolute right-4 bottom-4 left-4 z-30 mx-auto max-w-4xl">
             <Show when={activeGame() === "boss" && bossOutcome() === null}>
               <div
                 onClick={() => bossInputRef?.focus()}
                 class={cn(
-                  "relative cursor-text rounded-2xl border bg-slate-950/82 p-5 shadow-2xl backdrop-blur-xl transition-colors",
-                  inputFocused()
-                    ? "border-cyan-400/60"
-                    : "border-white/20",
+                  "relative cursor-text rounded-2xl border bg-slate-950/82 p-4 shadow-2xl backdrop-blur-xl transition-colors sm:p-5",
+                  inputFocused() ? "border-blue-400/60" : "border-white/20",
                 )}
               >
                 <input
@@ -1107,7 +1144,7 @@ export function GamesPage(): JSXElement {
                   spellcheck={false}
                   class="pointer-events-none absolute inset-0 h-full w-full opacity-0"
                 />
-                <div class="font-mono text-lg leading-relaxed tracking-wide break-words select-none sm:text-xl">
+                <div class="font-mono text-lg leading-relaxed tracking-wide break-words select-none">
                   <For each={currentStage().text.split("")}>
                     {(char, idx) => {
                       const st = () => {
@@ -1125,7 +1162,7 @@ export function GamesPage(): JSXElement {
                             st() === "correct" && "text-emerald-400 font-semibold",
                             st() === "wrong" && "bg-rose-600 font-bold text-white",
                             st() === "current" &&
-                              "bg-cyan-500/35 font-black text-cyan-200 underline decoration-cyan-400 decoration-2",
+                              "bg-blue-500/35 font-black text-white underline decoration-blue-400 decoration-2",
                             st() === "pending" && "text-slate-400",
                           )}
                         >
@@ -1147,10 +1184,8 @@ export function GamesPage(): JSXElement {
               <div
                 onClick={() => raceInputRef?.focus()}
                 class={cn(
-                  "relative cursor-text rounded-2xl border bg-slate-950/82 p-5 shadow-2xl backdrop-blur-xl transition-colors",
-                  inputFocused()
-                    ? "border-cyan-400/60"
-                    : "border-white/20",
+                  "relative cursor-text rounded-2xl border bg-slate-950/82 p-4 shadow-2xl backdrop-blur-xl transition-colors sm:p-5",
+                  inputFocused() ? "border-blue-400/60" : "border-white/20",
                 )}
               >
                 <input
@@ -1169,7 +1204,7 @@ export function GamesPage(): JSXElement {
                   spellcheck={false}
                   class="pointer-events-none absolute inset-0 h-full w-full opacity-0"
                 />
-                <div class="font-mono text-lg leading-relaxed tracking-wide break-words select-none sm:text-xl">
+                <div class="font-mono text-lg leading-relaxed tracking-wide break-words select-none">
                   <For each={currentRaceText().split("")}>
                     {(char, idx) => {
                       const st = () => {
@@ -1187,7 +1222,7 @@ export function GamesPage(): JSXElement {
                             st() === "correct" && "text-emerald-400 font-semibold",
                             st() === "wrong" && "bg-rose-600 font-bold text-white",
                             st() === "current" &&
-                              "bg-cyan-500/35 font-black text-cyan-200 underline decoration-cyan-400 decoration-2",
+                              "bg-blue-500/35 font-black text-white underline decoration-blue-400 decoration-2",
                             st() === "pending" && "text-slate-400",
                           )}
                         >
@@ -1208,7 +1243,7 @@ export function GamesPage(): JSXElement {
             <Show when={activeGame() === "meteor" && meteorOutcome() === null}>
               <div
                 onClick={() => meteorInputRef?.focus()}
-                class="relative flex cursor-text items-center justify-between gap-4 rounded-2xl border border-emerald-400/35 bg-slate-950/82 px-5 py-3.5 backdrop-blur-xl"
+                class="relative flex cursor-text items-center justify-between gap-4 rounded-2xl border border-white/20 bg-slate-950/82 px-5 py-3.5 backdrop-blur-xl"
               >
                 <input
                   ref={(el) => {
@@ -1223,46 +1258,30 @@ export function GamesPage(): JSXElement {
                   spellcheck={false}
                   class="pointer-events-none absolute inset-0 h-full w-full opacity-0"
                 />
-                <div class="flex items-center gap-2.5 text-xs font-bold text-emerald-300">
-                  <Fa icon="fa-crosshairs" />
-                  <span>
-                    Uchayotgan meteoritlardagi so&apos;zni to&apos;g&apos;ridan-to&apos;g&apos;ri
-                    klaviaturada tering — lazer avtomatik nishonga oladi!
-                  </span>
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
+                  <Fa icon="fa-crosshairs" class="text-blue-400" />
+                  <span>{gameMeta("meteor")?.title ?? "Meteorit"} — So&apos;zni tering</span>
                 </div>
-                <span class="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-black text-emerald-300">
+                <span class="rounded-lg bg-white/10 px-3 py-1 text-xs font-black text-white">
                   Kombo: {meteorCombo()}x
                 </span>
               </div>
             </Show>
           </div>
 
-          {/* FULLSCREEN GAME OVER / VICTORY MODALS */}
+          {/* OUTCOME OVERLAYS */}
           <Show when={activeGame() === "boss" && bossOutcome()}>
             {(out) => (
-              <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/85 p-6 text-center backdrop-blur-lg">
-                <div
-                  class={cn(
-                    "grid h-20 w-20 place-items-center rounded-3xl text-4xl text-white shadow-2xl",
-                    out().won
-                      ? "bg-gradient-to-br from-emerald-400 to-cyan-500"
-                      : "bg-gradient-to-br from-rose-600 to-amber-500",
-                  )}
-                >
-                  <Fa icon={out().won ? "fa-trophy" : "fa-heart-broken"} />
-                </div>
-                <div>
-                  <h2 class="text-3xl font-black text-white">
-                    {out().won
-                      ? "G'alaba! Yovuz Boss yo'q qilindi!"
-                      : "Jon tugadi — Qalqon sinib ketdi!"}
-                  </h2>
-                  <p class="mt-2 text-base text-slate-300">
-                    Tezlik: <strong class="text-cyan-300">{out().wpm} WPM</strong>{" "}
-                    · Aniqlik:{" "}
-                    <strong class="text-emerald-300">{out().acc}%</strong>
-                  </p>
-                </div>
+              <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/88 p-6 text-center backdrop-blur-lg">
+                <h2 class="text-3xl font-black text-white">
+                  {out().won
+                    ? "G'alaba!"
+                    : "Mag'lubiyat — Qalqon sinib ketdi"}
+                </h2>
+                <p class="text-base text-slate-300">
+                  <strong class="text-white">{out().wpm} WPM</strong> ·{" "}
+                  <strong class="text-emerald-400">{out().acc}%</strong>
+                </p>
                 <div class="flex flex-wrap justify-center gap-3">
                   <Show when={out().won}>
                     <button
@@ -1272,7 +1291,7 @@ export function GamesPage(): JSXElement {
                           (bossStageIdx() + 1) % BOSS_STAGES[lang()].length,
                         )
                       }
-                      class="rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-7 py-3.5 text-sm font-black text-slate-950 shadow-xl"
+                      class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white hover:bg-blue-500"
                     >
                       Keyingi Bosqich →
                     </button>
@@ -1280,16 +1299,16 @@ export function GamesPage(): JSXElement {
                   <button
                     type="button"
                     onClick={() => resetBossGame(bossStageIdx())}
-                    class="rounded-2xl bg-white/15 px-7 py-3.5 text-sm font-black text-white hover:bg-white/25"
+                    class="rounded-xl bg-white/15 px-6 py-3 text-sm font-black text-white"
                   >
-                    Qayta Jang Qilish
+                    Qayta o&apos;ynash
                   </button>
                   <button
                     type="button"
                     onClick={exitGame}
-                    class="rounded-2xl border border-white/20 bg-transparent! px-6 py-3.5 text-sm font-bold text-slate-300 hover:text-white"
+                    class="rounded-xl border border-white/20 bg-transparent! px-6 py-3 text-sm font-bold text-slate-300"
                   >
-                    O&apos;yinlar Markazi
+                    Chiqish
                   </button>
                 </div>
               </div>
@@ -1297,31 +1316,23 @@ export function GamesPage(): JSXElement {
           </Show>
 
           <Show when={activeGame() === "race" && raceFinishedRank() !== null}>
-            <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/85 p-6 text-center backdrop-blur-lg">
-              <div class="grid h-20 w-20 place-items-center rounded-3xl bg-gradient-to-br from-amber-400 via-emerald-400 to-cyan-500 text-4xl text-slate-950 shadow-2xl">
-                <Fa icon="fa-flag-checkered" />
-              </div>
-              <div>
-                <h2 class="text-3xl font-black text-white">
-                  {raceFinishedRank() === 1
-                    ? "Chempion! 1-o'rin bilan finishga yetdingiz!"
-                    : `Finish! ${raceFinishedRank()}-o'rinni egalladingiz!`}
-                </h2>
-                <p class="mt-2 text-base text-slate-300">
-                  Tezlik:{" "}
-                  <strong class="text-cyan-300">{liveRaceWpm()} WPM</strong> ·
-                  Aniqlik:{" "}
-                  <strong class="text-emerald-300">
-                    {raceTotalKeys() > 0
-                      ? Math.round(
-                          ((raceTotalKeys() - raceErrors()) / raceTotalKeys()) *
-                            100,
-                        )
-                      : 100}
-                    %
-                  </strong>
-                </p>
-              </div>
+            <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/88 p-6 text-center backdrop-blur-lg">
+              <h2 class="text-3xl font-black text-white">
+                {raceFinishedRank() === 1
+                  ? "Chempion! 1-o'rin!"
+                  : `Finish: ${raceFinishedRank()}-o'rin`}
+              </h2>
+              <p class="text-base text-slate-300">
+                <strong class="text-blue-300">{liveRaceKmh()} km/h</strong> (
+                {liveRaceWpm()} WPM ·{" "}
+                {raceTotalKeys() > 0
+                  ? Math.round(
+                      ((raceTotalKeys() - raceErrors()) / raceTotalKeys()) *
+                        100,
+                    )
+                  : 100}
+                %)
+              </p>
               <div class="flex flex-wrap justify-center gap-3">
                 <button
                   type="button"
@@ -1329,23 +1340,23 @@ export function GamesPage(): JSXElement {
                     setRaceTextIdx((i) => i + 1);
                     resetRaceGame();
                   }}
-                  class="rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 px-7 py-3.5 text-sm font-black text-white shadow-xl"
+                  class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white hover:bg-blue-500"
                 >
-                  Yangi Trassa →
+                  Yangi poyga →
                 </button>
                 <button
                   type="button"
                   onClick={resetRaceGame}
-                  class="rounded-2xl bg-white/15 px-7 py-3.5 text-sm font-black text-white hover:bg-white/25"
+                  class="rounded-xl bg-white/15 px-6 py-3 text-sm font-black text-white"
                 >
-                  Qayta Poyga
+                  Qayta urinish
                 </button>
                 <button
                   type="button"
                   onClick={exitGame}
-                  class="rounded-2xl border border-white/20 bg-transparent! px-6 py-3.5 text-sm font-bold text-slate-300 hover:text-white"
+                  class="rounded-xl border border-white/20 bg-transparent! px-6 py-3 text-sm font-bold text-slate-300"
                 >
-                  O&apos;yinlar Markazi
+                  Chiqish
                 </button>
               </div>
             </div>
@@ -1353,44 +1364,28 @@ export function GamesPage(): JSXElement {
 
           <Show when={activeGame() === "meteor" && meteorOutcome()}>
             {(out) => (
-              <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/85 p-6 text-center backdrop-blur-lg">
-                <div
-                  class={cn(
-                    "grid h-20 w-20 place-items-center rounded-3xl text-4xl text-white shadow-2xl",
-                    out().won
-                      ? "bg-gradient-to-br from-emerald-400 to-teal-500"
-                      : "bg-gradient-to-br from-rose-600 to-orange-500",
-                  )}
-                >
-                  <Fa icon={out().won ? "fa-shield-alt" : "fa-meteor"} />
-                </div>
-                <div>
-                  <h2 class="text-3xl font-black text-white">
-                    {out().won
-                      ? "Orbital Qalqon Saqlab Qolindi!"
-                      : "Qalqon Quladi — Meteoritlar Yerni Urdi!"}
-                  </h2>
-                  <p class="mt-2 text-base text-slate-300">
-                    Ball:{" "}
-                    <strong class="text-emerald-300">{out().score}</strong> ·
-                    Yo&apos;q qilingan meteoritlar:{" "}
-                    <strong class="text-cyan-300">{out().destroyed}</strong>
-                  </p>
-                </div>
+              <div class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-slate-950/88 p-6 text-center backdrop-blur-lg">
+                <h2 class="text-3xl font-black text-white">
+                  {out().won ? "Qalqon saqlab qolindi!" : "Qalqon quladi!"}
+                </h2>
+                <p class="text-base text-slate-300">
+                  Ball: <strong class="text-white">{out().score}</strong> ·{" "}
+                  {out().destroyed} meteor
+                </p>
                 <div class="flex flex-wrap justify-center gap-3">
                   <button
                     type="button"
                     onClick={resetMeteorGame}
-                    class="rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-7 py-3.5 text-sm font-black text-slate-950 shadow-xl"
+                    class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white"
                   >
-                    Qayta O&apos;ynash
+                    Qayta o&apos;ynash
                   </button>
                   <button
                     type="button"
                     onClick={exitGame}
-                    class="rounded-2xl border border-white/20 bg-transparent! px-6 py-3.5 text-sm font-bold text-slate-300 hover:text-white"
+                    class="rounded-xl border border-white/20 bg-transparent! px-6 py-3 text-sm font-bold text-slate-300"
                   >
-                    O&apos;yinlar Markazi
+                    Chiqish
                   </button>
                 </div>
               </div>
