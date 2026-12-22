@@ -92,6 +92,8 @@ const components: Record<string, () => JSXElement> = {
   termsofservicepage: () => <TermsOfServicePage />,
   securitypolicypage: () => <SecurityPolicyPage />,
   "ad-result": () => <TypeXAdSlot slotId="ad-result" class="mt-4" />,
+  "ad-test-top": () => <TypeXAdSlot slotId="ad-test-top" class="mb-3" />,
+  "ad-test-bottom": () => <TypeXAdSlot slotId="ad-test-bottom" class="mt-4" />,
 };
 
 function mountToMountpoint(name: string, component: () => JSXElement): void {

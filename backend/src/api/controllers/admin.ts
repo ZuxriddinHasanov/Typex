@@ -973,19 +973,31 @@ export async function addCreative(
 ): Promise<
   TypeUZResponse<{
     id: string;
+    title?: string;
     imageUrl: string;
     targetUrl: string;
     size?: string;
     enabled?: boolean;
+    views?: number;
+    clicks?: number;
   }>
 > {
-  const { imageUrl, targetUrl, size } = req.body;
+  const { title, imageUrl, targetUrl, size } = req.body;
+  const trimmedTarget = (targetUrl ?? "").trim();
+  const normalizedTarget =
+    trimmedTarget && !/^https?:\/\//i.test(trimmedTarget)
+      ? `https://${trimmedTarget}`
+      : trimmedTarget;
+
   const newCreative = {
     id: crypto.randomUUID(),
+    title: title?.trim() || undefined,
     imageUrl,
-    targetUrl: targetUrl ?? "",
+    targetUrl: normalizedTarget,
     size,
     enabled: true,
+    views: 0,
+    clicks: 0,
   };
 
   if (isDevEnvironment()) {
@@ -1001,9 +1013,12 @@ export async function addCreative(
       }>;
       creatives: Array<{
         id: string;
+        title?: string;
         imageUrl: string;
         targetUrl: string;
         enabled?: boolean;
+        views?: number;
+        clicks?: number;
       }>;
     }>("ad_config") ?? {
       enabled: false,
@@ -1022,12 +1037,27 @@ export async function addCreative(
   }
 
   try {
-    const row = await db.queryOne<{ data: unknown }>("SELECT data FROM configuration WHERE _id = 'ad_config'");
-    const ads = { enabled: false, masterToggle: false, slots: [], creatives: [], ...(row?.data || {}) } as any;
+    const row = await db.queryOne<{ data: unknown }>(
+      "SELECT data FROM configuration WHERE _id = 'ad_config'",
+    );
+    const ads = {
+      enabled: false,
+      masterToggle: false,
+      slots: [],
+      creatives: [],
+      ...(row?.data || {}),
+    } as any;
     if (!ads.creatives) ads.creatives = [];
     ads.creatives.push(newCreative);
-    await db.query("INSERT INTO configuration (_id, data) VALUES ('ad_config', $1::jsonb) ON CONFLICT (_id) DO UPDATE SET data = $1::jsonb", [JSON.stringify(ads)]);
-    safeImportantLog("admin_creative_added", { id: newCreative.id }, req.ctx.decodedToken?.uid ?? "");
+    await db.query(
+      "INSERT INTO configuration (_id, data) VALUES ('ad_config', $1::jsonb) ON CONFLICT (_id) DO UPDATE SET data = $1::jsonb",
+      [JSON.stringify(ads)],
+    );
+    safeImportantLog(
+      "admin_creative_added",
+      { id: newCreative.id },
+      req.ctx.decodedToken?.uid ?? "",
+    );
     return new TypeUZResponse("Creative added", newCreative);
   } catch {
     throw new TypeUZError(500, "Failed to add creative");
@@ -1059,6 +1089,11 @@ export async function deleteCreative(
     }>("ad_config");
     if (ads !== null) {
       ads.creatives = ads.creatives.filter((c) => c.id !== id);
+      ads.slots = ads.slots.map((s) =>
+        s.creativeId === id
+          ? { ...s, creativeId: "", imageUrl: "", targetUrl: "", enabled: false }
+          : s,
+      );
       devSet("ad_config", ads);
     }
     safeImportantLog(
@@ -1070,15 +1105,37 @@ export async function deleteCreative(
   }
 
   try {
-    const row = await db.queryOne<{ data: unknown }>("SELECT data FROM configuration WHERE _id = 'ad_config'");
+    const row = await db.queryOne<{ data: unknown }>(
+      "SELECT data FROM configuration WHERE _id = 'ad_config'",
+    );
     if (row?.data) {
-      const ads = { enabled: false, masterToggle: false, slots: [], creatives: [], ...(row.data as any) };
-      if (ads.creatives) {
+      const ads = {
+        enabled: false,
+        masterToggle: false,
+        slots: [],
+        creatives: [],
+        ...(row.data as any),
+      };
+      if (Array.isArray(ads.creatives)) {
         ads.creatives = ads.creatives.filter((c: any) => c.id !== id);
-        await db.query("UPDATE configuration SET data = $1::jsonb WHERE _id = 'ad_config'", [JSON.stringify(ads)]);
       }
+      if (Array.isArray(ads.slots)) {
+        ads.slots = ads.slots.map((s: any) =>
+          s.creativeId === id
+            ? { ...s, creativeId: "", imageUrl: "", targetUrl: "", enabled: false }
+            : s,
+        );
+      }
+      await db.query(
+        "UPDATE configuration SET data = $1::jsonb WHERE _id = 'ad_config'",
+        [JSON.stringify(ads)],
+      );
     }
-    safeImportantLog("admin_creative_deleted", { id }, req.ctx.decodedToken?.uid ?? "");
+    safeImportantLog(
+      "admin_creative_deleted",
+      { id },
+      req.ctx.decodedToken?.uid ?? "",
+    );
     return new TypeUZResponse("Creative deleted", null as never);
   } catch {
     throw new TypeUZError(500, "Failed to delete creative");

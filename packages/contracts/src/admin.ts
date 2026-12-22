@@ -309,10 +309,13 @@ export const AdminTopAdWatchersResponseSchema = responseWithData(z.array(z.objec
 // --- Ad Config ---
 export const AdminCreativeSchema = z.object({
   id: z.string(),
+  title: z.string().optional(),
   imageUrl: z.string(),
   targetUrl: z.string(),
   size: z.string().optional(),
   enabled: z.boolean().optional(),
+  views: z.number().optional(),
+  clicks: z.number().optional(),
 });
 export type AdminCreative = z.infer<typeof AdminCreativeSchema>;
 
@@ -321,7 +324,10 @@ export const AdminAdSlotSchema = z.object({
   creativeId: z.string().optional(),
   imageUrl: z.string().optional(),
   targetUrl: z.string().optional(),
+  size: z.string().optional(),
   enabled: z.boolean(),
+  views: z.number().optional(),
+  clicks: z.number().optional(),
 });
 export type AdminAdSlot = z.infer<typeof AdminAdSlotSchema>;
 
@@ -353,6 +359,7 @@ export type UpdateAdConfigRequest = z.infer<typeof UpdateAdConfigRequestSchema>;
 // --- Add Creative ---
 export const AddCreativeRequestSchema = z
   .object({
+    title: z.string().max(100).optional(),
     imageUrl: z.string().min(1),
     targetUrl: z.string().optional().or(z.literal("")),
     size: z.string().optional(),

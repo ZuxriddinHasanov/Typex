@@ -1,5 +1,5 @@
 import { isDevEnvironment } from "../../utils/misc";
-import { devGet } from "../../utils/dev-store";
+import { devGet, devSet } from "../../utils/dev-store";
 import { TypeUZResponse } from "../../utils/typeuz-response";
 import { TypeUZRequest } from "../types";
 import * as PublicDAL from "../../dal/public";
@@ -28,16 +28,79 @@ export async function getTypingStats(
   return new TypeUZResponse("Public typing stats retrieved", data as never);
 }
 
+function normalizeAdTargetUrl(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function buildPublicAdSlots(ads: {
+  enabled?: boolean;
+  slots?: Array<Record<string, unknown>>;
+  creatives?: Array<Record<string, unknown>>;
+}): Array<{
+  slotId: string;
+  title?: string;
+  imageUrl?: string;
+  targetUrl?: string;
+  size?: string;
+  creativeId?: string;
+}> {
+  const creatives = Array.isArray(ads.creatives) ? ads.creatives : [];
+  const slots = Array.isArray(ads.slots) ? ads.slots : [];
+
+  return slots
+    .filter((s) => s["enabled"] === true)
+    .map((s) => {
+      const cr =
+        typeof s["creativeId"] === "string" && s["creativeId"] !== ""
+          ? creatives.find((c) => c["id"] === s["creativeId"])
+          : undefined;
+      if (cr && cr["enabled"] === false) {
+        return null;
+      }
+      const imageUrl =
+        (cr?.["imageUrl"] as string | undefined) ||
+        (s["imageUrl"] as string | undefined) ||
+        "";
+      if (!imageUrl) return null;
+      const targetUrl = normalizeAdTargetUrl(
+        cr?.["targetUrl"] ?? s["targetUrl"] ?? "",
+      );
+      return {
+        slotId: String(s["slotId"] ?? ""),
+        title: (cr?.["title"] as string | undefined) ?? undefined,
+        imageUrl,
+        targetUrl,
+        size:
+          (cr?.["size"] as string | undefined) ??
+          (s["size"] as string | undefined),
+        creativeId:
+          (cr?.["id"] as string | undefined) ??
+          (s["creativeId"] as string | undefined),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+}
+
 export async function getPublicAdConfig(
   _req: any,
 ): Promise<
   TypeUZResponse<{
     enabled: boolean;
-    slots: Array<{ slotId: string; imageUrl?: string; targetUrl?: string }>;
+    slots: Array<{
+      slotId: string;
+      title?: string;
+      imageUrl?: string;
+      targetUrl?: string;
+      size?: string;
+      creativeId?: string;
+    }>;
   }>
 > {
   const defaultEmpty = { enabled: false, slots: [] };
-  
 
   if (isDevEnvironment()) {
     const ads = devGet<any>("ad_config");
@@ -46,13 +109,7 @@ export async function getPublicAdConfig(
     }
     return new TypeUZResponse("OK", {
       enabled: true,
-      slots: ads.slots
-        .filter((s: any) => s.enabled && s.creativeId)
-        .map((s: any) => {
-          const cr = ads.creatives.find((c: any) => c.id === s.creativeId);
-          return { slotId: s.slotId, imageUrl: cr?.imageUrl, targetUrl: cr?.targetUrl, size: cr?.size };
-        })
-        .filter((s: any) => s.imageUrl && s.targetUrl !== undefined),
+      slots: buildPublicAdSlots(ads),
     });
   }
 
@@ -74,22 +131,9 @@ export async function getPublicAdConfig(
       return new TypeUZResponse("OK", defaultEmpty);
     }
 
-    const resultSlots = (ads.slots || [])
-      .filter((s: any) => s.enabled && s.creativeId)
-      .map((s: any) => {
-        const cr = (ads.creatives || []).find((c: any) => c.id === s.creativeId);
-        return {
-          slotId: s.slotId,
-          imageUrl: cr?.imageUrl,
-          targetUrl: cr?.targetUrl,
-          size: cr?.size,
-        };
-      })
-      .filter((s: any) => s.imageUrl && s.targetUrl !== undefined);
-
     return new TypeUZResponse("OK", {
       enabled: true,
-      slots: resultSlots,
+      slots: buildPublicAdSlots(ads),
     });
   } catch (e) {
     Logger.error(`Failed to load public ad config: ${String(e)}`);
@@ -279,14 +323,82 @@ export async function submitFeedback(req: any) {
 
 
 
-export async function logAdView(req: TypeUZRequest): Promise<TypeUZResponse<null>> {
-  const { getDb } = await import('../../init/db.js');
-  const db = getDb();
-  if (!db) return new TypeUZResponse('No DB', null);
-  
-  if (req.ctx.decodedToken.uid) {
-    await db.query('UPDATE users SET ad_views = COALESCE(ad_views, 0) + 1 WHERE uid = $1', [req.ctx.decodedToken.uid]);
+export async function logAdView(
+  req: TypeUZRequest<
+    undefined,
+    { slotId?: string; creativeId?: string; event?: "view" | "click" }
+  >,
+): Promise<TypeUZResponse<null>> {
+  const { slotId, creativeId, event = "view" } = req.body ?? {};
+  const counterField = event === "click" ? "clicks" : "views";
+
+  if (isDevEnvironment()) {
+    const ads = devGet<any>("ad_config");
+    if (ads) {
+      if (slotId && Array.isArray(ads.slots)) {
+        const slot = ads.slots.find((s: any) => s.slotId === slotId);
+        if (slot) slot[counterField] = Number(slot[counterField] ?? 0) + 1;
+      }
+      if (creativeId && Array.isArray(ads.creatives)) {
+        const cr = ads.creatives.find((c: any) => c.id === creativeId);
+        if (cr) cr[counterField] = Number(cr[counterField] ?? 0) + 1;
+      }
+      devSet("ad_config", ads);
+    }
+    return new TypeUZResponse("Logged", null);
   }
-  return new TypeUZResponse('Logged', null);
+
+  const { getDb } = await import("../../init/db.js");
+  const pool = getDb();
+  if (!pool) return new TypeUZResponse("No DB", null);
+
+  if (
+    event !== "click" &&
+    req.ctx?.decodedToken?.uid &&
+    !req.ctx.decodedToken.uid.startsWith("guest_")
+  ) {
+    await pool
+      .query(
+        "UPDATE users SET ad_views = COALESCE(ad_views, 0) + 1 WHERE uid = $1",
+        [req.ctx.decodedToken.uid],
+      )
+      .catch(() => undefined);
+  }
+
+  if (slotId || creativeId) {
+    try {
+      const row = await pool.query(
+        "SELECT data FROM configuration WHERE _id = 'ad_config'",
+      );
+      const ads = row.rows[0]?.data as any;
+      if (ads) {
+        let changed = false;
+        if (slotId && Array.isArray(ads.slots)) {
+          const slot = ads.slots.find((s: any) => s.slotId === slotId);
+          if (slot) {
+            slot[counterField] = Number(slot[counterField] ?? 0) + 1;
+            changed = true;
+          }
+        }
+        if (creativeId && Array.isArray(ads.creatives)) {
+          const cr = ads.creatives.find((c: any) => c.id === creativeId);
+          if (cr) {
+            cr[counterField] = Number(cr[counterField] ?? 0) + 1;
+            changed = true;
+          }
+        }
+        if (changed) {
+          await pool.query(
+            "UPDATE configuration SET data = $1::jsonb WHERE _id = 'ad_config'",
+            [JSON.stringify(ads)],
+          );
+        }
+      }
+    } catch {
+      // ignore non-critical telemetry error
+    }
+  }
+
+  return new TypeUZResponse("Logged", null);
 }
 

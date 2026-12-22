@@ -25,6 +25,7 @@ import { getLevelFromTotalXp } from "../../../utils/levels";
 import { quickJoinLeaderboard } from "../../../utils/custom-auth-api";
 import { onAuthStateChanged } from "../../../auth";
 import { showSuccessNotification } from "../../../states/notifications";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 
 const pageName = "leaderboards";
 
@@ -867,6 +868,8 @@ export function LeaderboardPage(): JSXElement {
             Keyingi
           </button>
         </div>
+
+        <TypeXAdSlot slotId="ad-leaderboard" class="mt-4" />
       </div>
     </Page>
   );

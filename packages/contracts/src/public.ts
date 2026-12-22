@@ -32,9 +32,11 @@ export type GetTypingStatsResponse = z.infer<
 
 export const PublicAdSlotInfoSchema = z.object({
   slotId: z.string(),
+  title: z.string().optional(),
   imageUrl: z.string().optional(),
   targetUrl: z.string().optional(),
   size: z.string().optional(),
+  creativeId: z.string().optional(),
 });
 export const PublicAdConfigResponseSchema = responseWithData(
   z.object({
@@ -75,16 +77,26 @@ export const publicContract = c.router(
       responses: {
         200: PublicAdConfigResponseSchema,
       },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
     },
     logAdView: {
       summary: "log an ad view",
-      description: "Increment ad view count for the user",
+      description: "Increment ad view or click count",
       method: "POST",
       path: "/log-ad-view",
-      body: z.object({}),
+      body: z.object({
+        slotId: z.string().optional(),
+        creativeId: z.string().optional(),
+        event: z.enum(["view", "click"]).optional(),
+      }),
       responses: {
         200: TypeUZResponseSchema,
       },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
     },
     getSiteContent: {
       summary: "get site content for landing page",

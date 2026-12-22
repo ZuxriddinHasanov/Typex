@@ -6,6 +6,7 @@ import { getTheme } from "../../../states/theme";
 import { cn } from "../../../utils/cn";
 import { isColorDark } from "../../../utils/colors";
 import { Fa } from "../../common/Fa";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 
 export function Footer(): JSXElement {
   const isDark = createMemo(() => isColorDark(getTheme().bg));
@@ -26,6 +27,7 @@ export function Footer(): JSXElement {
       >
         <footer class="border-t border-sub/10 bg-bg/50 px-8 py-16 text-base text-sub backdrop-blur-md">
           <div class="mx-auto flex max-w-7xl flex-col gap-12 transition-opacity">
+            <TypeXAdSlot slotId="ad-footer" class="mx-auto w-full" />
             <div class="grid grid-cols-1 gap-12 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
               <div class="flex flex-col gap-4">
                 <a
