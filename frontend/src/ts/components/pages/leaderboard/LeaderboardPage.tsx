@@ -8,7 +8,7 @@ import {
   getLeaderboardQueryOptions,
   getRankQueryOptions,
 } from "../../../queries/leaderboards";
-import { getActivePage, getUserId, isAuthenticated, setUserVerified } from "../../../states/core";
+import { getActivePage, getUserId, isAuthenticated } from "../../../states/core";
 import {
   getPage,
   getSelection,
@@ -22,9 +22,6 @@ import { Page } from "../../common/Page";
 import { User } from "../../common/User";
 import { DiscordAvatar } from "../../common/DiscordAvatar";
 import { getLevelFromTotalXp } from "../../../utils/levels";
-import { quickJoinLeaderboard } from "../../../utils/custom-auth-api";
-import { onAuthStateChanged } from "../../../auth";
-import { showSuccessNotification } from "../../../states/notifications";
 import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 
 const pageName = "leaderboards";
@@ -357,113 +354,6 @@ export function LeaderboardPage(): JSXElement {
             </div>
           </div>
         </div>
-
-        <Show when={!isAuthenticated()}>
-          {(() => {
-            const [qjFirst, setQjFirst] = createSignal("");
-            const [qjLast, setQjLast] = createSignal("");
-            const [qjEmail, setQjEmail] = createSignal("");
-            const [qjLoading, setQjLoading] = createSignal(false);
-            const [qjErr, setQjErr] = createSignal("");
-
-            const handleQuickJoin = async (e: Event) => {
-              e.preventDefault();
-              if (!qjFirst().trim()) {
-                setQjErr("Ismingizni kiriting");
-                return;
-              }
-              setQjErr("");
-              setQjLoading(true);
-              try {
-                const res = await quickJoinLeaderboard(
-                  qjFirst(),
-                  qjLast(),
-                  qjEmail(),
-                );
-                if (!res.success || !res.uid) {
-                  setQjErr(res.message || "Xatolik yuz berdi");
-                  return;
-                }
-                setUserVerified(true);
-                await onAuthStateChanged(true, { uid: res.uid } as never);
-                showSuccessNotification(
-                  `Xush kelibsiz, ${res.name ?? qjFirst()}! Endi test yozsangiz natijangiz darhol reytingga qo'shiladi.`,
-                );
-                void lbQuery.refetch();
-                void rankQuery.refetch();
-              } catch (err) {
-                setQjErr((err as Error).message || "Xatolik yuz berdi");
-              } finally {
-                setQjLoading(false);
-              }
-            };
-
-            return (
-              <form
-                onSubmit={(e) => void handleQuickJoin(e)}
-                class="flex flex-col gap-3 rounded-2xl border border-main/30 bg-main/5 p-4"
-              >
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div class="text-sm font-bold text-text">
-                      Ro&apos;yxatdan o&apos;tmasdan Reytingga qo&apos;shiling
-                    </div>
-                    <div class="text-xs text-sub">
-                      Ism-familiyangizni kiriting va keyingi test natijalaringiz avtomatik Topda chiqadi.
-                    </div>
-                  </div>
-                  <a
-                    href="/login"
-                    router-link
-                    class="text-xs font-bold text-main hover:underline"
-                  >
-                    Yoki tizimga kirish →
-                  </a>
-                </div>
-                <div class="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                  <input
-                    aria-label="Ism"
-                    type="text"
-                    required
-                    maxLength={40}
-                    value={qjFirst()}
-                    onInput={(e) => setQjFirst(e.currentTarget.value)}
-                    placeholder="Ism *"
-                    class="rounded-xl bg-bg px-3 py-2 text-xs text-text ring-1 ring-sub/20 outline-none focus:ring-main"
-                  />
-                  <input
-                    aria-label="Familiya"
-                    type="text"
-                    maxLength={40}
-                    value={qjLast()}
-                    onInput={(e) => setQjLast(e.currentTarget.value)}
-                    placeholder="Familiya (ixtiyoriy)"
-                    class="rounded-xl bg-bg px-3 py-2 text-xs text-text ring-1 ring-sub/20 outline-none focus:ring-main"
-                  />
-                  <input
-                    aria-label="Email"
-                    type="email"
-                    maxLength={120}
-                    value={qjEmail()}
-                    onInput={(e) => setQjEmail(e.currentTarget.value)}
-                    placeholder="Email (ixtiyoriy)"
-                    class="rounded-xl bg-bg px-3 py-2 text-xs text-text ring-1 ring-sub/20 outline-none focus:ring-main"
-                  />
-                  <button
-                    type="submit"
-                    disabled={qjLoading()}
-                    class="rounded-xl bg-main px-4 py-2 text-xs font-bold text-bg transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    {qjLoading() ? "Saqlanmoqda..." : "Reytingga qo'shilish"}
-                  </button>
-                </div>
-                <Show when={qjErr()}>
-                  <div class="text-xs font-semibold text-error">{qjErr()}</div>
-                </Show>
-              </form>
-            );
-          })()}
-        </Show>
 
         <Show when={rankQuery.data}>
           {(data) => (
