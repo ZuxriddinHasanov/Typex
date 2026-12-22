@@ -618,7 +618,7 @@ export function AcademyPage(): JSXElement {
                         "rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm",
                         lang() === t.id
                           ? "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-md"
-                          : "text-slate-300 hover:text-white",
+                          : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                       )}
                     >
                       {t.label}

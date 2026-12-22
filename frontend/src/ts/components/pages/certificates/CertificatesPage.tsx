@@ -418,7 +418,7 @@ export function CertificatesPage(): JSXElement {
                     "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
                     tab() === "exam"
                       ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                      : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                   )}
                 >
                   <Fa icon="fa-keyboard" />
@@ -431,7 +431,7 @@ export function CertificatesPage(): JSXElement {
                     "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
                     tab() === "list"
                       ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                      : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                   )}
                 >
                   <Fa icon="fa-certificate" />
@@ -446,7 +446,7 @@ export function CertificatesPage(): JSXElement {
                     "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
                     tab() === "verify"
                       ? "bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-500/25"
-                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                      : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                   )}
                 >
                   <Fa icon="fa-shield-alt" />

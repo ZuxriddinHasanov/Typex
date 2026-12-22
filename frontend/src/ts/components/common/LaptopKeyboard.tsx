@@ -128,7 +128,7 @@ export function LaptopKeyboard(props: LaptopKeyboardProps): JSXElement {
                 "rounded-md px-2 py-1 transition-colors",
                 deckStyle() === "dark"
                   ? "bg-indigo-500 text-white"
-                  : "text-slate-600 hover:text-slate-900",
+                  : "bg-transparent! text-slate-600 hover:text-slate-900",
               )}
             >
               Space Gray
@@ -140,7 +140,7 @@ export function LaptopKeyboard(props: LaptopKeyboardProps): JSXElement {
                 "rounded-md px-2 py-1 transition-colors",
                 deckStyle() === "silver"
                   ? "bg-slate-800 text-white"
-                  : "text-slate-400 hover:text-white",
+                  : "bg-transparent! text-slate-300 hover:text-white",
               )}
             >
               Silver

@@ -497,7 +497,7 @@ export function GamesPage(): JSXElement {
                   "flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-black transition-all sm:text-sm",
                   mode() === "boss"
                     ? "bg-gradient-to-r from-rose-600 via-fuchsia-600 to-indigo-600 text-white shadow-lg shadow-rose-500/30"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white",
+                    : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                 )}
               >
                 <Fa icon="fa-dragon" />
@@ -511,7 +511,7 @@ export function GamesPage(): JSXElement {
                   "flex items-center gap-2.5 rounded-xl px-4 py-2.5 text-xs font-black transition-all sm:text-sm",
                   mode() === "race"
                     ? "bg-gradient-to-r from-emerald-500 via-cyan-500 to-blue-600 text-white shadow-lg shadow-cyan-500/30"
-                    : "text-slate-300 hover:bg-white/10 hover:text-white",
+                    : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                 )}
               >
                 <Fa icon="fa-flag-checkered" />
@@ -539,7 +539,7 @@ export function GamesPage(): JSXElement {
                         "rounded-lg px-3 py-1.5 transition-colors",
                         lang() === l.id
                           ? "bg-cyan-500 text-slate-950 font-black"
-                          : "text-slate-300 hover:text-white",
+                          : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                       )}
                     >
                       {l.label}
@@ -564,7 +564,7 @@ export function GamesPage(): JSXElement {
                         "rounded-lg px-3 py-1.5 transition-colors",
                         difficulty() === d.id
                           ? "bg-violet-500 text-white font-black"
-                          : "text-slate-300 hover:text-white",
+                          : "bg-transparent! text-slate-200 hover:bg-white/10! hover:text-white",
                       )}
                     >
                       {d.label}
