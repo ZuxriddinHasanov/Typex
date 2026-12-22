@@ -252,7 +252,7 @@ const defaultSiteContent: SiteContentData = {
   footer: {
     brandName: "TypeX.uz",
     tagline: "O'zbekistonning birinchi yozuv tezligi platformasi",
-    telegram: "https://t.me/root_v7be",
+    telegram: "https://t.me/typex_uz",
   },
 };
 

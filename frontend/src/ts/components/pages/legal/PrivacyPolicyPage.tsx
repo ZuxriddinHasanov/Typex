@@ -323,9 +323,22 @@ export function PrivacyPolicyPage(): JSXElement {
             Telegram:{" "}
             <a
               href="https://t.me/typex_uz"
+              target="_blank"
+              rel="noopener noreferrer"
               class="text-main underline hover:no-underline"
             >
               @typex_uz
+            </a>
+          </p>
+          <p>
+            Instagram:{" "}
+            <a
+              href="https://www.instagram.com/typexuz/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-main underline hover:no-underline"
+            >
+              @typexuz
             </a>
           </p>
           <p>

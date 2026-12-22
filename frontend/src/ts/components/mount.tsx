@@ -1,8 +1,9 @@
 import { QueryClientProvider } from "@tanstack/solid-query";
-import { JSXElement } from "solid-js";
+import { JSXElement, Show } from "solid-js";
 import { render } from "solid-js/web";
 
 import { queryClient } from "../queries";
+import { getActivePage } from "../states/core";
 import { qsa } from "../utils/dom";
 import { TypeXAdSlot } from "./common/TypeXAdSlot";
 import { Theme } from "./core/Theme";
@@ -43,28 +44,61 @@ import { TestConfig } from "./pages/test/TestConfig";
 import { Popups } from "./popups/Popups";
 
 const components: Record<string, () => JSXElement> = {
-  admindashboardpage: () => <AdminDashboardPage />,
-  adminuserspage: () => <AdminUsersPage />,
-  adminuserdetailpage: () => {
-    // We can get uid from page params
-    // But Solid doesn't easily expose the router params to top-level mount here unless we pass it.
-    // Let's use a small wrapper or just get it from URL/history state if needed.
-    // Actually, we registered it in page-controller with `params` object on the page options.
-    // The Page component itself can read `PageController.options.params.uid`.
-    const getUid = () => {
-      // Very hacky but works for now to extract from URL if not using a real router hook
-      const match = location.pathname.match(/\/boshqaruv-paneli-x9\/users\/([^/]+)/);
-      return match?.[1] ?? "";
-    };
-    return <AdminUserDetailPage uid={getUid()} />;
-  },
-  admincontentpage: () => <AdminContentPage />,
-  adminanalyticspage: () => <AdminAnalyticsPage />,
-  adminalipage: () => <AdminAIPage />,
-  adminnotificationspage: () => <AdminNotificationsPage />,
-  adminadspage: () => <AdminAdsPage />,
-  adminsettingspage: () => <AdminSettingsPage />,
-  adminloginpage: () => <AdminLoginPage />,
+  admindashboardpage: () => (
+    <Show when={getActivePage() === "adminDashboard"}>
+      <AdminDashboardPage />
+    </Show>
+  ),
+  adminuserspage: () => (
+    <Show when={getActivePage() === "adminUsers"}>
+      <AdminUsersPage />
+    </Show>
+  ),
+  adminuserdetailpage: () => (
+    <Show when={getActivePage() === "adminUserDetail"}>
+      {(() => {
+        const match = location.pathname.match(
+          /\/boshqaruv-paneli-x9\/users\/([^/]+)/,
+        );
+        return <AdminUserDetailPage uid={match?.[1] ?? ""} />;
+      })()}
+    </Show>
+  ),
+  admincontentpage: () => (
+    <Show when={getActivePage() === "adminContent"}>
+      <AdminContentPage />
+    </Show>
+  ),
+  adminanalyticspage: () => (
+    <Show when={getActivePage() === "adminAnalytics"}>
+      <AdminAnalyticsPage />
+    </Show>
+  ),
+  adminalipage: () => (
+    <Show when={getActivePage() === "adminAi"}>
+      <AdminAIPage />
+    </Show>
+  ),
+  adminnotificationspage: () => (
+    <Show when={getActivePage() === "adminNotifications"}>
+      <AdminNotificationsPage />
+    </Show>
+  ),
+  adminadspage: () => (
+    <Show when={getActivePage() === "adminAds"}>
+      <AdminAdsPage />
+    </Show>
+  ),
+  adminsettingspage: () => (
+    <Show when={getActivePage() === "adminSettings"}>
+      <AdminSettingsPage />
+    </Show>
+  ),
+  adminloginpage: () => (
+    <Show when={getActivePage() === "adminLogin"}>
+      <AdminLoginPage />
+    </Show>
+  ),
   landingpage: () => <LandingPage />,
   footer: () => <Footer />,
   aboutpage: () => <AboutPage />,

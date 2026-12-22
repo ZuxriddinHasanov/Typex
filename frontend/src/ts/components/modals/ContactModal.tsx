@@ -23,6 +23,17 @@ export function ContactModal(): JSXElement {
             </a>
           </p>
           <p>
+            Instagram:{" "}
+            <a
+              href="https://www.instagram.com/typexuz/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-main hover:underline"
+            >
+              @typexuz
+            </a>
+          </p>
+          <p>
             Email:{" "}
             <a
               href="mailto:TypexUz@gmail.com"

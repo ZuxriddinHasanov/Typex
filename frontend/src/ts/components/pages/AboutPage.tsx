@@ -333,13 +333,33 @@ export function AboutPage(): JSXElement {
           Natijalaringizni saqlash va AI tahlil olish uchun esa bir daqiqada
           profilingizni yarating.
         </p>
-        <a
-          href="/"
-          class="mt-6 inline-flex items-center gap-2 rounded-xl bg-bg px-8 py-3 font-semibold text-main transition-transform hover:scale-105"
-        >
-          Testni boshlash
-          <Fa icon="fa-arrow-right" class="text-sm" />
-        </a>
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <a
+            href="/"
+            class="inline-flex items-center gap-2 rounded-xl bg-bg px-8 py-3 font-semibold text-main transition-transform hover:scale-105"
+          >
+            Testni boshlash
+            <Fa icon="fa-arrow-right" class="text-sm" />
+          </a>
+          <a
+            href="https://t.me/typex_uz"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-xl border border-bg/35 bg-bg/10 px-6 py-3 font-semibold text-bg transition-transform hover:scale-105 hover:bg-bg/20"
+          >
+            <Fa icon="fa-telegram-plane" variant="brand" />
+            <span>@typex_uz</span>
+          </a>
+          <a
+            href="https://www.instagram.com/typexuz/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-xl border border-bg/35 bg-bg/10 px-6 py-3 font-semibold text-bg transition-transform hover:scale-105 hover:bg-bg/20"
+          >
+            <Fa icon="fa-instagram" variant="brand" />
+            <span>@typexuz</span>
+          </a>
+        </div>
       </section>
     </main>
   );
