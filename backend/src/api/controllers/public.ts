@@ -450,11 +450,21 @@ type CertificateDbRow = {
   raw_wpm: string | number;
   acc: string | number;
   consistency: string | number | null;
+  score: number | null;
+  tier: string | null;
   mode: string;
   mode2: string;
   language: string;
   issued_at: string | number;
 };
+
+function computeCertificateTier(wpm: number): string {
+  if (wpm >= 110) return "Grandmaster";
+  if (wpm >= 85) return "Professional";
+  if (wpm >= 60) return "Advanced";
+  if (wpm >= 40) return "Intermediate";
+  return "Standard";
+}
 
 export async function verifyCertificate(req: {
   params: { id: string };
@@ -476,7 +486,7 @@ export async function verifyCertificate(req: {
   }
 
   const row = await db.queryOne<CertificateDbRow>(
-    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, score, tier, mode, mode2, language, issued_at
      FROM certificates
      WHERE UPPER(id) = UPPER($1)
      LIMIT 1`,
@@ -486,17 +496,25 @@ export async function verifyCertificate(req: {
     throw new TypeUZError(404, "Bunday sertifikat topilmadi");
   }
 
+  const wpmNum = Number(row.wpm);
+  const accNum = Number(row.acc);
+
   return new TypeUZResponse("Certificate verified", {
     id: row.id,
     uid: row.uid,
     recipientName: row.recipient_name,
-    wpm: Number(row.wpm),
+    wpm: wpmNum,
     rawWpm: Number(row.raw_wpm),
-    acc: Number(row.acc),
+    acc: accNum,
     consistency:
       row.consistency !== null && row.consistency !== undefined
         ? Number(row.consistency)
         : null,
+    score:
+      row.score !== null && row.score !== undefined
+        ? Number(row.score)
+        : Math.round(accNum * 10),
+    tier: row.tier ?? computeCertificateTier(wpmNum),
     mode: row.mode,
     mode2: row.mode2,
     language: row.language,

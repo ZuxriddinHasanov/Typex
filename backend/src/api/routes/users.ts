@@ -155,4 +155,8 @@ export default s.router(usersContract, {
     handler: async (r) =>
       callController(UserController.issueCertificate)(r),
   },
+  submitCertificateExam: {
+    handler: async (r) =>
+      callController(UserController.submitCertificateExam)(r),
+  },
 });

@@ -2,24 +2,6 @@ import type { CertificateInfo } from "@typeuz/contracts/public";
 import QRCode from "qrcode";
 import { JSXElement, Show, createEffect, createSignal } from "solid-js";
 
-import { Fa } from "../../common/Fa";
-
-function formatLanguageLabel(lang: string): string {
-  const map: Record<string, string> = {
-    uzbek: "O'zbekcha (Lotin)",
-    english: "English",
-    russian: "Русский",
-  };
-  return map[lang.toLowerCase()] ?? lang;
-}
-
-function formatModeLabel(mode: string, mode2: string): string {
-  if (mode === "time") return `Vaqt rejimi (${mode2}s)`;
-  if (mode === "words") return `So'zlar rejimi (${mode2})`;
-  if (mode === "quote") return `Iqtibos (${mode2})`;
-  return `${mode} ${mode2}`;
-}
-
 const UZ_MONTHS = [
   "yanvar",
   "fevral",
@@ -34,6 +16,31 @@ const UZ_MONTHS = [
   "noyabr",
   "dekabr",
 ];
+
+function formatLanguageLabel(lang: string): string {
+  const map: Record<string, string> = {
+    uzbek: "O'zbekcha (Lotin)",
+    english: "English",
+    russian: "Русский",
+  };
+  return map[lang.toLowerCase()] ?? lang;
+}
+
+function formatModeLabel(mode: string, mode2: string): string {
+  if (mode === "exam") return `Rasmiy Imtihon (${mode2}s)`;
+  if (mode === "time") return `Vaqt rejimi (${mode2}s)`;
+  if (mode === "words") return `So'zlar rejimi (${mode2})`;
+  if (mode === "quote") return `Iqtibos (${mode2})`;
+  return `${mode} ${mode2}`;
+}
+
+export function computeTierLabel(wpm: number): string {
+  if (wpm >= 110) return "Grandmaster";
+  if (wpm >= 85) return "Professional";
+  if (wpm >= 60) return "Advanced";
+  if (wpm >= 40) return "Intermediate";
+  return "Standard";
+}
 
 function formatIssuedDate(ts: number): string {
   const d = new Date(ts);
@@ -52,96 +59,111 @@ export function getVerifyUrl(certId: string): string {
 export async function downloadCertificatePng(
   cert: CertificateInfo,
 ): Promise<void> {
-  const width = 1600;
-  const height = 1120;
+  const width = 2000;
+  const height = 1414;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  // Ivory parchment background
-  ctx.fillStyle = "#fcfaf5";
+  const scoreVal = cert.score ?? Math.round(cert.acc * 10);
+  const tierVal = cert.tier ?? computeTierLabel(cert.wpm);
+
+  // Cream diplomatic parchment background
+  ctx.fillStyle = "#fdfbf6";
   ctx.fillRect(0, 0, width, height);
 
-  // Subtle corner radial accents
+  // Subtle gold/orange radial vignette
   const grad = ctx.createRadialGradient(
     width * 0.5,
-    height * 0.12,
-    40,
+    height * 0.48,
+    80,
     width * 0.5,
     height * 0.5,
-    width * 0.75,
+    width * 0.65,
   );
-  grad.addColorStop(0, "rgba(255, 90, 31, 0.08)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+  grad.addColorStop(0, "rgba(217, 119, 6, 0.04)");
+  grad.addColorStop(1, "rgba(15, 23, 42, 0.04)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  // Outer & Inner diplomatic borders
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(42, 42, width - 84, height - 84);
-
-  ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(58, 58, width - 116, height - 116);
-
-  // Top Header Badge
-  ctx.fillStyle = "#ff5a1f";
-  ctx.beginPath();
-  ctx.roundRect(width / 2 - 190, 95, 380, 44, 22);
-  ctx.fill();
-
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 18px system-ui, -apple-system, sans-serif";
+  // Watermark crest
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.03)";
+  ctx.font = "900 170px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText("TYPEX.UZ · TASDIQLANGAN NATIJA", width / 2, 124);
+  ctx.fillText("TYPEX.UZ", width / 2, height * 0.53);
+  ctx.restore();
+
+  // Outer Navy Frame
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 10;
+  ctx.strokeRect(48, 48, width - 96, height - 96);
+
+  // Middle Gold Frame
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(68, 68, width - 136, height - 136);
+
+  // Fine Inner Guilloche hairline
+  ctx.strokeStyle = "rgba(180, 83, 9, 0.4)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(82, 82, width - 164, height - 164);
+
+  // Top Header Text
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#b45309";
+  ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText(
+    "O'ZBEKISTON RESPUBLIKASI  ·  TYPEX.UZ AKADEMIYASI",
+    width / 2,
+    160,
+  );
 
   // Main Title
   ctx.fillStyle = "#0f172a";
-  ctx.font = "900 54px Georgia, serif";
-  ctx.fillText("RASMIY SERTIFIKAT", width / 2, 225);
+  ctx.font = "900 72px Georgia, serif";
+  ctx.fillText("RASMIY MALAKA SERTIFIKATI", width / 2, 260);
 
-  ctx.fillStyle = "#64748b";
-  ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "#475569";
+  ctx.font = "600 26px system-ui, -apple-system, sans-serif";
   ctx.fillText(
-    "Klaviatura yozish tezligi va aniqligini tasdiqlovchi hujjat",
+    "Klaviaturada tez va aniq yozish ko'nikmasini tasdiqlovchi rasmiy hujjat",
     width / 2,
-    268,
+    315,
   );
 
-  // Divider line
-  ctx.strokeStyle = "#cbd5e1";
-  ctx.lineWidth = 2;
+  // Ornamental Divider
+  ctx.strokeStyle = "#d97706";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(width / 2 - 260, 305);
-  ctx.lineTo(width / 2 + 260, 305);
+  ctx.moveTo(width / 2 - 340, 356);
+  ctx.lineTo(width / 2 + 340, 356);
   ctx.stroke();
 
-  // Recipient label & name
+  // Recipient
   ctx.fillStyle = "#64748b";
-  ctx.font = "700 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("USHBU SERTIFIKAT BERILADI:", width / 2, 365);
+  ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+  ctx.fillText("USHBU SERTIFIKAT MUVAFFAQIYATLI TOPSHIRGANLIGI UCHUN BERILADI:", width / 2, 428);
 
   ctx.fillStyle = "#0f172a";
-  ctx.font = "800 62px Georgia, serif";
-  ctx.fillText(cert.recipientName, width / 2, 445);
+  ctx.font = "800 84px Georgia, serif";
+  ctx.fillText(cert.recipientName, width / 2, 535);
 
-  // Name underline
   ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(width / 2 - 340, 472);
-  ctx.lineTo(width / 2 + 340, 472);
+  ctx.moveTo(width / 2 - 440, 566);
+  ctx.lineTo(width / 2 + 440, 566);
   ctx.stroke();
 
-  // Metrics boxes
-  const boxY = 535;
-  const boxH = 190;
-  const boxW = 320;
-  const gap = 36;
-  const startX = width / 2 - (boxW * 3 + gap * 2) / 2;
+  // 4-Box Official Metrics Grid
+  const boxY = 635;
+  const boxH = 220;
+  const boxW = 390;
+  const gap = 32;
+  const startX = width / 2 - (boxW * 4 + gap * 3) / 2;
 
   const metrics = [
     {
@@ -151,16 +173,22 @@ export async function downloadCertificatePng(
       highlight: true,
     },
     {
-      label: "ANIQLIK DARAJASI",
-      val: `${cert.acc.toFixed(1)}%`,
-      sub:
-        cert.consistency !== null
-          ? `Barqarorlik: ${cert.consistency.toFixed(1)}%`
-          : "Tasdiqlangan",
+      label: "IMTIHON BALI",
+      val: `${scoreVal} / 1000`,
+      sub: `Aniqlik: ${cert.acc.toFixed(1)}%`,
       highlight: false,
     },
     {
-      label: "TEST REJIMI VA TIL",
+      label: "MALAKA DARAJASI",
+      val: tierVal,
+      sub:
+        cert.consistency !== null
+          ? `Barqarorlik: ${cert.consistency.toFixed(1)}%`
+          : "Tasdiqlangan daraja",
+      highlight: false,
+    },
+    {
+      label: "TIL VA FORMAT",
       val: formatLanguageLabel(cert.language),
       sub: formatModeLabel(cert.mode, cert.mode2),
       highlight: false,
@@ -169,92 +197,99 @@ export async function downloadCertificatePng(
 
   metrics.forEach((m, i) => {
     const x = startX + i * (boxW + gap);
-    ctx.fillStyle = m.highlight ? "#fff4ed" : "#f8fafc";
+    ctx.fillStyle = m.highlight ? "#fff4ed" : "#ffffff";
     ctx.strokeStyle = m.highlight ? "#ff5a1f" : "#cbd5e1";
-    ctx.lineWidth = m.highlight ? 3 : 2;
+    ctx.lineWidth = m.highlight ? 3.5 : 2;
     ctx.beginPath();
-    ctx.roundRect(x, boxY, boxW, boxH, 20);
+    ctx.roundRect(x, boxY, boxW, boxH, 22);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = "#64748b";
-    ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+    ctx.font = "700 18px system-ui, -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(m.label, x + boxW / 2, boxY + 46);
+    ctx.fillText(m.label, x + boxW / 2, boxY + 52);
 
     ctx.fillStyle = m.highlight ? "#ea580c" : "#0f172a";
     ctx.font =
-      i === 2
-        ? "800 28px system-ui, -apple-system, sans-serif"
-        : "900 46px system-ui, -apple-system, sans-serif";
-    ctx.fillText(m.val, x + boxW / 2, boxY + 112);
+      i >= 2
+        ? "800 34px system-ui, -apple-system, sans-serif"
+        : "900 50px system-ui, -apple-system, sans-serif";
+    ctx.fillText(m.val, x + boxW / 2, boxY + 128);
 
     ctx.fillStyle = "#475569";
-    ctx.font = "600 17px system-ui, -apple-system, sans-serif";
-    ctx.fillText(m.sub, x + boxW / 2, boxY + 154);
+    ctx.font = "600 19px system-ui, -apple-system, sans-serif";
+    ctx.fillText(m.sub, x + boxW / 2, boxY + 176);
   });
 
-  // Footer left: signature & date
+  // Bottom Left Metadata & Signature
   ctx.textAlign = "left";
-  ctx.fillStyle = "#475569";
-  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-  ctx.fillText("BERILGAN SANA:", 120, 860);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText("BERILGAN SANA:", 140, 1020);
   ctx.fillStyle = "#0f172a";
-  ctx.font = "800 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText(formatIssuedDate(cert.issuedAt), 120, 898);
+  ctx.font = "800 28px system-ui, -apple-system, sans-serif";
+  ctx.fillText(formatIssuedDate(cert.issuedAt), 140, 1062);
 
-  ctx.fillStyle = "#475569";
-  ctx.font = "700 17px system-ui, -apple-system, sans-serif";
-  ctx.fillText("SERTIFIKAT ID:", 120, 955);
-  ctx.fillStyle = "#ea580c";
-  ctx.font = "800 24px monospace";
-  ctx.fillText(cert.id, 120, 992);
+  ctx.fillStyle = "#64748b";
+  ctx.font = "700 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText("SERIYA VA RAQAMI:", 140, 1135);
+  ctx.fillStyle = "#b45309";
+  ctx.font = "800 28px monospace";
+  ctx.fillText(cert.id, 140, 1178);
 
-  // Center Official Seal
+  ctx.fillStyle = "#64748b";
+  ctx.font = "600 18px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Tekshirish: typex.uz/verify/${cert.id}`, 140, 1235);
+
+  // Center Official Diplomatic Seal
   const sealX = width / 2;
-  const sealY = 925;
-  ctx.strokeStyle = "#ff5a1f";
-  ctx.lineWidth = 4;
+  const sealY = 1110;
+  ctx.strokeStyle = "#b45309";
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 72, 0, Math.PI * 2);
+  ctx.arc(sealX, sealY, 96, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = "#1e293b";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(sealX, sealY, 60, 0, Math.PI * 2);
+  ctx.arc(sealX, sealY, 80, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#0f172a";
-  ctx.font = "900 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("TYPEX.UZ", sealX, sealY - 4);
+  ctx.font = "900 26px Georgia, serif";
+  ctx.fillText("TYPEX.UZ", sealX, sealY - 8);
   ctx.fillStyle = "#ff5a1f";
-  ctx.font = "800 14px system-ui, -apple-system, sans-serif";
-  ctx.fillText("VERIFIED ✓", sealX, sealY + 22);
+  ctx.font = "800 16px system-ui, -apple-system, sans-serif";
+  ctx.fillText("OFFICIAL VERIFIED", sealX, sealY + 22);
+  ctx.fillStyle = "#b45309";
+  ctx.font = "700 14px system-ui, -apple-system, sans-serif";
+  ctx.fillText("★ 900+ PASSED ★", sealX, sealY + 46);
 
-  // Right QR Code
+  // Right QR Verification Box
   const qrCanvas = document.createElement("canvas");
   await QRCode.toCanvas(qrCanvas, getVerifyUrl(cert.id), {
-    width: 170,
+    width: 210,
     margin: 1,
     color: { dark: "#0f172a", light: "#ffffff" },
   });
   ctx.fillStyle = "#ffffff";
   ctx.strokeStyle = "#cbd5e1";
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.roundRect(width - 310, 815, 195, 195, 16);
+  ctx.roundRect(width - 370, 975, 236, 236, 18);
   ctx.fill();
   ctx.stroke();
-  ctx.drawImage(qrCanvas, width - 297, 828, 170, 170);
+  ctx.drawImage(qrCanvas, width - 357, 988, 210, 210);
 
   ctx.fillStyle = "#475569";
-  ctx.font = "600 14px system-ui, -apple-system, sans-serif";
-  ctx.fillText("QR kodni skanerlang", width - 212, 1034);
+  ctx.font = "700 16px system-ui, -apple-system, sans-serif";
+  ctx.fillText("QR kodni skanerlang", width - 252, 1242);
 
   const link = document.createElement("a");
-  link.download = `typex-sertifikat-${cert.id}.png`;
+  link.download = `typex-rasmiy-sertifikat-${cert.id}.png`;
   link.href = canvas.toDataURL("image/png");
   link.click();
 }
@@ -265,121 +300,283 @@ export function CertificateCard(props: { cert: CertificateInfo }): JSXElement {
   createEffect(() => {
     const id = props.cert.id;
     void QRCode.toDataURL(getVerifyUrl(id), {
-      width: 180,
+      width: 200,
       margin: 1,
       color: { dark: "#0f172a", light: "#ffffff" },
     }).then((url) => setQrDataUrl(url));
   });
 
-  return (
-    <div class="relative mx-auto w-full max-w-4xl overflow-hidden rounded-3xl border-4 border-slate-800 bg-[#fcfaf5] p-4 text-slate-900 shadow-2xl sm:p-8">
-      {/* Inner Accent Frame */}
-      <div class="relative rounded-2xl border-2 border-[#ff5a1f]/75 px-5 py-8 sm:px-10 sm:py-10">
-        {/* Top Badge */}
-        <div class="flex flex-col items-center text-center">
-          <span
-            class="inline-flex items-center gap-2 rounded-full bg-[#ff5a1f] px-4 py-1.5 text-[11px] font-black tracking-widest uppercase shadow-sm"
-            style={{ color: "#ffffff" }}
-          >
-            <Fa icon="fa-award" />
-            <span>TypeX.uz · Tasdiqlangan natija</span>
-          </span>
+  const scoreVal = () => props.cert.score ?? Math.round(props.cert.acc * 10);
+  const tierVal = () =>
+    props.cert.tier ?? computeTierLabel(props.cert.wpm);
 
-          <h2 class="mt-5 font-serif text-3xl font-black tracking-wide text-slate-900 sm:text-5xl">
-            RASMIY SERTIFIKAT
+  return (
+    <div
+      id="typex-certificate-print-area"
+      class="relative mx-auto w-full max-w-5xl overflow-hidden rounded-3xl border-[6px] p-4 shadow-2xl sm:p-8"
+      style={{
+        "border-color": "#0f172a",
+        "background-color": "#fdfbf6",
+        color: "#0f172a",
+      }}
+    >
+      {/* Middle Bronze/Gold Frame */}
+      <div
+        class="relative rounded-2xl border-2 px-5 py-8 sm:px-12 sm:py-12"
+        style={{ "border-color": "#b45309" }}
+      >
+        {/* Subtle Watermark */}
+        <div
+          class="pointer-events-none absolute inset-0 flex items-center justify-center font-serif text-6xl font-black tracking-widest select-none sm:text-8xl"
+          style={{ color: "rgba(15, 23, 42, 0.035)" }}
+        >
+          TYPEX.UZ
+        </div>
+
+        {/* Header */}
+        <div class="relative z-10 flex flex-col items-center text-center">
+          <div
+            class="text-[11px] font-black tracking-[0.22em] uppercase sm:text-xs"
+            style={{ color: "#b45309" }}
+          >
+            O&apos;zbekiston Respublikasi · TypeX.uz Akademiyasi
+          </div>
+
+          <h2
+            class="mt-3 font-serif text-3xl font-black tracking-wide sm:text-5xl"
+            style={{ color: "#0f172a" }}
+          >
+            RASMIY MALAKA SERTIFIKATI
           </h2>
-          <p class="mt-2 text-xs font-semibold text-slate-500 sm:text-sm">
-            Klaviatura yozish tezligi va aniqligini rasman tasdiqlovchi hujjat
+          <p
+            class="mt-2 max-w-xl text-xs font-semibold sm:text-sm"
+            style={{ color: "#475569" }}
+          >
+            Klaviaturada ko&apos;r-ko&apos;rona tez va aniq yozish bo&apos;yicha
+            rasmiy attestatsiyadan muvaffaqiyatli o&apos;tganligini tasdiqlaydi
           </p>
 
-          <div class="my-5 h-[2px] w-48 bg-slate-200"></div>
+          <div
+            class="my-6 h-[2px] w-64"
+            style={{ "background-color": "#d97706" }}
+          ></div>
 
-          <div class="text-[11px] font-bold tracking-widest text-slate-500 uppercase">
+          <div
+            class="text-[11px] font-bold tracking-widest uppercase"
+            style={{ color: "#64748b" }}
+          >
             Ushbu sertifikat egasiga beriladi:
           </div>
-          <div class="mt-2 border-b-2 border-[#ff5a1f] px-6 pb-2 font-serif text-3xl font-black text-slate-950 sm:text-5xl">
+          <div
+            class="mt-2 border-b-[3px] px-8 pb-2 font-serif text-3xl font-black sm:text-5xl"
+            style={{
+              color: "#0f172a",
+              "border-color": "#ff5a1f",
+            }}
+          >
             {props.cert.recipientName}
           </div>
         </div>
 
-        {/* 3 Metrics */}
-        <div class="mt-8 grid gap-4 sm:grid-cols-3">
-          <div class="rounded-2xl border-2 border-[#ff5a1f] bg-[#fff4ed] p-4 text-center">
-            <div class="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+        {/* 4 Metrics Cards */}
+        <div class="relative z-10 mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            class="rounded-2xl border-2 p-4 text-center"
+            style={{
+              "border-color": "#ff5a1f",
+              "background-color": "#fff4ed",
+            }}
+          >
+            <div
+              class="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: "#64748b" }}
+            >
               Yozish tezligi
             </div>
-            <div class="mt-1 text-4xl font-black text-[#ea580c] tabular-nums">
+            <div
+              class="mt-1.5 text-3xl font-black tabular-nums sm:text-4xl"
+              style={{ color: "#ea580c" }}
+            >
               {Math.round(props.cert.wpm)} WPM
             </div>
-            <div class="mt-1 text-xs font-semibold text-slate-600">
+            <div
+              class="mt-1 text-xs font-semibold"
+              style={{ color: "#475569" }}
+            >
               Raw: {Math.round(props.cert.rawWpm)} WPM
             </div>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 text-center">
-            <div class="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Aniqlik darajasi
+          <div
+            class="rounded-2xl border p-4 text-center"
+            style={{
+              "border-color": "#cbd5e1",
+              "background-color": "#ffffff",
+            }}
+          >
+            <div
+              class="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: "#64748b" }}
+            >
+              Imtihon bali
             </div>
-            <div class="mt-1 text-4xl font-black text-slate-900 tabular-nums">
-              {props.cert.acc.toFixed(1)}%
+            <div
+              class="mt-1.5 text-3xl font-black tabular-nums"
+              style={{ color: "#0f172a" }}
+            >
+              {scoreVal()}{" "}
+              <span class="text-base font-bold" style={{ color: "#64748b" }}>
+                / 1000
+              </span>
             </div>
-            <div class="mt-1 text-xs font-semibold text-slate-500">
-              {props.cert.consistency !== null
-                ? `Barqarorlik: ${props.cert.consistency.toFixed(1)}%`
-                : "Tasdiqlangan"}
+            <div
+              class="mt-1 text-xs font-semibold"
+              style={{ color: "#059669" }}
+            >
+              Aniqlik: {props.cert.acc.toFixed(1)}%
             </div>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 text-center">
-            <div class="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Rejim va Til
+          <div
+            class="rounded-2xl border p-4 text-center"
+            style={{
+              "border-color": "#cbd5e1",
+              "background-color": "#ffffff",
+            }}
+          >
+            <div
+              class="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: "#64748b" }}
+            >
+              Malaka darajasi
             </div>
-            <div class="mt-2 text-lg font-black text-slate-900">
+            <div
+              class="mt-2 text-2xl font-black"
+              style={{ color: "#b45309" }}
+            >
+              {tierVal()}
+            </div>
+            <div
+              class="mt-1 text-xs font-semibold"
+              style={{ color: "#64748b" }}
+            >
+              {props.cert.consistency !== null
+                ? `Barqarorlik: ${props.cert.consistency.toFixed(1)}%`
+                : "Tasdiqlangan daraja"}
+            </div>
+          </div>
+
+          <div
+            class="rounded-2xl border p-4 text-center"
+            style={{
+              "border-color": "#cbd5e1",
+              "background-color": "#ffffff",
+            }}
+          >
+            <div
+              class="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: "#64748b" }}
+            >
+              Til va Format
+            </div>
+            <div
+              class="mt-2 text-lg font-black"
+              style={{ color: "#0f172a" }}
+            >
               {formatLanguageLabel(props.cert.language)}
             </div>
-            <div class="mt-1 text-xs font-semibold text-slate-500">
+            <div
+              class="mt-1 text-xs font-semibold"
+              style={{ color: "#64748b" }}
+            >
               {formatModeLabel(props.cert.mode, props.cert.mode2)}
             </div>
           </div>
         </div>
 
-        {/* Footer Metadata + Seal + QR */}
-        <div class="mt-8 flex flex-col items-center justify-between gap-6 border-t border-slate-200 pt-6 sm:flex-row">
+        {/* Footer Metadata + Embossed Seal + QR */}
+        <div
+          class="relative z-10 mt-9 flex flex-col items-center justify-between gap-6 border-t pt-7 sm:flex-row"
+          style={{ "border-color": "#cbd5e1" }}
+        >
           <div class="space-y-2 text-center sm:text-left">
             <div>
-              <div class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+              <div
+                class="text-[10px] font-bold tracking-wider uppercase"
+                style={{ color: "#64748b" }}
+              >
                 Berilgan sana
               </div>
-              <div class="text-sm font-extrabold text-slate-800">
+              <div class="text-sm font-extrabold" style={{ color: "#0f172a" }}>
                 {formatIssuedDate(props.cert.issuedAt)}
               </div>
             </div>
             <div>
-              <div class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                Sertifikat ID
+              <div
+                class="text-[10px] font-bold tracking-wider uppercase"
+                style={{ color: "#64748b" }}
+              >
+                Seriya va raqami
               </div>
-              <div class="font-mono text-sm font-black text-[#ea580c]">
+              <div
+                class="font-mono text-sm font-black"
+                style={{ color: "#b45309" }}
+              >
                 {props.cert.id}
               </div>
             </div>
           </div>
 
-          {/* Official Seal */}
-          <div class="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-full border-4 border-[#ff5a1f] bg-white p-1 shadow-md">
-            <div class="flex h-full w-full flex-col items-center justify-center rounded-full border border-slate-800 text-center">
-              <span class="text-[11px] font-black text-slate-900">TYPEX.UZ</span>
-              <span class="text-[9px] font-extrabold text-[#ff5a1f]">
+          {/* Official Diplomatic Seal */}
+          <div
+            class="flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border-4 p-1 shadow-md"
+            style={{
+              "border-color": "#b45309",
+              "background-color": "#ffffff",
+            }}
+          >
+            <div
+              class="flex h-full w-full flex-col items-center justify-center rounded-full border-2 text-center"
+              style={{ "border-color": "#0f172a" }}
+            >
+              <span
+                class="font-serif text-xs font-black"
+                style={{ color: "#0f172a" }}
+              >
+                TYPEX.UZ
+              </span>
+              <span
+                class="text-[9px] font-extrabold"
+                style={{ color: "#ff5a1f" }}
+              >
                 VERIFIED ✓
+              </span>
+              <span
+                class="mt-0.5 text-[8px] font-bold"
+                style={{ color: "#b45309" }}
+              >
+                900+ PASSED
               </span>
             </div>
           </div>
 
-          {/* Scannable QR Code */}
+          {/* QR Code */}
           <div class="flex flex-col items-center gap-1.5">
-            <div class="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <div
+              class="rounded-xl border p-2 shadow-sm"
+              style={{
+                "border-color": "#cbd5e1",
+                "background-color": "#ffffff",
+              }}
+            >
               <Show
                 when={qrDataUrl()}
-                fallback={<div class="h-24 w-24 animate-pulse rounded bg-slate-100"></div>}
+                fallback={
+                  <div
+                    class="h-24 w-24 animate-pulse rounded"
+                    style={{ "background-color": "#f1f5f9" }}
+                  ></div>
+                }
               >
                 <img
                   src={qrDataUrl()}
@@ -388,7 +585,7 @@ export function CertificateCard(props: { cert: CertificateInfo }): JSXElement {
                 />
               </Show>
             </div>
-            <span class="text-[10px] font-semibold text-slate-500">
+            <span class="text-[10px] font-bold" style={{ color: "#64748b" }}>
               QR orqali tekshirish
             </span>
           </div>

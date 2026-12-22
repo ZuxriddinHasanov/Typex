@@ -158,6 +158,14 @@ export function VerifyCertificatePage(): JSXElement {
                       </button>
                       <button
                         type="button"
+                        onClick={() => window.print()}
+                        class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg px-4 py-2 text-xs font-bold text-text"
+                      >
+                        <Fa icon="fa-print" />
+                        <span>Chop etish / PDF</span>
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => {
                           void navigator.clipboard.writeText(
                             getVerifyUrl(cert().id),

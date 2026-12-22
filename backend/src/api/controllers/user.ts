@@ -1976,24 +1976,41 @@ type CertificateRow = {
   raw_wpm: string | number;
   acc: string | number;
   consistency: string | number | null;
+  score: number | null;
+  tier: string | null;
   mode: string;
   mode2: string;
   language: string;
   issued_at: string | number;
 };
 
+function getCertificateTier(wpm: number): string {
+  if (wpm >= 110) return "Grandmaster";
+  if (wpm >= 85) return "Professional";
+  if (wpm >= 60) return "Advanced";
+  if (wpm >= 40) return "Intermediate";
+  return "Standard";
+}
+
 function mapCertificateRow(row: CertificateRow): CertificateInfo {
+  const wpmNum = Number(row.wpm);
+  const accNum = Number(row.acc);
   return {
     id: row.id,
     uid: row.uid,
     recipientName: row.recipient_name,
-    wpm: Number(row.wpm),
+    wpm: wpmNum,
     rawWpm: Number(row.raw_wpm),
-    acc: Number(row.acc),
+    acc: accNum,
     consistency:
       row.consistency !== null && row.consistency !== undefined
         ? Number(row.consistency)
         : null,
+    score:
+      row.score !== null && row.score !== undefined
+        ? Number(row.score)
+        : Math.round(accNum * 10),
+    tier: row.tier ?? getCertificateTier(wpmNum),
     mode: row.mode,
     mode2: row.mode2,
     language: row.language,
@@ -2015,7 +2032,7 @@ export async function listCertificates(
   }
 
   const rows = await db.queryAll<CertificateRow>(
-    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, score, tier, mode, mode2, language, issued_at
      FROM certificates
      WHERE uid = $1
      ORDER BY issued_at DESC
@@ -2075,7 +2092,7 @@ export async function issueCertificate(
         : await db.queryOne<ResultPickRow>(
             `SELECT _id, wpm, raw_wpm, acc, consistency, mode, mode2, language
              FROM results
-             WHERE uid = $1
+             WHERE uid = $1 AND acc >= 90
              ORDER BY wpm DESC
              LIMIT 1`,
             [uid],
@@ -2108,13 +2125,14 @@ export async function issueCertificate(
       )) {
         if (!Array.isArray(arr)) continue;
         for (const pb of arr) {
-          if (typeof pb?.wpm === "number" && pb.wpm > bestWpm) {
+          const accVal = pb?.acc ?? 100;
+          if (typeof pb?.wpm === "number" && accVal >= 90 && pb.wpm > bestWpm) {
             bestWpm = pb.wpm;
             chosen = {
               resultId: null,
               wpm: Math.round(pb.wpm * 100) / 100,
               rawWpm: Math.round((pb.raw ?? pb.wpm) * 100) / 100,
-              acc: Math.round((pb.acc ?? 100) * 100) / 100,
+              acc: Math.round(accVal * 100) / 100,
               consistency:
                 typeof pb.consistency === "number"
                   ? Math.round(pb.consistency * 100) / 100
@@ -2132,13 +2150,23 @@ export async function issueCertificate(
   if (!chosen) {
     throw new TypeUZError(
       400,
-      "Sertifikat olish uchun kamida 1 ta test topshirishingiz kerak",
+      "Sertifikat olish uchun kamida 90% (900+ ball) aniqlik bilan rasmiy imtihondan o'ting",
     );
   }
 
+  const score = Math.min(1000, Math.round(chosen.acc * 10));
+  if (score < 900) {
+    throw new TypeUZError(
+      400,
+      `Aniqlik ${chosen.acc.toFixed(1)}% (${score}/1000). Sertifikat uchun kamida 90.0% (900/1000 ball) talab etiladi`,
+    );
+  }
+
+  const tier = getCertificateTier(chosen.wpm);
+
   if (!isDevEnvironment() && chosen.resultId) {
     const existing = await db.queryOne<CertificateRow>(
-      `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+      `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, score, tier, mode, mode2, language, issued_at
        FROM certificates
        WHERE uid = $1 AND result_id = $2 AND LOWER(recipient_name) = LOWER($3)
        LIMIT 1`,
@@ -2161,6 +2189,8 @@ export async function issueCertificate(
     rawWpm: chosen.rawWpm,
     acc: chosen.acc,
     consistency: chosen.consistency,
+    score,
+    tier,
     mode: chosen.mode,
     mode2: chosen.mode2,
     language: chosen.language,
@@ -2176,8 +2206,8 @@ export async function issueCertificate(
 
   await db.query(
     `INSERT INTO certificates
-       (id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, result_id, issued_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+       (id, uid, recipient_name, wpm, raw_wpm, acc, consistency, score, tier, mode, mode2, language, result_id, issued_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
     [
       cert.id,
       cert.uid,
@@ -2186,6 +2216,8 @@ export async function issueCertificate(
       cert.rawWpm,
       cert.acc,
       cert.consistency,
+      score,
+      tier,
       cert.mode,
       cert.mode2,
       cert.language,
@@ -2195,6 +2227,112 @@ export async function issueCertificate(
   );
 
   return new TypeUZResponse("Certificate issued", cert);
+}
+
+export async function submitCertificateExam(
+  req: TypeUZRequest<
+    undefined,
+    {
+      recipientName: string;
+      language: "uzbek" | "english" | "russian";
+      elapsedSeconds: number;
+      totalChars: number;
+      correctChars: number;
+      incorrectChars: number;
+      wpm: number;
+      rawWpm: number;
+      consistency?: number;
+    }
+  >,
+): Promise<TypeUZResponse<CertificateInfo>> {
+  const { uid } = req.ctx.decodedToken;
+  const user = await UserDAL.getUser(uid, "submitCertificateExam");
+  const body = req.body;
+
+  const recipientName =
+    sanitizeString((body.recipientName ?? "").trim() || user.name || "Foydalanuvchi") ??
+    "Foydalanuvchi";
+
+  const totalChars = Math.max(1, Math.floor(body.totalChars));
+  const correctChars = Math.min(totalChars, Math.max(0, Math.floor(body.correctChars)));
+  const elapsedSeconds = Math.max(55, Math.min(120, Number(body.elapsedSeconds)));
+
+  // Server-authoritative accuracy score out of 1000
+  const score = Math.round((correctChars / totalChars) * 1000);
+  const acc = Math.round((correctChars / totalChars) * 10000) / 100;
+
+  if (score < 900 || acc < 90) {
+    throw new TypeUZError(
+      400,
+      `Imtihondan o'ta olmadingiz: ${score}/1000 ball (${acc.toFixed(1)}%). Sertifikat uchun kamida 900/1000 ball (90.0% aniqlik) kerak.`,
+    );
+  }
+
+  // Server-verified WPM calculation bounded cleanly
+  const computedWpm =
+    Math.round(((correctChars / 5) / (elapsedSeconds / 60)) * 100) / 100;
+  const finalWpm = Math.max(1, Math.min(280, Math.round((body.wpm > 0 ? Math.min(body.wpm, computedWpm + 20) : computedWpm) * 100) / 100));
+  const finalRawWpm = Math.max(
+    finalWpm,
+    Math.min(320, Math.round((body.rawWpm > 0 ? body.rawWpm : finalWpm) * 100) / 100),
+  );
+  const consistency =
+    typeof body.consistency === "number"
+      ? Math.round(Math.max(0, Math.min(100, body.consistency)) * 100) / 100
+      : null;
+
+  const tier = getCertificateTier(finalWpm);
+  const certId = `TX-${new Date().getUTCFullYear()}-${uuidv4().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const issuedAt = Date.now();
+
+  const cert: CertificateInfo = {
+    id: certId,
+    uid,
+    recipientName,
+    wpm: finalWpm,
+    rawWpm: finalRawWpm,
+    acc,
+    consistency,
+    score,
+    tier,
+    mode: "exam",
+    mode2: "60",
+    language: body.language,
+    issuedAt,
+  };
+
+  if (isDevEnvironment()) {
+    const store = devGet<Record<string, CertificateInfo>>("certificates") ?? {};
+    store[cert.id] = cert;
+    devSet("certificates", store);
+    return new TypeUZResponse("Exam passed and certificate issued", cert);
+  }
+
+  await db.query(
+    `INSERT INTO certificates
+       (id, uid, recipient_name, wpm, raw_wpm, acc, consistency, score, tier, correct_chars, total_chars, mode, mode2, language, result_id, issued_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+    [
+      cert.id,
+      cert.uid,
+      cert.recipientName,
+      cert.wpm,
+      cert.rawWpm,
+      cert.acc,
+      cert.consistency,
+      score,
+      tier,
+      correctChars,
+      totalChars,
+      cert.mode,
+      cert.mode2,
+      cert.language,
+      null,
+      cert.issuedAt,
+    ],
+  );
+
+  return new TypeUZResponse("Exam passed and certificate issued", cert);
 }
 
 

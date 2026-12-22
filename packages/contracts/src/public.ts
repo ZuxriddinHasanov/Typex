@@ -57,6 +57,8 @@ export const CertificateInfoSchema = z.object({
   rawWpm: z.number(),
   acc: z.number(),
   consistency: z.number().nullable(),
+  score: z.number().optional(),
+  tier: z.string().optional(),
   mode: z.string(),
   mode2: z.string(),
   language: z.string(),

@@ -1057,12 +1057,36 @@ export const usersContract = c.router(
     },
     issueCertificate: {
       summary: "issue a verified WPM certificate",
-      description: "Generate or retrieve an official verified WPM certificate from the user's best or selected result",
+      description: "Generate or retrieve an official verified WPM certificate from a qualifying 60s result (>= 90% accuracy)",
       method: "POST",
       path: "/certificates",
       body: z.object({
         resultId: z.string().optional(),
         recipientName: z.string().trim().min(2).max(60).optional(),
+      }),
+      responses: {
+        200: responseWithData(CertificateInfoSchema),
+        400: TypeUZClientError,
+      },
+      metadata: meta({
+        rateLimit: "userGet",
+      }),
+    },
+    submitCertificateExam: {
+      summary: "submit official certification exam attempt",
+      description: "Validate official 60s certification exam submission (>= 900/1000 accuracy) and issue verified certificate",
+      method: "POST",
+      path: "/certificates/exam",
+      body: z.object({
+        recipientName: z.string().trim().min(2).max(60),
+        language: z.enum(["uzbek", "english", "russian"]),
+        elapsedSeconds: z.number().min(55).max(120),
+        totalChars: z.number().int().min(25).max(4000),
+        correctChars: z.number().int().min(0).max(4000),
+        incorrectChars: z.number().int().min(0).max(4000),
+        wpm: z.number().min(0).max(320),
+        rawWpm: z.number().min(0).max(350),
+        consistency: z.number().min(0).max(100).optional(),
       }),
       responses: {
         200: responseWithData(CertificateInfoSchema),
