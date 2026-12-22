@@ -56,6 +56,7 @@ const navItems: NavItem[] = [
 export function AdminLayout(props: {
   active: string;
   title: string;
+  wide?: boolean;
   children: JSXElement;
 }): JSXElement {
   return (
@@ -134,7 +135,12 @@ export function AdminLayout(props: {
 
         {/* Content */}
         <main class="flex-1 overflow-y-auto">
-          <div class="mx-auto w-full max-w-7xl p-8 lg:p-12">
+          <div
+            class={cn(
+              "mx-auto w-full p-6 lg:p-10",
+              props.wide ? "max-w-[1600px]" : "max-w-7xl",
+            )}
+          >
             <Show
               when={props.children}
               fallback={

@@ -825,15 +825,31 @@ export async function getAdConfig(_req: TypeUZRequest): Promise<
     slots: Array<{
       slotId: string;
       creativeId?: string;
+      mediaType?: "image" | "video" | "link";
+      title?: string;
+      description?: string;
+      buttonText?: string;
       imageUrl?: string;
+      videoUrl?: string;
       targetUrl?: string;
+      size?: string;
       enabled: boolean;
+      views?: number;
+      clicks?: number;
     }>;
     creatives: Array<{
       id: string;
-      imageUrl: string;
+      mediaType?: "image" | "video" | "link";
+      title?: string;
+      description?: string;
+      buttonText?: string;
+      imageUrl?: string;
+      videoUrl?: string;
       targetUrl: string;
+      size?: string;
       enabled?: boolean;
+      views?: number;
+      clicks?: number;
     }>;
   }>
 > {
@@ -927,15 +943,31 @@ export async function updateAdConfig(
     slots: Array<{
       slotId: string;
       creativeId?: string;
+      mediaType?: "image" | "video" | "link";
+      title?: string;
+      description?: string;
+      buttonText?: string;
       imageUrl?: string;
+      videoUrl?: string;
       targetUrl?: string;
+      size?: string;
       enabled: boolean;
+      views?: number;
+      clicks?: number;
     }>;
     creatives: Array<{
       id: string;
-      imageUrl: string;
+      mediaType?: "image" | "video" | "link";
+      title?: string;
+      description?: string;
+      buttonText?: string;
+      imageUrl?: string;
+      videoUrl?: string;
       targetUrl: string;
+      size?: string;
       enabled?: boolean;
+      views?: number;
+      clicks?: number;
     }>;
   }>
 > {
@@ -973,8 +1005,12 @@ export async function addCreative(
 ): Promise<
   TypeUZResponse<{
     id: string;
+    mediaType?: "image" | "video" | "link";
     title?: string;
-    imageUrl: string;
+    description?: string;
+    buttonText?: string;
+    imageUrl?: string;
+    videoUrl?: string;
     targetUrl: string;
     size?: string;
     enabled?: boolean;
@@ -982,17 +1018,49 @@ export async function addCreative(
     clicks?: number;
   }>
 > {
-  const { title, imageUrl, targetUrl, size } = req.body;
+  const {
+    mediaType,
+    title,
+    description,
+    buttonText,
+    imageUrl,
+    videoUrl,
+    targetUrl,
+    size,
+  } = req.body;
   const trimmedTarget = (targetUrl ?? "").trim();
   const normalizedTarget =
     trimmedTarget && !/^https?:\/\//i.test(trimmedTarget)
       ? `https://${trimmedTarget}`
       : trimmedTarget;
+  const cleanImage = (imageUrl ?? "").trim();
+  const cleanVideo = (videoUrl ?? "").trim();
+  const resolvedMediaType: "image" | "video" | "link" =
+    mediaType ??
+    (cleanVideo !== "" ? "video" : cleanImage !== "" ? "image" : "link");
+
+  if (resolvedMediaType === "image" && cleanImage === "") {
+    throw new TypeUZError(422, "Rasm fayli yoki rasm URL majburiy");
+  }
+  if (resolvedMediaType === "video" && cleanVideo === "") {
+    throw new TypeUZError(422, "Video fayli yoki video URL majburiy");
+  }
+  if (
+    resolvedMediaType === "link" &&
+    normalizedTarget === "" &&
+    !(title?.trim())
+  ) {
+    throw new TypeUZError(422, "Havola yoki sarlavha majburiy");
+  }
 
   const newCreative = {
     id: crypto.randomUUID(),
+    mediaType: resolvedMediaType,
     title: title?.trim() || undefined,
-    imageUrl,
+    description: description?.trim() || undefined,
+    buttonText: buttonText?.trim() || undefined,
+    imageUrl: cleanImage,
+    videoUrl: cleanVideo || undefined,
     targetUrl: normalizedTarget,
     size,
     enabled: true,

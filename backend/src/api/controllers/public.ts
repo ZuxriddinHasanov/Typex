@@ -42,8 +42,12 @@ function buildPublicAdSlots(ads: {
   creatives?: Array<Record<string, unknown>>;
 }): Array<{
   slotId: string;
+  mediaType?: "image" | "video" | "link";
   title?: string;
+  description?: string;
+  buttonText?: string;
   imageUrl?: string;
+  videoUrl?: string;
   targetUrl?: string;
   size?: string;
   creativeId?: string;
@@ -62,17 +66,45 @@ function buildPublicAdSlots(ads: {
         return null;
       }
       const imageUrl =
-        (cr?.["imageUrl"] as string | undefined) ||
-        (s["imageUrl"] as string | undefined) ||
-        "";
-      if (!imageUrl) return null;
+        ((cr?.["imageUrl"] as string | undefined) ||
+          (s["imageUrl"] as string | undefined) ||
+          "")?.trim() ?? "";
+      const videoUrl =
+        ((cr?.["videoUrl"] as string | undefined) ||
+          (s["videoUrl"] as string | undefined) ||
+          "")?.trim() ?? "";
       const targetUrl = normalizeAdTargetUrl(
         cr?.["targetUrl"] ?? s["targetUrl"] ?? "",
       );
+      const title =
+        ((cr?.["title"] as string | undefined) ??
+          (s["title"] as string | undefined))?.trim() || undefined;
+      const description =
+        ((cr?.["description"] as string | undefined) ??
+          (s["description"] as string | undefined))?.trim() || undefined;
+      const buttonText =
+        ((cr?.["buttonText"] as string | undefined) ??
+          (s["buttonText"] as string | undefined))?.trim() || undefined;
+
+      const rawMediaType =
+        (cr?.["mediaType"] as "image" | "video" | "link" | undefined) ??
+        (s["mediaType"] as "image" | "video" | "link" | undefined);
+      const mediaType: "image" | "video" | "link" =
+        rawMediaType ??
+        (videoUrl !== "" ? "video" : imageUrl !== "" ? "image" : "link");
+
+      if (mediaType === "image" && imageUrl === "") return null;
+      if (mediaType === "video" && videoUrl === "") return null;
+      if (mediaType === "link" && targetUrl === "" && !title) return null;
+
       return {
         slotId: String(s["slotId"] ?? ""),
-        title: (cr?.["title"] as string | undefined) ?? undefined,
-        imageUrl,
+        mediaType,
+        title,
+        description,
+        buttonText,
+        imageUrl: imageUrl || undefined,
+        videoUrl: videoUrl || undefined,
         targetUrl,
         size:
           (cr?.["size"] as string | undefined) ??
@@ -92,8 +124,12 @@ export async function getPublicAdConfig(
     enabled: boolean;
     slots: Array<{
       slotId: string;
+      mediaType?: "image" | "video" | "link";
       title?: string;
+      description?: string;
+      buttonText?: string;
       imageUrl?: string;
+      videoUrl?: string;
       targetUrl?: string;
       size?: string;
       creativeId?: string;

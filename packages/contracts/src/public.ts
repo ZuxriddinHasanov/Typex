@@ -32,8 +32,12 @@ export type GetTypingStatsResponse = z.infer<
 
 export const PublicAdSlotInfoSchema = z.object({
   slotId: z.string(),
+  mediaType: z.enum(["image", "video", "link"]).optional(),
   title: z.string().optional(),
+  description: z.string().optional(),
+  buttonText: z.string().optional(),
   imageUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
   targetUrl: z.string().optional(),
   size: z.string().optional(),
   creativeId: z.string().optional(),

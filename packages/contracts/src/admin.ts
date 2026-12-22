@@ -309,8 +309,12 @@ export const AdminTopAdWatchersResponseSchema = responseWithData(z.array(z.objec
 // --- Ad Config ---
 export const AdminCreativeSchema = z.object({
   id: z.string(),
+  mediaType: z.enum(["image", "video", "link"]).optional(),
   title: z.string().optional(),
-  imageUrl: z.string(),
+  description: z.string().optional(),
+  buttonText: z.string().optional(),
+  imageUrl: z.string().optional().or(z.literal("")),
+  videoUrl: z.string().optional().or(z.literal("")),
   targetUrl: z.string(),
   size: z.string().optional(),
   enabled: z.boolean().optional(),
@@ -322,7 +326,12 @@ export type AdminCreative = z.infer<typeof AdminCreativeSchema>;
 export const AdminAdSlotSchema = z.object({
   slotId: z.string(),
   creativeId: z.string().optional(),
+  mediaType: z.enum(["image", "video", "link"]).optional(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  buttonText: z.string().optional(),
   imageUrl: z.string().optional(),
+  videoUrl: z.string().optional(),
   targetUrl: z.string().optional(),
   size: z.string().optional(),
   enabled: z.boolean(),
@@ -359,8 +368,12 @@ export type UpdateAdConfigRequest = z.infer<typeof UpdateAdConfigRequestSchema>;
 // --- Add Creative ---
 export const AddCreativeRequestSchema = z
   .object({
-    title: z.string().max(100).optional(),
-    imageUrl: z.string().min(1),
+    mediaType: z.enum(["image", "video", "link"]).optional(),
+    title: z.string().max(120).optional(),
+    description: z.string().max(300).optional().or(z.literal("")),
+    buttonText: z.string().max(60).optional().or(z.literal("")),
+    imageUrl: z.string().optional().or(z.literal("")),
+    videoUrl: z.string().optional().or(z.literal("")),
     targetUrl: z.string().optional().or(z.literal("")),
     size: z.string().optional(),
   })

@@ -2,47 +2,17 @@ import { useQuery } from "@tanstack/solid-query";
 import { JSXElement, Show } from "solid-js";
 import Ape from "../../ape";
 import { getIsScreenshotting } from "../../states/core";
-import { isTestActive } from "../../states/test";
+import { getResultVisible, isTestActive } from "../../states/test";
 import { cn } from "../../utils/cn";
+import { AdContentRenderer, type SlotId } from "./AdContentRenderer";
 
-export type SlotId =
-  | "ad-landing-hero"
-  | "ad-test-top"
-  | "ad-test-bottom"
-  | "ad-result"
-  | "ad-leaderboard"
-  | "ad-account-1"
-  | "ad-account-2"
-  | "ad-about-1"
-  | "ad-about-2"
-  | "ad-footer";
-
-const sizeStyles: Record<string, string> = {
-  leaderboard: "max-w-[728px] w-full",
-  banner: "max-w-[468px] w-full",
-  medium: "max-w-[336px] w-full",
-  skyscraper: "max-w-[180px] w-full",
-};
-
-const imgSizeStyles: Record<string, string> = {
-  leaderboard: "max-h-[120px]",
-  banner: "max-h-[90px]",
-  medium: "max-h-[280px]",
-  skyscraper: "max-h-[600px]",
-};
-
-function normalizeTargetUrl(raw: string | undefined): string {
-  const trimmed = (raw ?? "").trim();
-  if (!trimmed) return "";
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
+export type { SlotId };
 
 export function TypeXAdSlot(props: {
   slotId: SlotId;
   class?: string;
 }): JSXElement {
-  let viewLoggedForCreative = "";
+  let viewLoggedForKey = "";
 
   const adQuery = useQuery(() => ({
     queryKey: ["public", "ads"],
@@ -63,16 +33,28 @@ export function TypeXAdSlot(props: {
     const c = adQuery.data;
     if (!c || !c.enabled) return null;
     const found = c.slots.find((s) => s.slotId === props.slotId);
-    if (!found || !found.imageUrl) return null;
-    return found;
+    if (!found) return null;
+    const hasContent =
+      Boolean(found.imageUrl) ||
+      Boolean(found.videoUrl) ||
+      Boolean(found.targetUrl) ||
+      Boolean(found.title);
+    return hasContent ? found : null;
   };
 
-  const isHiddenWhileTyping = () =>
-    getIsScreenshotting() ||
-    ((props.slotId === "ad-test-top" ||
-      props.slotId === "ad-test-bottom" ||
-      props.slotId === "ad-footer") &&
-      isTestActive());
+  const isHidden = () => {
+    if (getIsScreenshotting()) return true;
+    if (
+      props.slotId === "ad-test-top" ||
+      props.slotId === "ad-test-bottom"
+    ) {
+      return isTestActive() || getResultVisible();
+    }
+    if (props.slotId === "ad-footer") {
+      return isTestActive();
+    }
+    return false;
+  };
 
   const trackEvent = (
     event: "view" | "click",
@@ -88,56 +70,24 @@ export function TypeXAdSlot(props: {
   };
 
   return (
-    <Show when={!isHiddenWhileTyping() && slot()}>
+    <Show when={!isHidden() && slot()}>
       {(s) => {
-        const href = () => normalizeTargetUrl(s().targetUrl);
-        const sizeKey = () => s().size ?? "";
-        const wrapperClass = () =>
-          cn(
-            "group relative mx-auto block overflow-hidden rounded-2xl border border-sub/15 bg-sub-alt/20 p-1.5 shadow-sm transition-all hover:border-main/30 hover:shadow-md",
-            sizeStyles[sizeKey()] ?? "max-w-3xl w-full",
-            props.class,
-          );
-
-        const content = () => (
-          <>
-            <span class="pointer-events-none absolute top-2 right-2 z-10 rounded-md bg-bg/80 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-sub uppercase backdrop-blur-sm">
-              Reklama
-            </span>
-            <img
-              src={s().imageUrl}
-              alt={s().title || "Reklama"}
-              class={cn(
-                "mx-auto h-auto w-full rounded-xl object-contain",
-                imgSizeStyles[sizeKey()] ?? "max-h-[240px]",
-              )}
-              loading="lazy"
-              onLoad={() => {
-                const key = `${props.slotId}:${s().creativeId ?? s().imageUrl?.slice(0, 32)}`;
-                if (viewLoggedForCreative !== key) {
-                  viewLoggedForCreative = key;
-                  trackEvent("view", s().creativeId);
-                }
-              }}
-            />
-          </>
-        );
+        const logViewOnce = () => {
+          const key = `${props.slotId}:${s().creativeId ?? s().imageUrl?.slice(0, 24) ?? s().videoUrl ?? s().targetUrl ?? ""}`;
+          if (viewLoggedForKey !== key) {
+            viewLoggedForKey = key;
+            trackEvent("view", s().creativeId);
+          }
+        };
 
         return (
-          <Show
-            when={href() !== ""}
-            fallback={<div class={wrapperClass()}>{content()}</div>}
-          >
-            <a
-              href={href()}
-              target="_blank"
-              rel="noreferrer noopener sponsored"
-              class={wrapperClass()}
-              onClick={() => trackEvent("click", s().creativeId)}
-            >
-              {content()}
-            </a>
-          </Show>
+          <div class={cn("w-full", props.class)}>
+            <AdContentRenderer
+              item={s()}
+              onImageLoad={logViewOnce}
+              onLinkClick={() => trackEvent("click", s().creativeId)}
+            />
+          </div>
         );
       }}
     </Show>
