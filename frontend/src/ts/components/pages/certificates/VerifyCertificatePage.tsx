@@ -113,13 +113,28 @@ export function VerifyCertificatePage(): JSXElement {
             >
               {(cert) => (
                 <div class="flex flex-col gap-6">
-                  <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-6 py-4">
+                  <div
+                    class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border px-6 py-4"
+                    style={{
+                      "border-color": "rgba(16, 185, 129, 0.45)",
+                      "background-color": "rgba(16, 185, 129, 0.10)",
+                    }}
+                  >
                     <div class="flex items-center gap-3">
-                      <div class="grid h-10 w-10 place-items-center rounded-full bg-emerald-600 text-lg text-white">
+                      <div
+                        class="grid h-10 w-10 place-items-center rounded-full text-lg"
+                        style={{
+                          "background-color": "#059669",
+                          color: "#ffffff",
+                        }}
+                      >
                         <Fa icon="fa-check-circle" />
                       </div>
                       <div>
-                        <div class="text-sm font-black text-emerald-500">
+                        <div
+                          class="text-sm font-black"
+                          style={{ color: "#059669" }}
+                        >
                           HAQIQIY RASMIY SERTIFIKAT TASDIQLANDI
                         </div>
                         <div class="text-xs text-sub">

@@ -20,12 +20,25 @@ function formatModeLabel(mode: string, mode2: string): string {
   return `${mode} ${mode2}`;
 }
 
+const UZ_MONTHS = [
+  "yanvar",
+  "fevral",
+  "mart",
+  "aprel",
+  "may",
+  "iyun",
+  "iyul",
+  "avgust",
+  "sentabr",
+  "oktabr",
+  "noyabr",
+  "dekabr",
+];
+
 function formatIssuedDate(ts: number): string {
-  return new Date(ts).toLocaleDateString("uz-UZ", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const d = new Date(ts);
+  const monthName = UZ_MONTHS[d.getMonth()] ?? "";
+  return `${d.getDate()} ${monthName} ${d.getFullYear()}`;
 }
 
 export function getVerifyUrl(certId: string): string {
@@ -264,7 +277,10 @@ export function CertificateCard(props: { cert: CertificateInfo }): JSXElement {
       <div class="relative rounded-2xl border-2 border-[#ff5a1f]/75 px-5 py-8 sm:px-10 sm:py-10">
         {/* Top Badge */}
         <div class="flex flex-col items-center text-center">
-          <span class="inline-flex items-center gap-2 rounded-full bg-[#ff5a1f] px-4 py-1.5 text-[11px] font-black tracking-widest text-white uppercase shadow-sm">
+          <span
+            class="inline-flex items-center gap-2 rounded-full bg-[#ff5a1f] px-4 py-1.5 text-[11px] font-black tracking-widest uppercase shadow-sm"
+            style={{ color: "#ffffff" }}
+          >
             <Fa icon="fa-award" />
             <span>TypeX.uz · Tasdiqlangan natija</span>
           </span>
