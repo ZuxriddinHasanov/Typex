@@ -64,6 +64,16 @@ export function Footer(): JSXElement {
                     Yozish testi
                   </a>
                   <a
+                    href="/academy"
+                    router-link
+                    class="group flex w-fit items-center gap-2 text-sm font-medium text-sub transition-all hover:translate-x-1 hover:text-main"
+                  >
+                    <span class="flex h-6 w-6 items-center justify-center rounded-md bg-sub/10 text-[10px] transition-colors group-hover:bg-main/10 group-hover:text-main">
+                      <i class="fas fa-graduation-cap"></i>
+                    </span>
+                    10 barmoq darslari
+                  </a>
+                  <a
                     href="/leaderboards"
                     router-link
                     class="group flex w-fit items-center gap-2 text-sm font-medium text-sub transition-all hover:translate-x-1 hover:text-main"

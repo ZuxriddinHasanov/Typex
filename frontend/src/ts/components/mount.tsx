@@ -14,6 +14,7 @@ import { Overlays } from "./layout/overlays/Overlays";
 import { Modals } from "./modals/Modals";
 import { NotFoundPage } from "./pages/404Page";
 import { AboutPage } from "./pages/AboutPage";
+import { AcademyPage } from "./pages/academy/AcademyPage";
 import { SeoPage } from "./pages/seo/SeoPage";
 import { AccountPage } from "./pages/account/AccountPage";
 import { MyProfile } from "./pages/account/MyProfile";
@@ -101,6 +102,11 @@ const components: Record<string, () => JSXElement> = {
   ),
   landingpage: () => <LandingPage />,
   footer: () => <Footer />,
+  academypage: () => (
+    <Show when={getActivePage() === "academy"}>
+      <AcademyPage />
+    </Show>
+  ),
   aboutpage: () => <AboutPage />,
   seopage: () => <SeoPage />,
   accountpage: () => <AccountPage />,

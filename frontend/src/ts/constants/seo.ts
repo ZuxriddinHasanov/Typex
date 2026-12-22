@@ -127,6 +127,13 @@ export const seoConfig: Record<string, SeoConfig> = {
     canonical: u("/about"),
   },
 
+  academy: {
+    title: "TypeX — 10 barmoq darslari (Akademiya)",
+    description:
+      "O'zbek, ingliz va rus tillarida ko'r-ko'rona 10 barmoqda tez yozish darslari. Vizual klaviatura va barmoq yo'riqnomasi bilan bepul o'rganing.",
+    canonical: u("/academy"),
+  },
+
   leaderboards: {
     title: "TypeX — Reytinglar",
     description:

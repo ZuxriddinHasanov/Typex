@@ -36,6 +36,15 @@ export function Nav(): JSXElement {
         Test
       </a>
       <a
+        href="/academy"
+        class={navItemClass("academy")}
+        router-link
+        data-nav-item="academy"
+      >
+        <Fa icon="fa-graduation-cap" class="mr-2" />
+        Darslar
+      </a>
+      <a
         href="/leaderboards"
         class={navItemClass("leaderboards")}
         router-link

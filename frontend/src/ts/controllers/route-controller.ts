@@ -104,6 +104,12 @@ const routes: Route[] = [
     },
   },
   {
+    path: "/academy",
+    load: async (_params, options) => {
+      await PageController.change("academy", options);
+    },
+  },
+  {
     path: "/verify",
     load: async (_params, options) => {
       await PageController.change("test", options);

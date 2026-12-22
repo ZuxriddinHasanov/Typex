@@ -9,6 +9,7 @@ export type PageName =
   | "loading"
   | "landing"
   | "test"
+  | "academy"
   | "about"
   | "account"
   | "login"

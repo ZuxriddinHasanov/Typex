@@ -40,6 +40,7 @@ const pages = {
   loading: PageLoading.page,
   landing: solidPage("landing"),
   test: PageTest.page,
+  academy: solidPage("academy"),
   about: solidPage("about"),
   seo: solidPage("seo"),
   account: solidPage("account", {
