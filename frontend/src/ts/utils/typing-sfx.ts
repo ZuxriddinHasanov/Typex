@@ -144,10 +144,26 @@ export function playFailTone(volume = 0.7): void {
 }
 
 
+function connectWithPan(
+  ctx: AudioContext,
+  node: AudioNode,
+  pan = 0,
+): void {
+  const clampedPan = Math.max(-1, Math.min(1, pan));
+  if (typeof ctx.createStereoPanner === "function") {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(clampedPan, ctx.currentTime);
+    node.connect(panner);
+    panner.connect(ctx.destination);
+  } else {
+    node.connect(ctx.destination);
+  }
+}
+
 /**
- * Play crisp futuristic plasma/laser strike sound when hitting target in 3D games.
+ * Play crisp futuristic 8D spatial plasma/laser strike sound when hitting target.
  */
-export function playLaserHit(volume = 0.7): void {
+export function playLaserHit(volume = 0.7, pan = 0): void {
   const safeVol = Math.max(0, Math.min(1, volume));
   if (safeVol <= 0.01) return;
   const ctx = getAudioContext();
@@ -157,20 +173,20 @@ export function playLaserHit(volume = 0.7): void {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "sine";
-  osc.frequency.setValueAtTime(760, now);
-  osc.frequency.exponentialRampToValueAtTime(240, now + 0.075);
+  osc.frequency.setValueAtTime(840 + Math.random() * 140, now);
+  osc.frequency.exponentialRampToValueAtTime(220, now + 0.085);
   gain.gain.setValueAtTime(safeVol * 0.16, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  connectWithPan(ctx, gain, pan);
   osc.start(now);
-  osc.stop(now + 0.085);
+  osc.stop(now + 0.095);
 }
 
 /**
- * Play heavy shield/heart loss impact sound in 3D survival mode.
+ * Play heavy sub-bass shield/heart loss impact sound with 8D stereo shudder.
  */
-export function playDamageHeart(volume = 0.7): void {
+export function playDamageHeart(volume = 0.7, pan = 0): void {
   const safeVol = Math.max(0, Math.min(1, volume));
   if (safeVol <= 0.01) return;
   const ctx = getAudioContext();
@@ -178,20 +194,28 @@ export function playDamageHeart(volume = 0.7): void {
 
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
+  const sub = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "sawtooth";
-  osc.frequency.setValueAtTime(140, now);
-  osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
-  gain.gain.setValueAtTime(safeVol * 0.3, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  osc.frequency.setValueAtTime(160, now);
+  osc.frequency.exponentialRampToValueAtTime(48, now + 0.24);
+  sub.type = "sine";
+  sub.frequency.setValueAtTime(90, now);
+  sub.frequency.exponentialRampToValueAtTime(36, now + 0.26);
+
+  gain.gain.setValueAtTime(safeVol * 0.26, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  sub.connect(gain);
+  connectWithPan(ctx, gain, pan);
   osc.start(now);
-  osc.stop(now + 0.25);
+  sub.start(now);
+  osc.stop(now + 0.29);
+  sub.stop(now + 0.29);
 }
 
 /**
- * Play turbo boost whoosh in 3D race game.
+ * Play 8D sweeping turbo boost / supersonic pass whoosh in 3D race game.
  */
 export function playBoostWhoosh(volume = 0.7): void {
   const safeVol = Math.max(0, Math.min(1, volume));
@@ -203,14 +227,58 @@ export function playBoostWhoosh(volume = 0.7): void {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = "triangle";
-  osc.frequency.setValueAtTime(280, now);
-  osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
-  gain.gain.setValueAtTime(safeVol * 0.2, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.frequency.setValueAtTime(220, now);
+  osc.frequency.exponentialRampToValueAtTime(960, now + 0.22);
+  gain.gain.setValueAtTime(safeVol * 0.22, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  if (typeof ctx.createStereoPanner === "function") {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(-0.8, now);
+    panner.pan.linearRampToValueAtTime(0.8, now + 0.22);
+    gain.connect(panner);
+    panner.connect(ctx.destination);
+  } else {
+    gain.connect(ctx.destination);
+  }
   osc.start(now);
-  osc.stop(now + 0.19);
+  osc.stop(now + 0.25);
+}
+
+/**
+ * Play 8D spatial meteor / enemy explosion burst.
+ */
+export function playExplosion8D(volume = 0.7, pan = 0): void {
+  const safeVol = Math.max(0, Math.min(1, volume));
+  if (safeVol <= 0.01) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const bufferSize = Math.floor(ctx.sampleRate * 0.28);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+  }
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(950, now);
+  filter.frequency.exponentialRampToValueAtTime(110, now + 0.26);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(safeVol * 0.35, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+
+  noise.connect(filter);
+  filter.connect(gain);
+  connectWithPan(ctx, gain, pan);
+  noise.start(now);
 }
 
 /**
