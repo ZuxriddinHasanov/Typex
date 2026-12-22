@@ -111,6 +111,8 @@ import {
   getPasswordDocument,
   savePasswordDocument,
 } from "../../utils/custom-auth-store";
+import { type CertificateInfo } from "@typeuz/contracts/public";
+import { devGet, devSet } from "../../utils/dev-store";
 
 async function verifyCaptcha(captcha: string): Promise<void> {
   const { data: verified, error } = await tryCatch(verify(captcha));
@@ -1964,6 +1966,235 @@ export async function getTestAnalysis(
     return new TypeUZResponse(`AI Tahlil`, text);
   }
   return new TypeUZResponse(`AI Tahlil`, fallbackText);
+}
+
+type CertificateRow = {
+  id: string;
+  uid: string;
+  recipient_name: string;
+  wpm: string | number;
+  raw_wpm: string | number;
+  acc: string | number;
+  consistency: string | number | null;
+  mode: string;
+  mode2: string;
+  language: string;
+  issued_at: string | number;
+};
+
+function mapCertificateRow(row: CertificateRow): CertificateInfo {
+  return {
+    id: row.id,
+    uid: row.uid,
+    recipientName: row.recipient_name,
+    wpm: Number(row.wpm),
+    rawWpm: Number(row.raw_wpm),
+    acc: Number(row.acc),
+    consistency:
+      row.consistency !== null && row.consistency !== undefined
+        ? Number(row.consistency)
+        : null,
+    mode: row.mode,
+    mode2: row.mode2,
+    language: row.language,
+    issuedAt: Number(row.issued_at),
+  };
+}
+
+export async function listCertificates(
+  req: TypeUZRequest,
+): Promise<TypeUZResponse<CertificateInfo[]>> {
+  const { uid } = req.ctx.decodedToken;
+
+  if (isDevEnvironment()) {
+    const store = devGet<Record<string, CertificateInfo>>("certificates") ?? {};
+    const list = Object.values(store)
+      .filter((c) => c.uid === uid)
+      .sort((a, b) => b.issuedAt - a.issuedAt);
+    return new TypeUZResponse("Certificates retrieved", list);
+  }
+
+  const rows = await db.queryAll<CertificateRow>(
+    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+     FROM certificates
+     WHERE uid = $1
+     ORDER BY issued_at DESC
+     LIMIT 30`,
+    [uid],
+  );
+  return new TypeUZResponse(
+    "Certificates retrieved",
+    rows.map(mapCertificateRow),
+  );
+}
+
+export async function issueCertificate(
+  req: TypeUZRequest<undefined, { resultId?: string; recipientName?: string }>,
+): Promise<TypeUZResponse<CertificateInfo>> {
+  const { uid } = req.ctx.decodedToken;
+  const user = await UserDAL.getUser(uid, "issueCertificate");
+  const requestedName = (req.body?.recipientName ?? "").trim();
+  const recipientName =
+    sanitizeString(
+      requestedName !== "" ? requestedName : user.name || "Foydalanuvchi",
+    ) ?? "Foydalanuvchi";
+  const resultId = (req.body?.resultId ?? "").trim();
+
+  let chosen: {
+    resultId: string | null;
+    wpm: number;
+    rawWpm: number;
+    acc: number;
+    consistency: number | null;
+    mode: string;
+    mode2: string;
+    language: string;
+  } | null = null;
+
+  if (!isDevEnvironment()) {
+    type ResultPickRow = {
+      _id: string;
+      wpm: string | number;
+      raw_wpm: string | number;
+      acc: string | number;
+      consistency: string | number | null;
+      mode: string;
+      mode2: string;
+      language: string | null;
+    };
+
+    const row =
+      resultId !== ""
+        ? await db.queryOne<ResultPickRow>(
+            `SELECT _id, wpm, raw_wpm, acc, consistency, mode, mode2, language
+             FROM results
+             WHERE uid = $1 AND _id::text = $2
+             LIMIT 1`,
+            [uid, resultId],
+          )
+        : await db.queryOne<ResultPickRow>(
+            `SELECT _id, wpm, raw_wpm, acc, consistency, mode, mode2, language
+             FROM results
+             WHERE uid = $1
+             ORDER BY wpm DESC
+             LIMIT 1`,
+            [uid],
+          );
+
+    if (row) {
+      chosen = {
+        resultId: String(row._id),
+        wpm: Math.round(Number(row.wpm) * 100) / 100,
+        rawWpm: Math.round(Number(row.raw_wpm) * 100) / 100,
+        acc: Math.round(Number(row.acc) * 100) / 100,
+        consistency:
+          row.consistency !== null && row.consistency !== undefined
+            ? Math.round(Number(row.consistency) * 100) / 100
+            : null,
+        mode: row.mode,
+        mode2: String(row.mode2),
+        language: row.language ?? "uzbek",
+      };
+    }
+  }
+
+  // Fallback to best personal best if results rows aren't present
+  if (!chosen && user.personalBests) {
+    let bestWpm = -1;
+    for (const [modeKey, modeMap] of Object.entries(user.personalBests)) {
+      if (!modeMap || typeof modeMap !== "object") continue;
+      for (const [mode2Key, arr] of Object.entries(
+        modeMap as Record<string, PersonalBest[]>,
+      )) {
+        if (!Array.isArray(arr)) continue;
+        for (const pb of arr) {
+          if (typeof pb?.wpm === "number" && pb.wpm > bestWpm) {
+            bestWpm = pb.wpm;
+            chosen = {
+              resultId: null,
+              wpm: Math.round(pb.wpm * 100) / 100,
+              rawWpm: Math.round((pb.raw ?? pb.wpm) * 100) / 100,
+              acc: Math.round((pb.acc ?? 100) * 100) / 100,
+              consistency:
+                typeof pb.consistency === "number"
+                  ? Math.round(pb.consistency * 100) / 100
+                  : null,
+              mode: modeKey,
+              mode2: mode2Key,
+              language: pb.language ?? "uzbek",
+            };
+          }
+        }
+      }
+    }
+  }
+
+  if (!chosen) {
+    throw new TypeUZError(
+      400,
+      "Sertifikat olish uchun kamida 1 ta test topshirishingiz kerak",
+    );
+  }
+
+  if (!isDevEnvironment() && chosen.resultId) {
+    const existing = await db.queryOne<CertificateRow>(
+      `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+       FROM certificates
+       WHERE uid = $1 AND result_id = $2 AND LOWER(recipient_name) = LOWER($3)
+       LIMIT 1`,
+      [uid, chosen.resultId, recipientName],
+    );
+    if (existing) {
+      return new TypeUZResponse(
+        "Certificate retrieved",
+        mapCertificateRow(existing),
+      );
+    }
+  }
+
+  const certId = `TX-${new Date().getUTCFullYear()}-${uuidv4().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+  const cert: CertificateInfo = {
+    id: certId,
+    uid,
+    recipientName,
+    wpm: chosen.wpm,
+    rawWpm: chosen.rawWpm,
+    acc: chosen.acc,
+    consistency: chosen.consistency,
+    mode: chosen.mode,
+    mode2: chosen.mode2,
+    language: chosen.language,
+    issuedAt: Date.now(),
+  };
+
+  if (isDevEnvironment()) {
+    const store = devGet<Record<string, CertificateInfo>>("certificates") ?? {};
+    store[cert.id] = cert;
+    devSet("certificates", store);
+    return new TypeUZResponse("Certificate issued", cert);
+  }
+
+  await db.query(
+    `INSERT INTO certificates
+       (id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, result_id, issued_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+    [
+      cert.id,
+      cert.uid,
+      cert.recipientName,
+      cert.wpm,
+      cert.rawWpm,
+      cert.acc,
+      cert.consistency,
+      cert.mode,
+      cert.mode2,
+      cert.language,
+      chosen.resultId,
+      cert.issuedAt,
+    ],
+  );
+
+  return new TypeUZResponse("Certificate issued", cert);
 }
 
 

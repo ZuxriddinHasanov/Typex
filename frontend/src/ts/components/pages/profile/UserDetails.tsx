@@ -185,16 +185,14 @@ function ActionButtons(props: {
           />
           <span>Sozlamalar & Tahrirlash</span>
         </button>
-        <button aria-label="Button"
-          type="button"
-          onClick={() =>
-            showNoticeNotification("Sertifikatlar tez orada qo'shiladi!")
-          }
+        <a
+          href="/certificates"
+          router-link
           class="group flex items-center gap-2 rounded-md border-2 border-sub-alt/50 bg-transparent px-6 py-2.5 text-sm font-bold text-text transition-colors hover:border-sub-alt hover:bg-sub-alt/20"
         >
           <Fa icon="fa-certificate" class="text-main" />
           <span>Sertifikatlar</span>
-        </button>
+        </a>
         <button aria-label="Button"
           type="button"
           onClick={async () => {

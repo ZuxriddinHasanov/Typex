@@ -41,6 +41,8 @@ export const [getSelectedProfileName, setSelectedProfileName] = createSignal<
   string | undefined
 >(undefined);
 
+export const [getVerifyCertId, setVerifyCertId] = createSignal<string>("");
+
 export function showCommandLineForConfig(
   selector: CommandlineSubgroupKey,
 ): void {

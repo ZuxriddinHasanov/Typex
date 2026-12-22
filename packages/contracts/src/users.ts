@@ -37,6 +37,7 @@ import {
 import { IdSchema, StringNumberSchema } from "@typeuz/schemas/util";
 import { LanguageSchema } from "@typeuz/schemas/languages";
 import { CustomThemeColorsSchema } from "@typeuz/schemas/configs";
+import { CertificateInfoSchema } from "./public";
 
 export const GetUserResponseSchema = responseWithData(
   UserSchema.extend({
@@ -1037,6 +1038,35 @@ export const usersContract = c.router(
       path: "/weekly-analysis",
       responses: {
         200: WeeklyAnalysisResponseSchema,
+      },
+      metadata: meta({
+        rateLimit: "userGet",
+      }),
+    },
+    listCertificates: {
+      summary: "list user's issued WPM certificates",
+      description: "List all verified WPM certificates belonging to the user",
+      method: "GET",
+      path: "/certificates",
+      responses: {
+        200: responseWithData(z.array(CertificateInfoSchema)),
+      },
+      metadata: meta({
+        rateLimit: "userGet",
+      }),
+    },
+    issueCertificate: {
+      summary: "issue a verified WPM certificate",
+      description: "Generate or retrieve an official verified WPM certificate from the user's best or selected result",
+      method: "POST",
+      path: "/certificates",
+      body: z.object({
+        resultId: z.string().optional(),
+        recipientName: z.string().trim().min(2).max(60).optional(),
+      }),
+      responses: {
+        200: responseWithData(CertificateInfoSchema),
+        400: TypeUZClientError,
       },
       metadata: meta({
         rateLimit: "userGet",

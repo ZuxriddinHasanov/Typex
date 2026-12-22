@@ -49,6 +49,21 @@ export const PublicAdConfigResponseSchema = responseWithData(
   }),
 );
 
+export const CertificateInfoSchema = z.object({
+  id: z.string(),
+  uid: z.string(),
+  recipientName: z.string(),
+  wpm: z.number(),
+  rawWpm: z.number(),
+  acc: z.number(),
+  consistency: z.number().nullable(),
+  mode: z.string(),
+  mode2: z.string(),
+  language: z.string(),
+  issuedAt: z.number(),
+});
+export type CertificateInfo = z.infer<typeof CertificateInfoSchema>;
+
 const c = initContract();
 export const publicContract = c.router(
   {
@@ -128,6 +143,18 @@ export const publicContract = c.router(
       }),
       responses: {
         200: responseWithData(z.object({ success: z.boolean() })),
+      },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
+    },
+    verifyCertificate: {
+      summary: "verify an official WPM certificate by ID",
+      description: "Publicly verify a TypeX WPM certificate using its unique code",
+      method: "GET",
+      path: "/certificates/:id",
+      responses: {
+        200: responseWithData(CertificateInfoSchema),
       },
       metadata: meta({
         authenticationOptions: { isPublic: true },

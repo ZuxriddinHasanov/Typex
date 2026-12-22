@@ -134,6 +134,20 @@ export const seoConfig: Record<string, SeoConfig> = {
     canonical: u("/academy"),
   },
 
+  certificates: {
+    title: "TypeX — Tasdiqlangan WPM Sertifikatlar",
+    description:
+      "IT kompaniyalar va HR uchun QR-kodli rasmiy WPM tezlik sertifikatini yarating va yuklab oling.",
+    canonical: u("/certificates"),
+  },
+
+  verifyCert: {
+    title: "TypeX — Sertifikatni Tekshirish",
+    description:
+      "TypeX rasmiy WPM sertifikatining haqiqiyligini unikal kod yoki QR orqali tekshiring.",
+    canonical: u("/verify"),
+  },
+
   leaderboards: {
     title: "TypeX — Reytinglar",
     description:

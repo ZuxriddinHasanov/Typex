@@ -15,6 +15,8 @@ import { Modals } from "./modals/Modals";
 import { NotFoundPage } from "./pages/404Page";
 import { AboutPage } from "./pages/AboutPage";
 import { AcademyPage } from "./pages/academy/AcademyPage";
+import { CertificatesPage } from "./pages/certificates/CertificatesPage";
+import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
 import { SeoPage } from "./pages/seo/SeoPage";
 import { AccountPage } from "./pages/account/AccountPage";
 import { MyProfile } from "./pages/account/MyProfile";
@@ -105,6 +107,16 @@ const components: Record<string, () => JSXElement> = {
   academypage: () => (
     <Show when={getActivePage() === "academy"}>
       <AcademyPage />
+    </Show>
+  ),
+  certificatespage: () => (
+    <Show when={getActivePage() === "certificates"}>
+      <CertificatesPage />
+    </Show>
+  ),
+  verifycertificatepage: () => (
+    <Show when={getActivePage() === "verifyCert"}>
+      <VerifyCertificatePage />
     </Show>
   ),
   aboutpage: () => <AboutPage />,

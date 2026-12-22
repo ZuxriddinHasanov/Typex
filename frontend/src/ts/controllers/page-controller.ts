@@ -4,6 +4,7 @@ import {
   getActivePage,
   setActivePage,
   setSelectedProfileName,
+  setVerifyCertId,
 } from "../states/core";
 import * as PageTest from "../pages/test";
 import * as PageLoading from "../pages/loading";
@@ -41,6 +42,12 @@ const pages = {
   landing: solidPage("landing"),
   test: PageTest.page,
   academy: solidPage("academy"),
+  certificates: solidPage("certificates"),
+  verifyCert: solidPage("verifyCert", {
+    beforeShow: async (options) => {
+      setVerifyCertId(options.params?.["id"] ?? "");
+    },
+  }),
   about: solidPage("about"),
   seo: solidPage("seo"),
   account: solidPage("account", {

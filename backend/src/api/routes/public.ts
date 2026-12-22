@@ -23,4 +23,7 @@ export default s.router(publicContract, {
   submitFeedback: {
     handler: async (r) => (callController(PublicController.submitFeedback) as any)(r),
   },
+  verifyCertificate: {
+    handler: async (r) => (callController(PublicController.verifyCertificate) as any)(r),
+  },
 });

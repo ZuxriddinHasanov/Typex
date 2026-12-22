@@ -5,7 +5,11 @@ import { TypeUZRequest } from "../types";
 import * as PublicDAL from "../../dal/public";
 import * as UserDAL from "../../dal/user";
 import * as db from "../../init/db";
-import { GetTypingStatsResponse } from "@typeuz/contracts/public";
+import TypeUZError from "../../utils/error";
+import {
+  type CertificateInfo,
+  GetTypingStatsResponse,
+} from "@typeuz/contracts/public";
 import Logger from "../../utils/logger";
 import {
   escapeTelegramMarkdown,
@@ -436,5 +440,67 @@ export async function logAdView(
   }
 
   return new TypeUZResponse("Logged", null);
+}
+
+type CertificateDbRow = {
+  id: string;
+  uid: string;
+  recipient_name: string;
+  wpm: string | number;
+  raw_wpm: string | number;
+  acc: string | number;
+  consistency: string | number | null;
+  mode: string;
+  mode2: string;
+  language: string;
+  issued_at: string | number;
+};
+
+export async function verifyCertificate(req: {
+  params: { id: string };
+}): Promise<TypeUZResponse<CertificateInfo>> {
+  const id = (req.params?.id ?? "").trim();
+  if (!id) {
+    throw new TypeUZError(404, "Sertifikat ID ko'rsatilmagan");
+  }
+
+  if (isDevEnvironment()) {
+    const store = devGet<Record<string, CertificateInfo>>("certificates") ?? {};
+    const found = Object.values(store).find(
+      (c) => c.id.toUpperCase() === id.toUpperCase(),
+    );
+    if (!found) {
+      throw new TypeUZError(404, "Bunday sertifikat topilmadi");
+    }
+    return new TypeUZResponse("Certificate verified", found);
+  }
+
+  const row = await db.queryOne<CertificateDbRow>(
+    `SELECT id, uid, recipient_name, wpm, raw_wpm, acc, consistency, mode, mode2, language, issued_at
+     FROM certificates
+     WHERE UPPER(id) = UPPER($1)
+     LIMIT 1`,
+    [id],
+  );
+  if (!row) {
+    throw new TypeUZError(404, "Bunday sertifikat topilmadi");
+  }
+
+  return new TypeUZResponse("Certificate verified", {
+    id: row.id,
+    uid: row.uid,
+    recipientName: row.recipient_name,
+    wpm: Number(row.wpm),
+    rawWpm: Number(row.raw_wpm),
+    acc: Number(row.acc),
+    consistency:
+      row.consistency !== null && row.consistency !== undefined
+        ? Number(row.consistency)
+        : null,
+    mode: row.mode,
+    mode2: row.mode2,
+    language: row.language,
+    issuedAt: Number(row.issued_at),
+  });
 }
 

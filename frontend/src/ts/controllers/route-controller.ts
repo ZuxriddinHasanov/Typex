@@ -110,9 +110,30 @@ const routes: Route[] = [
     },
   },
   {
+    path: "/certificates",
+    load: async (_params, options) => {
+      await PageController.change("certificates", options);
+    },
+  },
+  {
+    path: "/verify/:id",
+    load: async (params, options) => {
+      await PageController.change("verifyCert", { ...options, params });
+    },
+  },
+  {
     path: "/verify",
     load: async (_params, options) => {
-      await PageController.change("test", options);
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.has("code") || sp.has("state")) {
+        await PageController.change("test", options);
+        return;
+      }
+      const queryId = sp.get("id") ?? "";
+      await PageController.change("verifyCert", {
+        ...options,
+        params: queryId ? { id: queryId } : undefined,
+      });
     },
   },
   {

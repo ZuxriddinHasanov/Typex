@@ -147,4 +147,12 @@ export default s.router(usersContract, {
     handler: async (r) =>
       callController(UserController.getWeeklyAnalysis)(r),
   },
+  listCertificates: {
+    handler: async (r) =>
+      callController(UserController.listCertificates)(r),
+  },
+  issueCertificate: {
+    handler: async (r) =>
+      callController(UserController.issueCertificate)(r),
+  },
 });
