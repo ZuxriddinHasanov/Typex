@@ -405,19 +405,19 @@ export const limits = {
   },
   adminAdConfigGet: {
     window: "minute",
-    max: 30,
+    max: 60,
   },
   adminAdConfigUpdate: {
     window: "hour",
-    max: 10,
+    max: 120,
   },
   adminAddCreative: {
     window: "hour",
-    max: 10,
+    max: 120,
   },
   adminDeleteCreative: {
     window: "hour",
-    max: 10,
+    max: 120,
   },
 } satisfies Record<string, RateLimitOptions>;
 

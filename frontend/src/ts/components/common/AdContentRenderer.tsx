@@ -1,5 +1,5 @@
 // oxlint-disable react/no-unknown-property
-import { JSXElement, Match, Show, Switch } from "solid-js";
+import { JSXElement, Match, Show, Switch, onMount } from "solid-js";
 import { cn } from "../../utils/cn";
 
 export type SlotId =
@@ -98,6 +98,16 @@ export function AdContentRenderer(props: {
     const v = (item().videoUrl ?? "").trim();
     return v ? getYoutubeEmbedUrl(v) : null;
   };
+
+  onMount(() => {
+    if (
+      !props.preview &&
+      mediaType() === "link" &&
+      (item().imageUrl ?? "").trim() === ""
+    ) {
+      props.onImageLoad?.();
+    }
+  });
 
   const cardShellClass = () =>
     cn(
