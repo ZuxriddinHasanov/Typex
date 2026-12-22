@@ -13,7 +13,7 @@ import { Fa } from "../../common/Fa";
 
 const navItemClass = (page: string) =>
   cn(
-    "rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200",
+    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-all duration-200",
     getActivePage() === page
       ? "bg-main/15 text-main"
       : "text-sub hover:scale-[1.02] hover:bg-sub-alt/50 hover:text-text",

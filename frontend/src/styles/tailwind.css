@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 @theme {
-  --color-*: initial;
   --color-bg: var(--bg-color);
   --color-main: var(--main-color);
   --color-caret: var(--caret-color);

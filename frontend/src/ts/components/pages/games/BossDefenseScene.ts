@@ -179,18 +179,18 @@ export class BossDefenseScene {
 
   public triggerBossAttack(): void {
     if (this.disposed) return;
-    this.lungeFactor = 1;
-    const waveGeo = new THREE.RingGeometry(0.3, 0.5, 40);
+    this.lungeFactor = 0.8;
+    const waveGeo = new THREE.RingGeometry(0.42, 0.5, 48);
     const waveMat = new THREE.MeshBasicMaterial({
       color: 0xf43f5e,
       side: THREE.DoubleSide,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.85,
     });
     const wave = new THREE.Mesh(waveGeo, waveMat);
-    wave.position.set(0, 0.2, 2.5);
+    wave.position.set(0, 0.35, 1.4);
     this.scene.add(wave);
-    this.shockwaves.push({ mesh: wave, scale: 1, opacity: 0.9 });
+    this.shockwaves.push({ mesh: wave, scale: 1, opacity: 0.85 });
   }
 
   public triggerVictoryExplosion(): void {
