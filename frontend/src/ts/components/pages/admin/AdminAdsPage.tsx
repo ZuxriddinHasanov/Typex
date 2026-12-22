@@ -1,5 +1,5 @@
 import { createQuery } from "@tanstack/solid-query";
-import { JSXElement, Show, For, createSignal, Switch, Match } from "solid-js";
+import { JSXElement, Show, For, createSignal } from "solid-js";
 
 import Ape from "../../../ape";
 import { queryClient } from "../../../queries";
@@ -54,6 +54,7 @@ type SlotDefinition = {
   label: string;
   pageName: string;
   pagePath: string;
+  screenshotUrl: string;
   positionDesc: string;
   recommendedSize: string;
 };
@@ -61,10 +62,11 @@ type SlotDefinition = {
 const PREDEFINED_SLOTS: SlotDefinition[] = [
   {
     id: "ad-landing-hero",
-    label: "Bosh sahifa (Asosiy qism)",
+    label: "Bosh sahifa (Hero osti)",
     pageName: "Bosh sahifa",
-    pagePath: "/",
-    positionDesc: "Hero sarlavhasi va demo klaviaturaning ostida",
+    pagePath: "/landing",
+    screenshotUrl: "/images/ad-slots/ad-landing-hero.jpg",
+    positionDesc: "Hero sarlavhasi va demo klaviatura oynasining ostida",
     recommendedSize: "Asl o'lchami / Leaderboard / Video",
   },
   {
@@ -72,15 +74,17 @@ const PREDEFINED_SLOTS: SlotDefinition[] = [
     label: "Yozish testi (Asosiy)",
     pageName: "Test sahifasi",
     pagePath: "/test",
+    screenshotUrl: "/images/ad-slots/ad-test-bottom.jpg",
     positionDesc: "Yozish maydoni ostida (yozish paytida avtomatik yashirinadi)",
     recommendedSize: "Asl o'lchami / Leaderboard / Link",
   },
   {
     id: "ad-result",
-    label: "Test natijasi (Pastki qism)",
+    label: "Test natijasi (WPM grafik osti)",
     pageName: "Test natijasi",
     pagePath: "/test",
-    positionDesc: "WPM grafik va tahlil tugmalari ostida, test tugaganda ko'rinadi",
+    screenshotUrl: "/images/ad-slots/ad-result.jpg",
+    positionDesc: "WPM grafik va AI tahlil tugmalari ostida, test tugaganda chiqadi",
     recommendedSize: "Asl o'lchami / Video / Promo",
   },
   {
@@ -88,15 +92,17 @@ const PREDEFINED_SLOTS: SlotDefinition[] = [
     label: "Reyting sahifasi (O'rta qism)",
     pageName: "Reytinglar",
     pagePath: "/leaderboards",
+    screenshotUrl: "/images/ad-slots/ad-leaderboard.jpg",
     positionDesc: "Reyting filtrlari ostida, Top 3 peshqadamlar tepasida",
     recommendedSize: "Asl o'lchami / Leaderboard / Link",
   },
   {
     id: "ad-account-1",
-    label: "Profil sahifasi (Asosiy)",
+    label: "Profil sahifasi (Statistika tepasi)",
     pageName: "Profil / Kabinet",
     pagePath: "/account",
-    positionDesc: "Profil kartasi ostida, statistika grafiklari tepasida",
+    screenshotUrl: "/images/ad-slots/ad-account-1.jpg",
+    positionDesc: "Profil kartasi va statistika tepasida ko'rinadi",
     recommendedSize: "Asl o'lchami / Leaderboard / Banner",
   },
   {
@@ -104,16 +110,17 @@ const PREDEFINED_SLOTS: SlotDefinition[] = [
     label: "Loyiha haqida (Asosiy)",
     pageName: "Loyiha haqida",
     pagePath: "/about",
-    positionDesc: "Asosiy kirish qismidan keyin tepa/o'rta bo'limda",
+    screenshotUrl: "/images/ad-slots/ad-about-1.jpg",
+    positionDesc: "Kirish statistika kartochkalari ostida ko'rinadi",
     recommendedSize: "Asl o'lchami / Banner / Medium",
   },
   {
     id: "ad-footer",
     label: "Sayt pastki qismi (Footer)",
     pageName: "Footer (Barcha sahifalar)",
-    pagePath: "/",
-    positionDesc:
-      "Sahifalar pastida (Test sahifasida ketma-ket tushmasligi uchun yashirinadi)",
+    pagePath: "/about",
+    screenshotUrl: "/images/ad-slots/ad-footer.jpg",
+    positionDesc: "Footer tepasida (Test sahifasida ketma-ket chiqmasligi uchun yashirinadi)",
     recommendedSize: "Asl o'lchami / Leaderboard / Promo",
   },
 ];
@@ -186,170 +193,6 @@ function invalidateAdsQueries(): void {
   void queryClient.invalidateQueries({ queryKey: ["public", "ads"] });
 }
 
-function SlotWireframeDiagram(props: {
-  slot: SlotDefinition;
-  enabled: boolean;
-  previewCreative?: AdCreative;
-  slotData?: AdSlot;
-}): JSXElement {
-  const previewSrc = () =>
-    props.previewCreative?.imageUrl || props.slotData?.imageUrl || "";
-  const previewVideo = () =>
-    props.previewCreative?.videoUrl || props.slotData?.videoUrl || "";
-  const previewTitle = () =>
-    props.previewCreative?.title || props.slotData?.title || "";
-  const previewTarget = () =>
-    props.previewCreative?.targetUrl || props.slotData?.targetUrl || "";
-
-  const previewItem = (): AdRenderItem | null => {
-    const hasContent =
-      previewSrc() !== "" ||
-      previewVideo() !== "" ||
-      previewTarget() !== "" ||
-      previewTitle() !== "";
-    if (!hasContent) return null;
-    return {
-      slotId: props.slot.id,
-      mediaType:
-        props.previewCreative?.mediaType ?? props.slotData?.mediaType,
-      title: previewTitle() || undefined,
-      description:
-        props.previewCreative?.description ?? props.slotData?.description,
-      buttonText:
-        props.previewCreative?.buttonText ?? props.slotData?.buttonText,
-      imageUrl: previewSrc() || undefined,
-      videoUrl: previewVideo() || undefined,
-      targetUrl: previewTarget() || undefined,
-      size: props.previewCreative?.size ?? props.slotData?.size,
-    };
-  };
-
-  const HighlightedAdBox = () => (
-    <div
-      class={cn(
-        "flex flex-col gap-2 rounded-xl border-2 border-dashed p-2.5 transition-all",
-        props.enabled
-          ? "border-main bg-main/10 shadow-sm shadow-main/15"
-          : "border-amber-500/60 bg-amber-500/10",
-      )}
-    >
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[10px] font-black tracking-wide text-main uppercase">
-          Aynan shu yerdan chiqadi
-        </span>
-        <span
-          class={cn(
-            "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase",
-            props.enabled
-              ? "bg-green-600 text-white"
-              : "bg-sub/20 text-sub",
-          )}
-        >
-          {props.enabled ? "Faol" : "O'chiq"}
-        </span>
-      </div>
-      <Show
-        when={previewItem()}
-        fallback={
-          <div class="py-1 text-center text-[11px] font-medium text-sub">
-            Hali kreativ biriktirilmagan
-          </div>
-        }
-      >
-        {(item) => <AdContentRenderer preview compact item={item()} />}
-      </Show>
-    </div>
-  );
-
-  const PlaceholderBlock = (p: { label: string; tall?: boolean }) => (
-    <div
-      class={cn(
-        "flex items-center justify-center rounded-md bg-sub/10 px-2 text-[10px] font-semibold text-sub/70",
-        p.tall ? "h-11" : "h-6",
-      )}
-    >
-      {p.label}
-    </div>
-  );
-
-  return (
-    <div class="overflow-hidden rounded-xl border border-sub/15 bg-bg/90 p-3">
-      {/* Mini browser bar */}
-      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-sub/10 pb-2 text-[10px] text-sub">
-        <div class="flex items-center gap-1.5">
-          <span class="h-2 w-2 rounded-full bg-red-400/80"></span>
-          <span class="h-2 w-2 rounded-full bg-amber-400/80"></span>
-          <span class="h-2 w-2 rounded-full bg-green-400/80"></span>
-          <span class="ml-1 font-mono text-text/80">
-            typex.uz{props.slot.pagePath}
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <a
-            href={props.slot.pagePath}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="inline-flex items-center gap-1 rounded bg-main/15 px-2 py-0.5 text-[10px] font-bold text-main transition-colors hover:bg-main hover:text-bg"
-          >
-            <span>Real saytda ko&apos;rish</span>
-            <Fa icon="fa-external-link-alt" class="text-[9px]" />
-          </a>
-          <span class="rounded bg-sub-alt px-1.5 py-0.5 text-[9px] font-bold text-sub">
-            {props.slot.pageName}
-          </span>
-        </div>
-      </div>
-
-      {/* Page layout mockup */}
-      <div class="flex flex-col gap-1.5">
-        <Switch fallback={<HighlightedAdBox />}>
-          <Match when={props.slot.id === "ad-landing-hero"}>
-            <PlaceholderBlock label="Typex.uz Sarlavha + Boshlash Tugmasi" tall />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Qanday ishlaydi va Imkoniyatlar" />
-          </Match>
-
-          <Match when={props.slot.id === "ad-test-bottom"}>
-            <PlaceholderBlock label="Matn yozish maydoni (So'zlar)" tall />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Sahifa pastki qismi" />
-          </Match>
-
-          <Match when={props.slot.id === "ad-result"}>
-            <PlaceholderBlock label="WPM · Aniqlik · Grafik Natijalari" tall />
-            <PlaceholderBlock label="Tezkor reytingga qo'shish va Tugmalar" />
-            <HighlightedAdBox />
-          </Match>
-
-          <Match when={props.slot.id === "ad-leaderboard"}>
-            <PlaceholderBlock label="Reyting filtrlari (Vaqt / So'z / Til)" />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Top 3 Podium va Reyting jadvali" tall />
-          </Match>
-
-          <Match when={props.slot.id === "ad-account-1"}>
-            <PlaceholderBlock label="Foydalanuvchi profili va Avatari" />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Grafiklar va Natijalar jadvali" tall />
-          </Match>
-
-          <Match when={props.slot.id === "ad-about-1"}>
-            <PlaceholderBlock label="Loyiha haqida sarlavha" />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Loyiha maqsadi, AI Tahlil va FAQ" tall />
-          </Match>
-
-          <Match when={props.slot.id === "ad-footer"}>
-            <PlaceholderBlock label="Sahifa asosiy qismi" tall />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Footer (Sahifa havolalari & Telegram)" />
-          </Match>
-        </Switch>
-      </div>
-    </div>
-  );
-}
-
 export function AdminAdsPage(): JSXElement {
   const [submitting, setSubmitting] = createSignal(false);
   const [mediaType, setMediaType] = createSignal<MediaType>("image");
@@ -361,6 +204,7 @@ export function AdminAdsPage(): JSXElement {
   const [targetUrl, setTargetUrl] = createSignal("");
   const [size, setSize] = createSignal("");
   const [autoAssignAll, setAutoAssignAll] = createSignal(false);
+  const [zoomedSlot, setZoomedSlot] = createSignal<SlotDefinition | null>(null);
 
   const adQuery = createQuery(() => ({
     queryKey: ["admin", "adConfig"],
@@ -425,7 +269,9 @@ export function AdminAdsPage(): JSXElement {
       return;
     }
     if (type === "video" && !videoUrl().trim()) {
-      showErrorNotification("Video yuklang yoki MP4/YouTube havolasini kiriting");
+      showErrorNotification(
+        "Video yuklang yoki MP4/YouTube havolasini kiriting",
+      );
       return;
     }
     if (type === "link" && !targetUrl().trim() && !title().trim()) {
@@ -645,85 +491,111 @@ export function AdminAdsPage(): JSXElement {
       (sum, s) => sum + Number((s as AdSlot).clicks ?? 0),
       0,
     );
+  const ctr = () => {
+    const v = totalViews();
+    const c = totalClicks();
+    if (!v) return "0%";
+    return `${((c / v) * 100).toFixed(1)}%`;
+  };
 
   return (
-    <AdminLayout active="ads" title="Reklama boshqaruvi" wide>
-      <div class="flex flex-col gap-8">
-        {/* Global Status Banner */}
-        <div class="rounded-3xl border border-sub/15 bg-bg/70 p-6 shadow-xl">
-          <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-3">
-                <h2 class="text-xl font-black text-text">
-                  Reklama Tizimi Holati
-                </h2>
-                <button
-                  type="button"
-                  onClick={toggleAd}
+    <AdminLayout active="ads" title="Reklama Studiyasi" wide>
+      <div class="flex flex-col gap-6">
+        {/* Global KPI + Master Switch Header */}
+        <div class="flex flex-col justify-between gap-5 rounded-2xl border border-sub/15 bg-gradient-to-r from-main/10 via-sub-alt/30 to-sub-alt/10 p-6 lg:flex-row lg:items-center">
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-3">
+              <h2 class="text-xl font-black text-text">
+                Reklama Tizimi Holati
+              </h2>
+              <button
+                type="button"
+                onClick={toggleAd}
+                class={cn(
+                  "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-black tracking-wide uppercase transition-all",
+                  adQuery.data?.enabled === true
+                    ? "bg-emerald-600 text-white shadow-md shadow-emerald-600/25"
+                    : "border border-error/30 bg-error/15 text-error",
+                )}
+              >
+                <span
                   class={cn(
-                    "rounded-xl px-4 py-1.5 text-xs font-black tracking-wide uppercase transition-all",
+                    "h-2 w-2 rounded-full",
                     adQuery.data?.enabled === true
-                      ? "bg-green-600 text-white shadow-md shadow-green-600/30"
-                      : "bg-error/20 text-error",
+                      ? "bg-white animate-pulse"
+                      : "bg-error",
                   )}
-                >
-                  {adQuery.data?.enabled === true
-                    ? "● Yoqilgan (Saytda ko'rinmoqda)"
-                    : "○ O'chirilgan"}
-                </button>
-              </div>
-              <p class="text-sm text-sub">
-                Rasm, Video (MP4 / YouTube) yoki Havola (Promo karta) qo&apos;shing va
-                pastdagi vizual xaritalar orqali aynan qayerda chiqishini tanlang.
-              </p>
+                ></span>
+                {adQuery.data?.enabled === true
+                  ? "Saytda yoqilgan"
+                  : "O'chirilgan"}
+              </button>
             </div>
+            <p class="max-w-2xl text-xs text-sub">
+              Rasm, Video (MP4 / YouTube) yoki Havola karta qo&apos;shing va
+              pastdagi <b>real sayt skrinshotlari</b> orqali reklamangiz aynan
+              qayerdan chiqishini ko&apos;rib boshqaring.
+            </p>
+          </div>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div class="rounded-2xl border border-sub/10 bg-sub-alt/25 px-4 py-3">
-                <div class="text-xs text-sub">Faol joylar</div>
-                <div class="mt-1 text-2xl font-black text-text">
-                  {(adQuery.data?.slots ?? []).filter((s) => s.enabled).length} /{" "}
-                  {PREDEFINED_SLOTS.length}
-                </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-xl border border-sub/15 bg-bg/70 px-4 py-3">
+              <div class="text-[11px] font-bold text-sub uppercase">
+                Faol joylar
               </div>
-              <div class="rounded-2xl border border-sub/10 bg-sub-alt/25 px-4 py-3">
-                <div class="text-xs text-sub">Kreativlar</div>
-                <div class="mt-1 text-2xl font-black text-text">
-                  {adQuery.data?.creatives?.length ?? 0}
-                </div>
+              <div class="mt-1 text-xl font-black text-text tabular-nums">
+                {(adQuery.data?.slots ?? []).filter((s) => s.enabled).length} /{" "}
+                {PREDEFINED_SLOTS.length}
               </div>
-              <div class="rounded-2xl border border-sub/10 bg-sub-alt/25 px-4 py-3">
-                <div class="text-xs text-sub">Ko&apos;rishlar</div>
-                <div class="mt-1 text-2xl font-black text-main">
-                  {totalViews()}
-                </div>
+            </div>
+            <div class="rounded-xl border border-sub/15 bg-bg/70 px-4 py-3">
+              <div class="text-[11px] font-bold text-sub uppercase">
+                Kreativlar
               </div>
-              <div class="rounded-2xl border border-sub/10 bg-sub-alt/25 px-4 py-3">
-                <div class="text-xs text-sub">Bosishlar</div>
-                <div class="mt-1 text-2xl font-black text-text">
-                  {totalClicks()}
-                </div>
+              <div class="mt-1 text-xl font-black text-text tabular-nums">
+                {adQuery.data?.creatives?.length ?? 0}
+              </div>
+            </div>
+            <div class="rounded-xl border border-sub/15 bg-bg/70 px-4 py-3">
+              <div class="text-[11px] font-bold text-sub uppercase">
+                Ko&apos;rishlar
+              </div>
+              <div class="mt-1 text-xl font-black text-main tabular-nums">
+                {totalViews()}
+              </div>
+            </div>
+            <div class="rounded-xl border border-sub/15 bg-bg/70 px-4 py-3">
+              <div class="text-[11px] font-bold text-sub uppercase">
+                Bosish · CTR
+              </div>
+              <div class="mt-1 text-xl font-black text-text tabular-nums">
+                {totalClicks()}{" "}
+                <span class="text-xs font-bold text-sub">({ctr()})</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Large Creative Builder + Live Preview */}
+        {/* Creative Builder + Live Preview */}
         <div class="grid gap-6 xl:grid-cols-12">
-          <div class="rounded-3xl border border-sub/15 bg-bg/70 p-6 shadow-xl xl:col-span-7">
-            <h2 class="mb-4 text-lg font-black text-text">
-              Yangi Reklama Yaratish (Rasm / Video / Havola)
-            </h2>
+          <div class="rounded-2xl border border-sub/15 bg-sub-alt/20 p-6 xl:col-span-7">
+            <div class="mb-4 flex items-center justify-between">
+              <h2 class="text-base font-black text-text">
+                Yangi Reklama Yaratish
+              </h2>
+              <span class="text-[11px] font-semibold text-sub">
+                3 xil format
+              </span>
+            </div>
 
-            {/* Format tabs */}
-            <div class="mb-5 grid grid-cols-3 gap-2 rounded-2xl bg-sub-alt/30 p-1.5">
+            <div class="mb-5 grid grid-cols-3 gap-1.5 rounded-xl border border-sub/15 bg-bg/60 p-1">
               <button
                 type="button"
                 onClick={() => setMediaType("image")}
                 class={cn(
-                  "flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all sm:text-sm",
+                  "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                   mediaType() === "image"
-                    ? "bg-main text-bg shadow-md"
+                    ? "bg-main text-bg shadow-sm"
                     : "text-sub hover:text-text",
                 )}
               >
@@ -734,9 +606,9 @@ export function AdminAdsPage(): JSXElement {
                 type="button"
                 onClick={() => setMediaType("video")}
                 class={cn(
-                  "flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all sm:text-sm",
+                  "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                   mediaType() === "video"
-                    ? "bg-main text-bg shadow-md"
+                    ? "bg-main text-bg shadow-sm"
                     : "text-sub hover:text-text",
                 )}
               >
@@ -747,9 +619,9 @@ export function AdminAdsPage(): JSXElement {
                 type="button"
                 onClick={() => setMediaType("link")}
                 class={cn(
-                  "flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all sm:text-sm",
+                  "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                   mediaType() === "link"
-                    ? "bg-main text-bg shadow-md"
+                    ? "bg-main text-bg shadow-sm"
                     : "text-sub hover:text-text",
                 )}
               >
@@ -764,7 +636,7 @@ export function AdminAdsPage(): JSXElement {
             >
               <div class="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                  <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                     Reklama nomi / Sarlavha
                   </label>
                   <input
@@ -772,11 +644,11 @@ export function AdminAdsPage(): JSXElement {
                     value={title()}
                     onInput={(e) => setTitle(e.currentTarget.value)}
                     placeholder="Masalan: Uzum Market Chegirma"
-                    class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                 </div>
                 <div>
-                  <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                  <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                     Yo&apos;naltiruvchi havola (Target URL)
                   </label>
                   <input
@@ -784,15 +656,15 @@ export function AdminAdsPage(): JSXElement {
                     value={targetUrl()}
                     onInput={(e) => setTargetUrl(e.currentTarget.value)}
                     placeholder="https://t.me/kanalingiz yoki https://sayt.uz"
-                    class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                 </div>
               </div>
 
               <Show when={mediaType() === "image"}>
-                <div class="grid gap-3 rounded-2xl border border-sub/15 bg-sub-alt/20 p-4">
+                <div class="grid gap-3 rounded-xl border border-dashed border-main/35 bg-bg/50 p-4">
                   <label class="text-xs font-bold text-text">
-                    Rasm yoki GIF yuklang (yoki havola kiriting)
+                    Rasm yoki GIF fayl tanlang (yoki havola kiriting)
                   </label>
                   <input
                     aria-label="Rasm fayli"
@@ -807,29 +679,29 @@ export function AdminAdsPage(): JSXElement {
                           showErrorNotification(err.message),
                         );
                     }}
-                    class="w-full text-xs text-sub file:mr-4 file:rounded-full file:border-0 file:bg-main/20 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-main hover:file:bg-main/30"
+                    class="w-full text-xs text-sub file:mr-4 file:rounded-lg file:border-0 file:bg-main file:px-4 file:py-2 file:text-xs file:font-bold file:text-bg hover:file:opacity-90"
                   />
                   <input
                     aria-label="Rasm URL"
                     value={imageUrl().startsWith("data:") ? "" : imageUrl()}
                     onInput={(e) => setImageUrl(e.currentTarget.value)}
                     placeholder="Yoki rasm URL kiriting (https://.../banner.png)"
-                    class="w-full rounded-xl bg-bg p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                 </div>
               </Show>
 
               <Show when={mediaType() === "video"}>
-                <div class="grid gap-3 rounded-2xl border border-sub/15 bg-sub-alt/20 p-4">
+                <div class="grid gap-3 rounded-xl border border-dashed border-main/35 bg-bg/50 p-4">
                   <label class="text-xs font-bold text-text">
-                    Video URL (YouTube / MP4 / WebM) yoki kichik video fayl (max 4MB)
+                    Video URL (YouTube / MP4 / WebM) yoki video fayl (max 4MB)
                   </label>
                   <input
                     aria-label="Video URL"
                     value={videoUrl().startsWith("data:") ? "" : videoUrl()}
                     onInput={(e) => setVideoUrl(e.currentTarget.value)}
                     placeholder="https://youtube.com/watch?v=... yoki https://.../reklama.mp4"
-                    class="w-full rounded-xl bg-bg p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                   <input
                     aria-label="Video fayli"
@@ -844,7 +716,7 @@ export function AdminAdsPage(): JSXElement {
                           showErrorNotification(err.message),
                         );
                     }}
-                    class="w-full text-xs text-sub file:mr-4 file:rounded-full file:border-0 file:bg-main/20 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-main hover:file:bg-main/30"
+                    class="w-full text-xs text-sub file:mr-4 file:rounded-lg file:border-0 file:bg-main file:px-4 file:py-2 file:text-xs file:font-bold file:text-bg hover:file:opacity-90"
                   />
                 </div>
               </Show>
@@ -852,7 +724,7 @@ export function AdminAdsPage(): JSXElement {
               <Show when={mediaType() === "link" || mediaType() === "video"}>
                 <div class="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                    <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                       Qisqa matn / Tavsif (Ixtiyoriy)
                     </label>
                     <input
@@ -860,11 +732,11 @@ export function AdminAdsPage(): JSXElement {
                       value={description()}
                       onInput={(e) => setDescription(e.currentTarget.value)}
                       placeholder="Masalan: Barcha foydalanuvchilar uchun 20% chegirma"
-                      class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                      class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                     />
                   </div>
                   <div>
-                    <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                    <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                       Tugma matni (Ixtiyoriy)
                     </label>
                     <input
@@ -872,7 +744,7 @@ export function AdminAdsPage(): JSXElement {
                       value={buttonText()}
                       onInput={(e) => setButtonText(e.currentTarget.value)}
                       placeholder="Masalan: Batafsil →"
-                      class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                      class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                     />
                   </div>
                 </div>
@@ -880,7 +752,7 @@ export function AdminAdsPage(): JSXElement {
 
               <Show when={mediaType() === "link"}>
                 <div>
-                  <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                  <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                     Kichik ikonka/rasm URL (Ixtiyoriy)
                   </label>
                   <input
@@ -888,21 +760,21 @@ export function AdminAdsPage(): JSXElement {
                     value={imageUrl().startsWith("data:") ? "" : imageUrl()}
                     onInput={(e) => setImageUrl(e.currentTarget.value)}
                     placeholder="https://.../logo.png (ixtiyoriy)"
-                    class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                 </div>
               </Show>
 
               <div class="grid items-end gap-4 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1.5 block text-xs font-bold text-sub uppercase">
+                  <label class="mb-1.5 block text-[11px] font-bold text-sub uppercase">
                     Banner o&apos;lchami
                   </label>
                   <select
                     aria-label="Banner o'lchami"
                     value={size()}
                     onInput={(e) => setSize(e.currentTarget.value)}
-                    class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   >
                     <option value="">
                       Asl o&apos;lchami (Rasm proporsiyasi bo&apos;yicha)
@@ -916,41 +788,39 @@ export function AdminAdsPage(): JSXElement {
                   </select>
                 </div>
 
-                <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-sub/15 bg-sub-alt/30 px-4 py-3 text-xs font-semibold text-text">
+                <label class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-sub/15 bg-bg/50 px-3.5 py-2.5 text-xs font-semibold text-text">
                   <input
                     type="checkbox"
                     checked={autoAssignAll()}
                     onChange={(e) => setAutoAssignAll(e.currentTarget.checked)}
                     class="h-4 w-4 accent-main"
                   />
-                  <span>Saqlangandan keyin darhol barcha joylarga yoqish</span>
+                  <span>Saqlangandan keyin barcha 7 joyga yoqish</span>
                 </label>
               </div>
 
               <button
                 type="submit"
                 disabled={submitting()}
-                class="mt-1 rounded-xl bg-main px-6 py-3.5 text-sm font-black text-bg shadow-lg shadow-main/20 transition-all hover:opacity-90 disabled:opacity-50"
+                class="mt-1 rounded-xl bg-main px-6 py-3 text-sm font-black text-bg shadow-md shadow-main/20 transition-opacity hover:opacity-90 disabled:opacity-50"
               >
-                {submitting()
-                  ? "Saqlanmoqda..."
-                  : "Kreativni saqlash"}
+                {submitting() ? "Saqlanmoqda..." : "Kreativni saqlash"}
               </button>
             </form>
           </div>
 
           {/* Live Builder Preview */}
-          <div class="flex flex-col justify-between rounded-3xl border border-sub/15 bg-bg/70 p-6 shadow-xl xl:col-span-5">
+          <div class="flex flex-col justify-between rounded-2xl border border-sub/15 bg-sub-alt/20 p-6 xl:col-span-5">
             <div>
               <div class="mb-4 flex items-center justify-between">
-                <h2 class="text-lg font-black text-text">
-                  Jonli Ko&apos;rinish (Namuna)
+                <h2 class="text-base font-black text-text">
+                  Jonli Ko&apos;rinish
                 </h2>
                 <span class="rounded-full bg-main/15 px-3 py-1 text-[11px] font-bold text-main">
-                  Saytda shunday ko&apos;rinadi
+                  Saytdagi haqiqiy holati
                 </span>
               </div>
-              <div class="flex min-h-[260px] items-center justify-center rounded-2xl border-2 border-dashed border-sub/20 bg-sub-alt/20 p-4">
+              <div class="flex min-h-[260px] items-center justify-center rounded-xl border border-dashed border-sub/25 bg-bg/60 p-4">
                 <Show
                   when={
                     imageUrl().trim() !== "" ||
@@ -964,7 +834,7 @@ export function AdminAdsPage(): JSXElement {
                         icon="fa-eye"
                         class="mb-2 block text-2xl text-sub/40"
                       />
-                      Rasm, video yoki havola kiritsangiz bu yerda jonli
+                      Rasm, video yoki havola kiritsangiz bu yerda real
                       ko&apos;rinishi chiqadi.
                     </div>
                   }
@@ -973,24 +843,25 @@ export function AdminAdsPage(): JSXElement {
                 </Show>
               </div>
             </div>
-            <div class="mt-4 rounded-xl bg-sub-alt/30 p-3 text-xs text-sub">
-              <b>Maslahat:</b> Eng yaxshi daromad va ko&apos;rinish uchun{" "}
-              <b>Test natijasi</b>, <b>Yozish testi</b> va <b>Reyting</b>{" "}
-              slotlariga banner yoki video ulang.
+            <div class="mt-4 rounded-xl border border-sub/10 bg-bg/60 p-3 text-xs text-sub">
+              <b>Tavsiya:</b> O&apos;lchamni <b>Asl o&apos;lchami</b>da
+              qoldirsangiz, yuklagan rasmingiz kesilmasdan va siqilmasdan aniq
+              o&apos;z proporsiyasida chiqadi.
             </div>
           </div>
         </div>
 
-        {/* Visual Slot Placement Map */}
-        <div class="rounded-3xl border border-sub/15 bg-bg/70 p-6 shadow-xl">
+        {/* Real Site Screenshots Map */}
+        <div class="rounded-2xl border border-sub/15 bg-sub-alt/20 p-6">
           <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 class="text-xl font-black text-text">
-                Reklama Joylari Xaritasi ({PREDEFINED_SLOTS.length} ta joy — ramka bilan ko&apos;rsatilgan)
+              <h2 class="text-lg font-black text-text">
+                Real Sayt Skrinshotlari Xaritasi ({PREDEFINED_SLOTS.length} ta joy)
               </h2>
-              <p class="text-sm text-sub">
-                Har bir kartadagi sariq-olovrang ramka reklamangiz saytning aynan
-                qaysi qismida chiqishini ko&apos;rsatadi.
+              <p class="mt-0.5 text-xs text-sub">
+                Har bir kartada <b>typex.uz</b> ning haqiqiy sahifa skrinshoti va
+                reklama aynan qayerdan chiqishi ko&apos;rsatilgan. Kattalashtirish
+                uchun rasm ustiga bosing.
               </p>
             </div>
           </div>
@@ -1013,22 +884,49 @@ export function AdminAdsPage(): JSXElement {
                       (c) => c.id === cid,
                     ) as AdCreative | undefined;
                   };
+                  const activeItem = (): AdRenderItem | null => {
+                    const cr = resolvedCreative();
+                    const sd = slotData();
+                    const imageUrlVal = cr?.imageUrl || sd?.imageUrl || "";
+                    const videoUrlVal = cr?.videoUrl || sd?.videoUrl || "";
+                    const targetUrlVal = cr?.targetUrl || sd?.targetUrl || "";
+                    const titleVal = cr?.title || sd?.title || "";
+                    if (
+                      !imageUrlVal &&
+                      !videoUrlVal &&
+                      !targetUrlVal &&
+                      !titleVal
+                    ) {
+                      return null;
+                    }
+                    return {
+                      slotId: slotInfo.id,
+                      mediaType: cr?.mediaType ?? sd?.mediaType,
+                      title: titleVal || undefined,
+                      description: cr?.description ?? sd?.description,
+                      buttonText: cr?.buttonText ?? sd?.buttonText,
+                      imageUrl: imageUrlVal || undefined,
+                      videoUrl: videoUrlVal || undefined,
+                      targetUrl: targetUrlVal || undefined,
+                      size: cr?.size ?? sd?.size,
+                    };
+                  };
 
                   return (
-                    <div class="flex flex-col gap-4 rounded-2xl border border-sub/15 bg-sub-alt/20 p-5">
+                    <div class="flex flex-col gap-4 rounded-2xl border border-sub/15 bg-bg/70 p-5 shadow-sm transition-colors hover:border-main/30">
+                      {/* Card Header */}
                       <div class="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <div class="flex items-center gap-2">
-                            <h3 class="text-base font-black text-text">
+                        <div class="min-w-0">
+                          <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm font-black text-text">
                               {slotInfo.label}
                             </h3>
-                            <span class="rounded-md bg-sub/15 px-2 py-0.5 font-mono text-[10px] text-sub">
+                            <span class="rounded-md bg-sub/10 px-2 py-0.5 font-mono text-[10px] text-sub">
                               {slotInfo.id}
                             </span>
                           </div>
-                          <p class="mt-0.5 text-xs text-sub">
-                            {slotInfo.positionDesc} · Tavsiya:{" "}
-                            <b>{slotInfo.recommendedSize}</b>
+                          <p class="mt-1 text-xs text-sub">
+                            {slotInfo.positionDesc}
                           </p>
                         </div>
 
@@ -1040,30 +938,75 @@ export function AdminAdsPage(): JSXElement {
                             })
                           }
                           class={cn(
-                            "rounded-xl px-4 py-2 text-xs font-black transition-all",
+                            "shrink-0 rounded-xl px-3.5 py-2 text-xs font-black transition-all",
                             slotData()?.enabled
-                              ? "bg-green-600 text-white shadow-sm"
-                              : "bg-sub-alt text-sub hover:text-text",
+                              ? "bg-emerald-600 text-white shadow-sm"
+                              : "border border-sub/20 bg-sub-alt/40 text-sub hover:text-text",
                           )}
                         >
                           {slotData()?.enabled ? "Yoqilgan" : "O'chirilgan"}
                         </button>
                       </div>
 
-                      {/* Visual Page Frame Diagram */}
-                      <SlotWireframeDiagram
-                        slot={slotInfo}
-                        enabled={slotData()?.enabled ?? false}
-                        previewCreative={resolvedCreative()}
-                        slotData={slotData()}
-                      />
+                      {/* Real Page Screenshot */}
+                      <div class="group relative overflow-hidden rounded-xl border border-sub/20 bg-bg">
+                        <div class="flex items-center justify-between border-b border-sub/10 bg-sub-alt/40 px-3 py-1.5 text-[11px]">
+                          <span class="font-mono text-sub">
+                            typex.uz{slotInfo.pagePath}
+                          </span>
+                          <div class="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setZoomedSlot(slotInfo)}
+                              class="inline-flex items-center gap-1 rounded bg-bg px-2 py-0.5 text-[10px] font-bold text-text ring-1 ring-sub/15 hover:text-main"
+                            >
+                              <Fa icon="fa-search-plus" />
+                              <span>Kattalashtirish</span>
+                            </button>
+                            <a
+                              href={slotInfo.pagePath}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="inline-flex items-center gap-1 rounded bg-main/15 px-2 py-0.5 text-[10px] font-bold text-main hover:bg-main hover:text-bg"
+                            >
+                              <span>Ochish</span>
+                              <Fa icon="fa-external-link-alt" />
+                            </a>
+                          </div>
+                        </div>
 
-                      {/* Creative Assignment & Metrics */}
-                      <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="min-w-[220px] flex-1">
+                        <button
+                          type="button"
+                          onClick={() => setZoomedSlot(slotInfo)}
+                          class="relative block w-full cursor-zoom-in overflow-hidden text-left"
+                        >
+                          <img
+                            src={slotInfo.screenshotUrl}
+                            alt={`${slotInfo.label} real sayt skrinshoti`}
+                            loading="lazy"
+                            class="aspect-[16/10] w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                        </button>
+                      </div>
+
+                      {/* Assigned Creative Preview */}
+                      <Show when={activeItem()}>
+                        {(item) => (
+                          <div class="rounded-xl border border-dashed border-main/40 bg-main/5 p-3">
+                            <div class="mb-2 text-[10px] font-black tracking-wider text-main uppercase">
+                              Hozir ushbu joyga ulangan reklama:
+                            </div>
+                            <AdContentRenderer preview compact item={item()} />
+                          </div>
+                        )}
+                      </Show>
+
+                      {/* Selector & Metrics */}
+                      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <div class="min-w-[200px] flex-1">
                           <select
                             aria-label={slotInfo.label}
-                            class="w-full rounded-xl bg-bg p-3 text-xs font-semibold text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                            class="w-full rounded-xl border border-sub/15 bg-sub-alt/40 px-3 py-2.5 text-xs font-semibold text-text outline-none focus:border-main"
                             value={slotData()?.creativeId ?? ""}
                             onChange={(e) =>
                               updateSlot(slotInfo.id, {
@@ -1085,7 +1028,7 @@ export function AdminAdsPage(): JSXElement {
                                   <option value={cr.id}>
                                     {typeTag} —{" "}
                                     {cr.title ||
-                                      `Kreativ #${idx() + 1} (${cr.size || "auto"})`}
+                                      `Kreativ #${idx() + 1} (${cr.size || "asl"})`}
                                   </option>
                                 );
                               }}
@@ -1093,12 +1036,12 @@ export function AdminAdsPage(): JSXElement {
                           </select>
                         </div>
 
-                        <div class="flex items-center gap-3 text-xs font-bold">
-                          <span class="rounded-lg bg-bg px-3 py-2 text-sub">
+                        <div class="flex items-center gap-2 text-xs font-bold tabular-nums">
+                          <span class="rounded-lg border border-sub/10 bg-sub-alt/30 px-2.5 py-1.5 text-sub">
                             Ko&apos;rish:{" "}
                             <b class="text-text">{slotData()?.views ?? 0}</b>
                           </span>
-                          <span class="rounded-lg bg-bg px-3 py-2 text-sub">
+                          <span class="rounded-lg border border-sub/10 bg-sub-alt/30 px-2.5 py-1.5 text-sub">
                             Bosish:{" "}
                             <b class="text-main">{slotData()?.clicks ?? 0}</b>
                           </span>
@@ -1113,14 +1056,15 @@ export function AdminAdsPage(): JSXElement {
         </div>
 
         {/* Creatives Library */}
-        <div class="rounded-3xl border border-sub/15 bg-bg/70 p-6 shadow-xl">
-          <h2 class="mb-4 text-lg font-black text-text">
-            Saqlangan Kreativlar Ro&apos;yxati ({adQuery.data?.creatives?.length ?? 0})
+        <div class="rounded-2xl border border-sub/15 bg-sub-alt/20 p-6">
+          <h2 class="mb-4 text-base font-black text-text">
+            Saqlangan Kreativlar Ro&apos;yxati (
+            {adQuery.data?.creatives?.length ?? 0})
           </h2>
           <Show
             when={(adQuery.data?.creatives?.length ?? 0) > 0}
             fallback={
-              <p class="text-sm text-sub">
+              <p class="text-xs text-sub">
                 Hali kreativlar yo&apos;q. Yuqoridagi forma orqali rasm, video
                 yoki havola qo&apos;shing.
               </p>
@@ -1138,7 +1082,7 @@ export function AdminAdsPage(): JSXElement {
                         : "Rasm";
 
                   return (
-                    <div class="flex flex-col justify-between gap-4 rounded-2xl border border-sub/15 bg-sub-alt/25 p-4 text-xs">
+                    <div class="flex flex-col justify-between gap-4 rounded-2xl border border-sub/15 bg-bg/70 p-4 text-xs">
                       <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                           <div class="flex items-center gap-2">
@@ -1154,6 +1098,7 @@ export function AdminAdsPage(): JSXElement {
                           </div>
                         </div>
                         <button
+                          aria-label="Kreativni o'chirish"
                           type="button"
                           onClick={() => void deleteCreative(cr.id)}
                           class="shrink-0 rounded-lg bg-error/15 px-2.5 py-1.5 text-error transition-colors hover:bg-error hover:text-bg"
@@ -1162,12 +1107,12 @@ export function AdminAdsPage(): JSXElement {
                         </button>
                       </div>
 
-                      <div class="rounded-xl bg-bg/60 p-2">
-                        <AdContentRenderer preview item={cr} />
+                      <div class="rounded-xl bg-sub-alt/30 p-2">
+                        <AdContentRenderer preview compact item={cr} />
                       </div>
 
                       <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        <div class="text-sub">
+                        <div class="text-sub tabular-nums">
                           Ko&apos;rish: <b class="text-text">{cr.views ?? 0}</b>{" "}
                           · Bosish: <b class="text-main">{cr.clicks ?? 0}</b>
                         </div>
@@ -1187,6 +1132,54 @@ export function AdminAdsPage(): JSXElement {
           </Show>
         </div>
       </div>
+
+      {/* Fullscreen Screenshot Lightbox */}
+      <Show when={zoomedSlot()}>
+        {(slot) => (
+          <div
+            class="fixed inset-0 z-[200] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            onClick={() => setZoomedSlot(null)}
+          >
+            <div
+              class="relative w-full max-w-5xl overflow-hidden rounded-2xl border border-sub/20 bg-bg shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div class="flex items-center justify-between border-b border-sub/15 px-5 py-3.5">
+                <div>
+                  <div class="text-sm font-black text-text">
+                    {slot().label}
+                  </div>
+                  <div class="text-xs text-sub">{slot().positionDesc}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a
+                    href={slot().pagePath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-xl bg-main px-3.5 py-2 text-xs font-bold text-bg"
+                  >
+                    <span>Real saytda ochish</span>
+                    <Fa icon="fa-external-link-alt" />
+                  </a>
+                  <button
+                    aria-label="Yopish"
+                    type="button"
+                    onClick={() => setZoomedSlot(null)}
+                    class="grid h-9 w-9 place-items-center rounded-xl border border-sub/15 text-sub hover:text-text"
+                  >
+                    <Fa icon="fa-times" />
+                  </button>
+                </div>
+              </div>
+              <img
+                src={slot().screenshotUrl}
+                alt={slot().label}
+                class="max-h-[80vh] w-full object-contain bg-bg"
+              />
+            </div>
+          </div>
+        )}
+      </Show>
     </AdminLayout>
   );
 }

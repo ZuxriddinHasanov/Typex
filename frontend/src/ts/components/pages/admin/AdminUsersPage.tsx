@@ -74,6 +74,7 @@ export function AdminUsersPage(): JSXElement {
   return (
     <AdminLayout
       active="users"
+      wide
       title={
         selectedUser()
           ? `${selectedUser()?.name ?? "Foydalanuvchi"} — Tafsilotlar`
@@ -190,8 +191,8 @@ export function AdminUsersPage(): JSXElement {
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-sm whitespace-nowrap">
-                  <thead>
-                    <tr class="border-b border-sub/10 bg-sub-alt/20 text-[11px] font-bold tracking-wider text-sub/80 uppercase">
+                  <thead class="sticky top-0 z-10 bg-bg/95 backdrop-blur-md">
+                    <tr class="border-b border-sub/10 bg-sub-alt/30 text-[11px] font-bold tracking-wider text-sub/80 uppercase">
                       <th class="p-4 pl-6 font-semibold">Foydalanuvchi</th>
                       <th class="p-4 font-semibold">Email</th>
                       <th class="p-4 font-semibold">Holat</th>
@@ -302,7 +303,7 @@ export function AdminUsersPage(): JSXElement {
                             </div>
                           </td>
                           <td class="p-4 pr-6">
-                            <div class="flex justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+                            <div class="flex justify-end gap-2 opacity-80 transition-opacity group-hover:opacity-100">
                               <button
                                 type="button"
                                 onClick={(e) => {

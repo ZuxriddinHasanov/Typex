@@ -8,6 +8,7 @@ import {
   showErrorNotification,
   showSuccessNotification,
 } from "../../../states/notifications";
+import { cn } from "../../../utils/cn";
 import { Fa } from "../../common/Fa";
 import { AdminLayout } from "./AdminLayout";
 
@@ -42,7 +43,7 @@ export function AdminNotificationsPage(): JSXElement {
           showSuccessNotification("Bildirishnoma yuborildi");
           void notifQuery.refetch();
         } else {
-          showErrorNotification("Xatolik: " + res.status);
+          showErrorNotification(`Xatolik: ${res.status}`);
         }
       } catch {
         showErrorNotification("Xatolik");
@@ -51,62 +52,83 @@ export function AdminNotificationsPage(): JSXElement {
   }));
 
   return (
-    <AdminLayout active="notifications" title="Bildirishnomalar">
-      <div class="grid gap-6 lg:grid-cols-2">
+    <AdminLayout active="notifications" title="Bildirishnomalar" wide>
+      <div class="grid gap-6 lg:grid-cols-12">
         {/* Send form */}
-        <div class="rounded-2xl border border-sub/10 bg-bg/60 p-5">
-          <h2 class="mb-4 text-sm font-bold text-text">Yangi bildirishnoma</h2>
+        <div class="rounded-2xl border border-sub/15 bg-sub-alt/20 p-6 lg:col-span-5">
+          <h2 class="mb-1 text-base font-black text-text">
+            Yangi bildirishnoma yuborish
+          </h2>
+          <p class="mb-5 text-xs text-sub">
+            Muayyan foydalanuvchiga yoki butun platformaga e&apos;lon yo&apos;llang.
+          </p>
+
           <form
             onSubmit={(e) => {
               e.preventDefault();
               void form.handleSubmit();
             }}
-            class="flex flex-col gap-3"
+            class="flex flex-col gap-4"
           >
-            <div class="flex gap-2 p-1 rounded-xl bg-bg/50 border border-sub/10">
+            <div class="grid grid-cols-2 gap-1.5 rounded-xl border border-sub/15 bg-bg/60 p-1">
               <button
                 type="button"
-                class={"flex-1 rounded-lg py-2 text-xs font-medium transition-colors " + (!sendAll() ? "bg-main text-bg" : "text-sub hover:text-text")}
+                class={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
+                  !sendAll()
+                    ? "bg-main text-bg shadow-sm"
+                    : "text-sub hover:text-text",
+                )}
                 onClick={() => setSendAll(false)}
               >
-                <Fa icon="fa-user" class="mr-2" />
-                Shaxsiy xabar
+                <Fa icon="fa-user" />
+                <span>Shaxsiy xabar</span>
               </button>
               <button
                 type="button"
-                class={"flex-1 rounded-lg py-2 text-xs font-medium transition-colors " + (sendAll() ? "bg-main text-bg" : "text-sub hover:text-text")}
+                class={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
+                  sendAll()
+                    ? "bg-main text-bg shadow-sm"
+                    : "text-sub hover:text-text",
+                )}
                 onClick={() => setSendAll(true)}
               >
-                <Fa icon="fa-bullhorn" class="mr-2" />
-                Umumiy e'lon
+                <Fa icon="fa-bullhorn" />
+                <span>Umumiy e&apos;lon</span>
               </button>
             </div>
+
             <Show
               when={!sendAll()}
               fallback={
-                <div class="rounded-lg bg-main/10 p-3 text-xs text-sub">
-                  Barcha foydalanuvchilarga xabar ketadi
+                <div class="rounded-xl border border-main/25 bg-main/10 px-4 py-3 text-xs font-semibold text-main">
+                  <Fa icon="fa-info-circle" class="mr-1.5" />
+                  Xabar barcha foydalanuvchilar pochta qutisiga yuboriladi.
                 </div>
               }
             >
               <form.Field name="uid">
                 {(f) => (
-                  <input aria-label="Input field"
+                  <input
+                    aria-label="Foydalanuvchi UID"
                     value={f().state.value}
                     onInput={(e) => f().handleChange(e.currentTarget.value)}
-                    placeholder="Foydalanuvchi UID"
-                    class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                    placeholder="Foydalanuvchi UID..."
+                    class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                   />
                 )}
               </form.Field>
             </Show>
+
             <form.Field name="subject">
               {(f) => (
-                <input aria-label="Input field"
+                <input
+                  aria-label="Mavzu"
                   value={f().state.value}
                   onInput={(e) => f().handleChange(e.currentTarget.value)}
-                  placeholder="Mavzu"
-                  class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                  placeholder="Xabar sarlavhasi (Mavzu)..."
+                  class="w-full rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2.5 text-sm text-text outline-none focus:border-main"
                 />
               )}
             </form.Field>
@@ -115,59 +137,67 @@ export function AdminNotificationsPage(): JSXElement {
                 <textarea
                   value={f().state.value}
                   onInput={(e) => f().handleChange(e.currentTarget.value)}
-                  placeholder="Matn"
-                  rows={4}
-                  class="w-full resize-none rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
+                  placeholder="Xabar matni..."
+                  rows={5}
+                  class="w-full resize-none rounded-xl border border-sub/15 bg-bg/70 p-3.5 text-sm text-text outline-none focus:border-main"
                 ></textarea>
               )}
             </form.Field>
+
             <button
               type="submit"
-              class="rounded-xl bg-main px-4 py-2.5 text-sm font-medium text-bg hover:opacity-90"
+              class="rounded-xl bg-main px-5 py-3 text-xs font-black text-bg shadow-md shadow-main/20 transition-opacity hover:opacity-90"
             >
-              {sendAll() ? "Barchaga yuborish" : "Yuborish"}
+              {sendAll() ? "Barchaga yuborish" : "Xabarni yuborish"}
             </button>
             <Show when={result()}>
-              <p class="text-xs text-sub">{result()}</p>
+              <p class="text-xs font-semibold text-main">{result()}</p>
             </Show>
           </form>
         </div>
 
         {/* History */}
-        <div class="rounded-2xl border border-sub/10 bg-bg/60 p-5">
+        <div class="rounded-2xl border border-sub/15 bg-sub-alt/20 p-6 lg:col-span-7">
           <div class="mb-4 flex items-center justify-between">
-            <h2 class="text-sm font-bold text-text">Tarix</h2>
+            <div>
+              <h2 class="text-base font-black text-text">
+                Yuborilgan xabarlar tarixi
+              </h2>
+              <p class="text-xs text-sub">Jami {history().length} ta yozuv</p>
+            </div>
             <button
               type="button"
               onClick={() => void notifQuery.refetch()}
-              class="rounded-lg bg-sub-alt px-3 py-1.5 text-xs text-sub hover:text-text"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-sub/15 bg-bg/70 px-3.5 py-2 text-xs font-bold text-sub hover:border-main/30 hover:text-text"
             >
-              <Fa icon="fa-sync" class="mr-1" />
-              Yangilash
+              <Fa icon="fa-sync" />
+              <span>Yangilash</span>
             </button>
           </div>
           <Show
             when={history().length > 0}
             fallback={
-              <p class="text-xs text-sub">Hali bildirishnomalar yo'q</p>
+              <p class="py-12 text-center text-xs text-sub">
+                Hali bildirishnomalar yo&apos;q
+              </p>
             }
           >
-            <div class="max-h-96 space-y-2 overflow-y-auto">
+            <div class="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
               <For each={history()}>
                 {(n: any) => (
-                  <div class="rounded-lg bg-sub-alt/30 p-3 text-xs">
-                    <div class="flex items-center justify-between">
-                      <span class="font-medium text-text">{n.subject}</span>
-                      <span class="text-sub/50">
+                  <div class="rounded-xl border border-sub/10 bg-bg/65 p-4 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="font-bold text-text">{n.subject}</span>
+                      <span class="text-[11px] text-sub">
                         {new Date(n.timestamp).toLocaleString()}
                       </span>
                     </div>
-                    <p class="mt-1 text-sub">
-                      {n.body?.slice(0, 150) ?? ""}
-                      {n.body?.length > 150 ? "..." : ""}
+                    <p class="mt-1.5 leading-relaxed text-sub">
+                      {n.body?.slice(0, 180) ?? ""}
+                      {n.body?.length > 180 ? "..." : ""}
                     </p>
-                    <div class="mt-1 text-sub/40">
-                      UID: {(n.uid ?? "").slice(0, 12)}...
+                    <div class="mt-2 inline-block rounded bg-sub/10 px-2 py-0.5 font-mono text-[10px] text-sub">
+                      Qabul qiluvchi: {n.uid === "*" ? "Barcha foydalanuvchilar (*)" : (n.uid ?? "").slice(0, 18)}
                     </div>
                   </div>
                 )}
