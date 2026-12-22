@@ -22,7 +22,40 @@ type AsteroidEntity = {
 };
 
 type LaserBeam = { line: THREE.Line; life: number };
-type BlastSpark = { mesh: THREE.Mesh; vel: THREE.Vector3; life: number };
+type DebrisParticle = { mesh: THREE.Mesh; vel: THREE.Vector3; life: number };
+type ShockRing = { mesh: THREE.Mesh; scale: number; opacity: number };
+
+type CityBuilding = {
+  mesh: THREE.Mesh;
+  damaged: boolean;
+  tiltTarget: number;
+  sinkY: number;
+};
+
+function createCityWindowTexture(darkRatio = 0.3): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#080c16";
+    ctx.fillRect(0, 0, 128, 256);
+    for (let y = 10; y < 246; y += 14) {
+      for (let x = 8; x < 118; x += 16) {
+        if (Math.random() > darkRatio) {
+          ctx.fillStyle =
+            Math.random() > 0.72
+              ? "rgba(253, 224, 71, 0.8)"
+              : "rgba(147, 197, 253, 0.65)";
+        } else {
+          ctx.fillStyle = "#0f172a";
+        }
+        ctx.fillRect(x, y, 9, 8);
+      }
+    }
+  }
+  return new THREE.CanvasTexture(c);
+}
 
 function createCraterRockTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
@@ -34,17 +67,14 @@ function createCraterRockTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 45; i++) {
       const r = 6 + Math.random() * 18;
-      const x = Math.random() * 256;
-      const y = Math.random() * 256;
-      ctx.fillStyle = Math.random() > 0.65 ? "#1e293b" : "#475569";
+      ctx.fillStyle = Math.random() > 0.6 ? "#1e293b" : "#475569";
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(Math.random() * 256, Math.random() * 256, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    // Subtle magma fissures
-    ctx.strokeStyle = "#ea580c";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 10; i++) {
+    ctx.strokeStyle = "#f97316";
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 12; i++) {
       ctx.beginPath();
       ctx.moveTo(Math.random() * 256, Math.random() * 256);
       ctx.lineTo(Math.random() * 256, Math.random() * 256);
@@ -63,8 +93,8 @@ function createDisplacedRockGeometry(radius: number): THREE.BufferGeometry {
     const vz = pos.getZ(i);
     const noise =
       1 +
-      Math.sin(vx * 5.2 + vy * 3.1) * 0.14 +
-      Math.cos(vz * 4.8 + vx * 2.4) * 0.12;
+      Math.sin(vx * 5.2 + vy * 3.1) * 0.16 +
+      Math.cos(vz * 4.8 + vx * 2.4) * 0.14;
     pos.setXYZ(i, vx * noise, vy * noise, vz * noise);
   }
   geo.computeVertexNormals();
@@ -72,7 +102,11 @@ function createDisplacedRockGeometry(radius: number): THREE.BufferGeometry {
 }
 
 /**
- * Photorealistic Displaced Cratered 3D Asteroids + Atmospheric Glow + Bloom.
+ * Photorealistic 3D City Shield Meteor Defense with:
+ * - Living 3D Metropolis Skyline & Protective Dome
+ * - Progressive Meteor Fracture as user types ("buzila boshlasin")
+ * - City Buildings tilting, cracking & burning on each impact
+ * - Cataclysmic City Super-Explosion when 0 hearts remain
  */
 export class MeteorDefenseScene {
   private container: HTMLElement;
@@ -81,12 +115,15 @@ export class MeteorDefenseScene {
   private bloomPass: UnrealBloomPass;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
-  private planetHorizon: THREE.Mesh;
+  private shieldDome: THREE.Mesh;
+  private buildings: CityBuilding[] = [];
   private stars: THREE.Points;
   private rockTex: THREE.CanvasTexture;
+  private cityTex: THREE.CanvasTexture;
   private asteroids: AsteroidEntity[] = [];
   private beams: LaserBeam[] = [];
-  private sparks: BlastSpark[] = [];
+  private particles: DebrisParticle[] = [];
+  private rings: ShockRing[] = [];
   private rafId = 0;
   private disposed = false;
   private resizeObserver: ResizeObserver;
@@ -96,6 +133,7 @@ export class MeteorDefenseScene {
   private asteroidSpeedMult = 1;
   private lockedId: string | null = null;
   private active = false;
+  private cameraShake = 0;
 
   private onImpactCallback: (word: string, pan: number) => void;
   private onProjectionsCallback: (items: AsteroidProjection[]) => void;
@@ -109,6 +147,7 @@ export class MeteorDefenseScene {
     this.onImpactCallback = onImpact;
     this.onProjectionsCallback = onProjections;
     this.rockTex = createCraterRockTexture();
+    this.cityTex = createCityWindowTexture(0.35);
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 320);
@@ -117,7 +156,7 @@ export class MeteorDefenseScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMappingExposure = 1.25;
     this.renderer.domElement.style.display = "block";
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
@@ -125,60 +164,89 @@ export class MeteorDefenseScene {
     container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x02050d);
-    this.scene.fog = new THREE.FogExp2(0x02050d, 0.02);
+    this.scene.background = new THREE.Color(0x030611);
+    this.scene.fog = new THREE.FogExp2(0x030611, 0.018);
 
-    this.camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 120);
-    this.camera.position.set(0, 0.4, 11.2);
-    this.camera.lookAt(0, 0.4, 0);
+    this.camera = new THREE.PerspectiveCamera(56, width / height, 0.1, 140);
+    this.camera.position.set(0, 1.2, 12.2);
+    this.camera.lookAt(0, 0.2, 0);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.85,
-      0.5,
-      0.65,
+      0.9,
+      0.55,
+      0.62,
     );
     this.composer.addPass(this.bloomPass);
 
-    this.scene.add(new THREE.HemisphereLight(0x94a3b8, 0x0f172a, 0.8));
-    const sun = new THREE.DirectionalLight(0xfdba74, 2.5);
-    sun.position.set(7, 11, 7);
+    this.scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85));
+    const sun = new THREE.DirectionalLight(0xfdba74, 2.3);
+    sun.position.set(7, 12, 7);
     this.scene.add(sun);
 
-    const earthGlow = new THREE.PointLight(0x38bdf8, 22, 32);
-    earthGlow.position.set(0, -5, 4);
-    this.scene.add(earthGlow);
+    const cityGlow = new THREE.PointLight(0x38bdf8, 18, 28);
+    cityGlow.position.set(0, -3.2, 4);
+    this.scene.add(cityGlow);
 
-    const starCount = 620;
-    const pos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 44;
-      pos[i * 3 + 1] = (Math.random() - 0.5) * 28;
-      pos[i * 3 + 2] = -Math.random() * 28 - 4;
+    // Stars
+    const sCount = 580;
+    const sPos = new Float32Array(sCount * 3);
+    for (let i = 0; i < sCount; i++) {
+      sPos[i * 3] = (Math.random() - 0.5) * 46;
+      sPos[i * 3 + 1] = Math.random() * 24 - 4;
+      sPos[i * 3 + 2] = -Math.random() * 30 - 5;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const sGeo = new THREE.BufferGeometry();
+    sGeo.setAttribute("position", new THREE.BufferAttribute(sPos, 3));
     this.stars = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.08, opacity: 0.82, transparent: true }),
+      sGeo,
+      new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.08, opacity: 0.8, transparent: true }),
     );
     this.scene.add(this.stars);
 
-    // Earth Atmosphere Limb & Orbital Shield Horizon
-    this.planetHorizon = new THREE.Mesh(
-      new THREE.SphereGeometry(14.5, 48, 32),
-      new THREE.MeshPhysicalMaterial({
-        color: 0x0c4a6e,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.45,
-        roughness: 0.5,
-        metalness: 0.3,
+    // City Foundation Ground Plane
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 14),
+      new THREE.MeshStandardMaterial({ color: 0x070b14, roughness: 0.7 }),
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -4.3, 0);
+    this.scene.add(ground);
+
+    // Build 3D Metropolis Skyline across the bottom horizon
+    for (let i = 0; i < 28; i++) {
+      const h = 1.4 + Math.random() * 2.5;
+      const w = 0.65 + Math.random() * 0.65;
+      const d = 0.7 + Math.random() * 0.6;
+      const mat = new THREE.MeshStandardMaterial({
+        map: this.cityTex,
+        emissive: 0x1e293b,
+        emissiveIntensity: 0.35,
+        metalness: 0.5,
+        roughness: 0.35,
+      });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const x = -8.8 + (i / 27) * 17.6 + (Math.random() - 0.5) * 0.35;
+      const z = (Math.random() - 0.5) * 3.5;
+      m.position.set(x, -4.3 + h / 2, z);
+      this.buildings.push({ mesh: m, damaged: false, tiltTarget: 0, sinkY: 0 });
+      this.scene.add(m);
+    }
+
+    // Translucent Protective City Energy Dome over skyline
+    this.shieldDome = new THREE.Mesh(
+      new THREE.SphereGeometry(9.8, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2.6),
+      new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.16,
       }),
     );
-    this.planetHorizon.position.set(0, -17.9, -1);
-    this.scene.add(this.planetHorizon);
+    this.shieldDome.position.set(0, -5.8, 0);
+    this.scene.add(this.shieldDome);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
     this.resizeObserver.observe(container);
@@ -198,6 +266,18 @@ export class MeteorDefenseScene {
 
   public startWave(words: string[], speedMult: number, intervalSec: number): void {
     this.clearAsteroids();
+    // Restore city skyline cleanly
+    this.shieldDome.visible = true;
+    for (const b of this.buildings) {
+      b.damaged = false;
+      b.tiltTarget = 0;
+      b.sinkY = 0;
+      b.mesh.rotation.z = 0;
+      const mat = b.mesh.material as THREE.MeshStandardMaterial;
+      mat.emissive.setHex(0x1e293b);
+      mat.emissiveIntensity = 0.35;
+    }
+
     this.wordQueue = [...words];
     this.asteroidSpeedMult = speedMult;
     this.spawnInterval = intervalSec;
@@ -209,6 +289,56 @@ export class MeteorDefenseScene {
 
   public stop(): void {
     this.active = false;
+  }
+
+  public triggerCityCataclysm(): void {
+    this.active = false;
+    this.shieldDome.visible = false;
+    this.cameraShake = 0.7;
+    // Ruin multiple skyline buildings & unleash massive firestorm
+    this.buildings.forEach((b, idx) => {
+      b.damaged = true;
+      b.tiltTarget = (idx % 2 === 0 ? 1 : -1) * (0.15 + Math.random() * 0.28);
+      b.sinkY = 0.55;
+      const mat = b.mesh.material as THREE.MeshStandardMaterial;
+      mat.emissive.setHex(0xea580c);
+      mat.emissiveIntensity = 0.9;
+      if (idx % 3 === 0) {
+        this.spawnExplosion(b.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 0xf97316, 16);
+      }
+    });
+    this.spawnShockRing(new THREE.Vector3(0, -2.5, 1), 0xf97316);
+  }
+
+  private damageCityAt(xPos: number): void {
+    this.cameraShake = 0.35;
+    this.spawnShockRing(new THREE.Vector3(xPos, -2.6, 0.5), 0xf43f5e);
+    // Find nearest undamaged buildings to strike & tilt
+    for (const b of this.buildings) {
+      if (Math.abs(b.mesh.position.x - xPos) < 2.4 && !b.damaged) {
+        b.damaged = true;
+        b.tiltTarget = (Math.random() - 0.5) * 0.36;
+        b.sinkY = 0.35;
+        const mat = b.mesh.material as THREE.MeshStandardMaterial;
+        mat.emissive.setHex(0x991b1b);
+        mat.emissiveIntensity = 0.7;
+      }
+    }
+  }
+
+  private spawnShockRing(origin: THREE.Vector3, hex: number): void {
+    const m = new THREE.Mesh(
+      new THREE.RingGeometry(0.3, 0.48, 40),
+      new THREE.MeshBasicMaterial({
+        color: hex,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.95,
+      }),
+    );
+    m.position.copy(origin);
+    this.scene.add(m);
+    this.rings.push({ mesh: m, scale: 1, opacity: 0.95 });
   }
 
   private clearAsteroids(): void {
@@ -226,21 +356,21 @@ export class MeteorDefenseScene {
     if (!nextWord) return;
 
     const mesh = new THREE.Mesh(
-      createDisplacedRockGeometry(0.68),
+      createDisplacedRockGeometry(0.7),
       new THREE.MeshStandardMaterial({
         map: this.rockTex,
         bumpMap: this.rockTex,
-        bumpScale: 0.14,
+        bumpScale: 0.16,
         emissive: 0x9a3412,
-        emissiveIntensity: 0.35,
-        roughness: 0.85,
-        metalness: 0.15,
+        emissiveIntensity: 0.4,
+        roughness: 0.82,
+        metalness: 0.18,
       }),
     );
     mesh.position.set(
       (Math.random() - 0.5) * 10.5,
-      5.0 + Math.random() * 1.1,
-      (Math.random() - 0.5) * 2.2,
+      5.2 + Math.random() * 1.1,
+      (Math.random() - 0.5) * 1.8,
     );
     this.scene.add(mesh);
 
@@ -251,8 +381,8 @@ export class MeteorDefenseScene {
       mesh,
       speed: (0.014 + Math.random() * 0.008) * this.asteroidSpeedMult,
       rotVel: new THREE.Vector2(
-        0.012 + Math.random() * 0.018,
-        0.012 + Math.random() * 0.018,
+        0.014 + Math.random() * 0.02,
+        0.014 + Math.random() * 0.02,
       ),
     });
   }
@@ -294,12 +424,19 @@ export class MeteorDefenseScene {
     target.typedLen += 1;
     const pan = Math.max(-0.9, Math.min(0.9, target.mesh.position.x / 5.5));
     this.fireLaserTo(target.mesh.position);
-    (target.mesh.material as THREE.MeshStandardMaterial).emissive.setHex(
-      0x0284c7,
-    );
+
+    // Progressive fracture feedback ("meteor yopilib buzila boshlasin"):
+    // chips shards off asteroid and intensifies blue/white core glow!
+    const frac = target.typedLen / Math.max(1, target.word.length);
+    target.mesh.scale.setScalar(1 - frac * 0.25);
+    const mat = target.mesh.material as THREE.MeshStandardMaterial;
+    mat.emissive.setHex(0x38bdf8);
+    mat.emissiveIntensity = 0.5 + frac * 1.4;
+    this.spawnExplosion(target.mesh.position, 0x38bdf8, 5);
 
     if (target.typedLen >= target.word.length) {
-      this.spawnExplosion(target.mesh.position, 0x38bdf8);
+      this.spawnExplosion(target.mesh.position, 0xfbbf24, 22);
+      this.spawnExplosion(target.mesh.position, 0x38bdf8, 12);
       this.scene.remove(target.mesh);
       target.mesh.geometry.dispose();
       (target.mesh.material as THREE.Material).dispose();
@@ -322,31 +459,30 @@ export class MeteorDefenseScene {
   }
 
   private fireLaserTo(dest: THREE.Vector3): void {
-    const points = [new THREE.Vector3(0, -3.7, 4.5), dest.clone()];
-    const geo = new THREE.BufferGeometry().setFromPoints(points);
+    const points = [new THREE.Vector3(0, -3.5, 4.5), dest.clone()];
     const line = new THREE.Line(
-      geo,
+      new THREE.BufferGeometry().setFromPoints(points),
       new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 1 }),
     );
     this.scene.add(line);
     this.beams.push({ line, life: 1 });
   }
 
-  private spawnExplosion(origin: THREE.Vector3, hex: number): void {
-    const geo = new THREE.IcosahedronGeometry(0.1, 0);
-    for (let i = 0; i < 20; i++) {
+  private spawnExplosion(origin: THREE.Vector3, hex: number, count: number): void {
+    const geo = new THREE.IcosahedronGeometry(0.11, 0);
+    for (let i = 0; i < count; i++) {
       const m = new THREE.Mesh(
         geo,
         new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 1 }),
       );
       m.position.copy(origin);
       this.scene.add(m);
-      this.sparks.push({
+      this.particles.push({
         mesh: m,
         vel: new THREE.Vector3(
-          (Math.random() - 0.5) * 0.24,
-          (Math.random() - 0.5) * 0.24,
-          (Math.random() - 0.5) * 0.24,
+          (Math.random() - 0.5) * 0.26,
+          (Math.random() - 0.5) * 0.26 + 0.04,
+          (Math.random() - 0.5) * 0.26,
         ),
         life: 1,
       });
@@ -358,7 +494,19 @@ export class MeteorDefenseScene {
     this.rafId = window.requestAnimationFrame(this.animate);
 
     this.stars.rotation.z += 0.0003;
-    this.planetHorizon.rotation.y += 0.0012;
+    this.shieldDome.rotation.y += 0.002;
+    this.cameraShake *= 0.85;
+    this.camera.position.x = (Math.random() - 0.5) * this.cameraShake;
+    this.camera.position.y = 1.2 + (Math.random() - 0.5) * this.cameraShake;
+
+    // Animate damaged skyscraper tilts smoothly
+    for (const b of this.buildings) {
+      if (b.damaged) {
+        b.mesh.rotation.z += (b.tiltTarget - b.mesh.rotation.z) * 0.08;
+        b.mesh.position.y -= b.sinkY * 0.02;
+        b.sinkY *= 0.92;
+      }
+    }
 
     if (this.active) {
       this.spawnTimer -= 0.016;
@@ -377,9 +525,10 @@ export class MeteorDefenseScene {
       a.mesh.rotation.x += a.rotVel.x;
       a.mesh.rotation.y += a.rotVel.y;
 
-      if (a.mesh.position.y <= -3.3) {
+      if (a.mesh.position.y <= -2.1) {
         const pan = Math.max(-0.9, Math.min(0.9, a.mesh.position.x / 5.5));
-        this.spawnExplosion(a.mesh.position, 0xf43f5e);
+        this.damageCityAt(a.mesh.position.x);
+        this.spawnExplosion(a.mesh.position, 0xf97316, 22);
         this.scene.remove(a.mesh);
         a.mesh.geometry.dispose();
         (a.mesh.material as THREE.Material).dispose();
@@ -395,7 +544,7 @@ export class MeteorDefenseScene {
         word: a.word,
         typedLen: a.typedLen,
         screenX: Math.max(8, Math.min(92, (v.x * 0.5 + 0.5) * 100)),
-        screenY: Math.max(12, Math.min(82, (-v.y * 0.5 + 0.5) * 100)),
+        screenY: Math.max(12, Math.min(78, (-v.y * 0.5 + 0.5) * 100)),
         locked: this.lockedId === a.id,
       });
     }
@@ -415,16 +564,31 @@ export class MeteorDefenseScene {
       }
     }
 
-    for (let i = this.sparks.length - 1; i >= 0; i--) {
-      const sp = this.sparks[i];
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const sp = this.particles[i];
       if (!sp) continue;
       sp.mesh.position.add(sp.vel);
-      sp.life -= 0.05;
+      sp.life -= 0.04;
       (sp.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, sp.life);
       if (sp.life <= 0) {
         this.scene.remove(sp.mesh);
         (sp.mesh.material as THREE.Material).dispose();
-        this.sparks.splice(i, 1);
+        this.particles.splice(i, 1);
+      }
+    }
+
+    for (let i = this.rings.length - 1; i >= 0; i--) {
+      const r = this.rings[i];
+      if (!r) continue;
+      r.scale += 0.35;
+      r.opacity -= 0.045;
+      r.mesh.scale.setScalar(r.scale);
+      (r.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, r.opacity);
+      if (r.opacity <= 0) {
+        this.scene.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        (r.mesh.material as THREE.Material).dispose();
+        this.rings.splice(i, 1);
       }
     }
 
@@ -437,6 +601,7 @@ export class MeteorDefenseScene {
     this.resizeObserver.disconnect();
     this.clearAsteroids();
     this.rockTex.dispose();
+    this.cityTex.dispose();
     this.composer.dispose();
     this.renderer.dispose();
   }

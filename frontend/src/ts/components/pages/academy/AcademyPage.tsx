@@ -548,224 +548,147 @@ export function AcademyPage(): JSXElement {
 
   return (
     <Page id="academy">
-      {/* UNIFIED EDITORIAL STUDIO INSTRUMENT (NO CLUNKY STACKED BOXES) */}
+      {/* SPACIOUS THEME-SYNCED ACADEMY STUDIO (LIGHT/DARK COHESIVE + ORANGE ACCENT) */}
       <Show when={!activeLesson()}>
-        <div class="mx-auto w-full max-w-7xl pb-16">
-          <div class="relative overflow-hidden rounded-[28px] border border-indigo-500/25 bg-gradient-to-br from-[#060a17] via-[#0c142b] to-[#070b18] text-white shadow-[0_30px_80px_rgba(6,10,23,0.45)]">
-            {/* Ambient Gradient Orbs */}
-            <div class="pointer-events-none absolute -top-24 -left-20 h-72 w-72 rounded-full bg-indigo-600/20 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-cyan-500/15 blur-3xl"></div>
+        <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
+          {/* Clean Top Strip (Zero dark slab clash in light mode) */}
+          <div class="flex flex-col justify-between gap-4 rounded-3xl border border-sub/15 bg-bg p-6 shadow-sm sm:flex-row sm:items-center sm:p-7">
+            <div>
+              <span class="text-[11px] font-black tracking-wider text-main uppercase">
+                10 Barmoq Akademiyasi
+              </span>
+              <h1 class="mt-0.5 text-2xl font-black tracking-tight text-text sm:text-3xl">
+                {selectedLesson().order}-dars · {selectedLesson().title}
+              </h1>
+            </div>
 
-            <div class="relative z-10 grid lg:grid-cols-12">
-              {/* LEFT RAIL: Compact Telemetry + Language + Continuous Skill Path */}
-              <aside class="flex flex-col gap-5 border-b border-white/10 bg-white/[0.02] p-5 sm:p-6 lg:col-span-4 lg:border-r lg:border-b-0">
-                <div>
-                  <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-400/10 px-3 py-1 text-[10px] font-black tracking-wider text-cyan-300 uppercase">
-                    <Fa icon="fa-graduation-cap" />
-                    <span>10 Barmoq Akademiyasi</span>
-                  </div>
-                  <h1 class="text-xl font-black tracking-tight text-white sm:text-2xl">
-                    Ko&apos;r-ko&apos;rona yozish yo&apos;li
-                  </h1>
+            <div class="flex flex-wrap items-center gap-3">
+              {/* Language Switch */}
+              <div class="inline-flex rounded-xl border border-sub/20 bg-sub-alt/30 p-1 text-xs font-bold">
+                <For
+                  each={[
+                    { id: "uzbek" as const, label: "O'zbek" },
+                    { id: "english" as const, label: "English" },
+                    { id: "russian" as const, label: "Русский" },
+                  ]}
+                >
+                  {(t) => (
+                    <button
+                      type="button"
+                      onClick={() => setLang(t.id)}
+                      class={cn(
+                        "rounded-lg px-3 py-1.5 transition-all",
+                        lang() === t.id
+                          ? "bg-main font-black text-bg shadow-xs"
+                          : "bg-transparent! text-sub hover:text-text",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  )}
+                </For>
+              </div>
 
-                  {/* Compact KPI Row */}
-                  <div class="mt-4 grid grid-cols-3 gap-2">
-                    <div class="rounded-xl border border-white/10 bg-black/30 p-2.5 text-center">
-                      <div class="text-lg font-black text-cyan-300 tabular-nums">
-                        {langCompletedCount()}/{langLessons().length}
-                      </div>
-                      <div class="text-[10px] font-semibold text-slate-400">
-                        Darslar
-                      </div>
-                    </div>
-                    <div class="rounded-xl border border-white/10 bg-black/30 p-2.5 text-center">
-                      <div class="text-lg font-black text-emerald-300 tabular-nums">
-                        {avgBestWpm() || "—"}
-                      </div>
-                      <div class="text-[10px] font-semibold text-slate-400">
-                        WPM
-                      </div>
-                    </div>
-                    <div class="rounded-xl border border-white/10 bg-black/30 p-2.5 text-center">
-                      <div class="text-lg font-black text-amber-300 tabular-nums">
-                        {totalStarsEarned()}★
-                      </div>
-                      <div class="text-[10px] font-semibold text-slate-400">
-                        Yulduzlar
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Language Switcher */}
-                <div class="grid grid-cols-3 rounded-xl border border-white/10 bg-black/40 p-1 text-xs font-bold">
-                  <For
-                    each={[
-                      { id: "uzbek" as const, label: "O'zbek" },
-                      { id: "english" as const, label: "English" },
-                      { id: "russian" as const, label: "Русский" },
-                    ]}
-                  >
-                    {(t) => (
-                      <button
-                        type="button"
-                        onClick={() => setLang(t.id)}
-                        class={cn(
-                          "rounded-lg py-1.5 transition-all",
-                          lang() === t.id
-                            ? "bg-gradient-to-r from-cyan-500 to-indigo-500 font-black text-white shadow-sm"
-                            : "bg-transparent! text-slate-300 hover:bg-white/10! hover:text-white",
-                        )}
-                      >
-                        {t.label}
-                      </button>
-                    )}
-                  </For>
-                </div>
-
-                {/* Connected Vertical Curriculum Timeline */}
-                <div class="flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-1">
-                  <For each={langLessons()}>
-                    {(lesson) => {
-                      const rec = () => progress()[lesson.id];
-                      const isSel = () => selectedLesson().id === lesson.id;
-                      return (
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLessonId(lesson.id)}
-                          class={cn(
-                            "flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-all",
-                            isSel()
-                              ? "border-cyan-400/70 bg-gradient-to-r from-indigo-600/80 to-cyan-600/70 text-white shadow-md shadow-cyan-500/15"
-                              : rec()
-                                ? "border-emerald-500/25 bg-emerald-500/10 text-slate-100 hover:border-emerald-400/50"
-                                : "border-white/10 bg-transparent! text-slate-300 hover:border-white/25 hover:bg-white/5!",
-                          )}
-                        >
-                          <div class="flex min-w-0 items-center gap-2.5">
-                            <span
-                              class={cn(
-                                "grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[11px] font-black tabular-nums",
-                                isSel()
-                                  ? "bg-white text-indigo-900"
-                                  : rec()
-                                    ? "bg-emerald-500 text-slate-950"
-                                    : "bg-white/10 text-slate-300",
-                              )}
-                            >
-                              <Show when={rec()} fallback={lesson.order}>
-                                <Fa icon="fa-check" />
-                              </Show>
-                            </span>
-                            <div class="min-w-0">
-                              <div class="truncate text-xs font-black">
-                                {lesson.order}-dars · {lesson.title}
-                              </div>
-                              <div class="truncate text-[10px] text-slate-400">
-                                {lesson.keys.slice(0, 5).join(" ")}
-                              </div>
-                            </div>
-                          </div>
-                          <Show when={rec()}>
-                            {(r) => (
-                              <span class="shrink-0 text-[10px] font-black text-amber-300 tabular-nums">
-                                {r().bestWpm}wpm
-                              </span>
-                            )}
-                          </Show>
-                        </button>
-                      );
-                    }}
-                  </For>
-                </div>
-
-                {/* Bottom Quick Portals */}
-                <div class="mt-auto flex flex-wrap gap-2 border-t border-white/10 pt-3">
-                  <a
-                    href="/games"
-                    router-link
-                    class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 py-2 text-[11px] font-black text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-slate-950"
-                  >
-                    <Fa icon="fa-gamepad" />
-                    <span>3D O&apos;yinlar</span>
-                  </a>
-                  <a
-                    href="/certificates"
-                    router-link
-                    class="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-blue-400/35 bg-blue-500/15 py-2 text-[11px] font-black text-blue-200 transition-colors hover:bg-blue-500 hover:text-white"
-                  >
-                    <Fa icon="fa-certificate" />
-                    <span>Sertifikat</span>
-                  </a>
-                </div>
-              </aside>
-
-              {/* RIGHT STAGE: Active Lesson Launchpad + Live Laptop Keyboard */}
-              <div class="flex flex-col justify-between gap-5 p-5 sm:p-7 lg:col-span-8">
-                <Show when={selectedLesson()}>
-                  {(lesson) => {
-                    const rec = () => progress()[lesson().id];
-                    return (
-                      <>
-                        <div class="flex flex-col justify-between gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-center">
-                          <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                              <span class="rounded-lg bg-indigo-500/25 px-2.5 py-1 text-[11px] font-black text-indigo-200">
-                                {lesson().order}-BOSQICH · {lesson().level}
-                              </span>
-                              <span class="rounded-lg bg-cyan-500/20 px-2.5 py-1 text-[11px] font-bold text-cyan-300">
-                                Maqsad: {lesson().targetWpm}+ WPM ·{" "}
-                                {lesson().targetAcc}%
-                              </span>
-                              <Show when={rec()}>
-                                {(r) => (
-                                  <span class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-black text-emerald-300">
-                                    Rekord: {r().bestWpm} WPM ({r().stars}★)
-                                  </span>
-                                )}
-                              </Show>
-                            </div>
-                            <h2 class="mt-2 text-2xl font-black text-white sm:text-3xl">
-                              {lesson().title}
-                            </h2>
-                            <p class="mt-1 text-sm text-slate-300">
-                              {lesson().subtitle}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => startLesson(lesson())}
-                            class="inline-flex shrink-0 items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-600 px-7 py-4 text-sm font-black text-white shadow-xl shadow-cyan-500/25 transition-all hover:scale-[1.02] hover:opacity-95"
-                          >
-                            <Fa icon="fa-play" />
-                            <span>
-                              {rec() ? "Mashqni Boshlash" : "Darsni boshlash →"}
-                            </span>
-                          </button>
-                        </div>
-
-                        {/* Preview Sample Text Bar */}
-                        <div class="rounded-2xl border border-white/10 bg-black/35 px-5 py-4 font-mono text-base tracking-wide text-slate-200 sm:text-lg">
-                          <span class="mr-2 text-[11px] font-bold tracking-wider text-cyan-400 uppercase">
-                            Matn:
-                          </span>
-                          {lesson().text}
-                        </div>
-
-                        {/* Default MacBook / Ultrabook Aluminum Keyboard */}
-                        <LaptopKeyboard
-                          language={lesson().language}
-                          highlightKeys={lesson().keys}
-                          size="md"
-                        />
-                      </>
-                    );
-                  }}
-                </Show>
+              <div class="rounded-xl border border-sub/15 bg-sub-alt/25 px-3.5 py-2 text-xs font-bold tabular-nums text-text">
+                {langCompletedCount()}/{langLessons().length} dars ·{" "}
+                <span class="text-main">{avgBestWpm() || 0} WPM</span> ·{" "}
+                <span class="text-amber-500">{totalStarsEarned()}★</span>
               </div>
             </div>
           </div>
+
+          {/* Horizontal Lesson Number Rail (Clean & Airy) */}
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <For each={langLessons()}>
+              {(lesson) => {
+                const rec = () => progress()[lesson.id];
+                const isSel = () => selectedLesson().id === lesson.id;
+                return (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLessonId(lesson.id)}
+                    class={cn(
+                      "flex shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition-all",
+                      isSel()
+                        ? "border-main bg-main text-bg shadow-md shadow-main/25"
+                        : rec()
+                          ? "border-emerald-500/35 bg-emerald-500/10 text-text hover:border-emerald-500"
+                          : "border-sub/20 bg-bg text-sub hover:border-main/40 hover:text-text",
+                    )}
+                  >
+                    <Show when={rec()} fallback={<span>{lesson.order}</span>}>
+                      <Fa icon="fa-check" />
+                    </Show>
+                    <span class="whitespace-nowrap">{lesson.order}-dars</span>
+                  </button>
+                );
+              }}
+            </For>
+          </div>
+
+          {/* Spacious Launchpad + Theme-Adaptive Laptop Keyboard */}
+          <Show when={selectedLesson()}>
+            {(lesson) => {
+              const rec = () => progress()[lesson().id];
+              return (
+                <div class="flex flex-col gap-6 rounded-3xl border border-sub/15 bg-bg p-6 shadow-sm sm:p-8">
+                  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
+                      <span class="rounded-lg bg-main/15 px-3 py-1 font-black text-main">
+                        Maqsad: {lesson().targetWpm}+ WPM · {lesson().targetAcc}%
+                      </span>
+                      <Show when={rec()}>
+                        {(r) => (
+                          <span class="rounded-lg bg-emerald-500/15 px-3 py-1 font-black text-emerald-600">
+                            Rekord: {r().bestWpm} WPM ({r().stars}★)
+                          </span>
+                        )}
+                      </Show>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <a
+                        href="/games"
+                        router-link
+                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
+                      >
+                        3D O&apos;yinlar
+                      </a>
+                      <a
+                        href="/certificates"
+                        router-link
+                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
+                      >
+                        Sertifikat
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => startLesson(lesson())}
+                        class="inline-flex items-center gap-2.5 rounded-2xl bg-main px-7 py-3 text-sm font-black text-bg shadow-lg shadow-main/25 transition-all hover:opacity-90"
+                      >
+                        <Fa icon="fa-play" />
+                        <span>
+                          {rec() ? "Mashqni Boshlash" : "Darsni boshlash →"}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Clean Practice Text Preview */}
+                  <div class="rounded-2xl border border-sub/15 bg-sub-alt/25 px-6 py-5 font-mono text-lg tracking-wide text-text sm:text-xl">
+                    {lesson().text}
+                  </div>
+
+                  {/* Theme-Synced Default Laptop Keyboard */}
+                  <LaptopKeyboard
+                    language={lesson().language}
+                    highlightKeys={lesson().keys}
+                    size="md"
+                  />
+                </div>
+              );
+            }}
+          </Show>
         </div>
       </Show>
 

@@ -197,8 +197,8 @@ function createSculptedSupercar(paintHex: number, trimHex: number): CarRig {
     group.add(flame);
   }
 
-  // Compact realistic scale so highway looks spacious and realistic ("poygani kichraytir")
-  group.scale.setScalar(0.68);
+  // Compact nimble scale so supercar sits crisply ahead cleanly above visor
+  group.scale.setScalar(0.55);
   return { group, wheels, flames };
 }
 
@@ -488,28 +488,28 @@ export class CyberRaceScene {
       f.scale.set(1, flameLen, 1);
     }
 
-    // Player Car sits in lane -1.45, steering & banking cleanly into turns
+    // Player Car rides ahead clearly in open forward lead lane above visor
     const jitterX =
       this.state.errorJitter > 0.04
         ? Math.sin(performance.now() * 0.12) * 0.16 * this.state.errorJitter
         : 0;
-    const pZ = 0.6;
+    const pZ = 0.2;
     const pWorldZ = playerWorldZ - pZ;
     this.playerCar.group.position.set(
-      this.getCurveX(pWorldZ) - baseRoadX - 1.45 + jitterX,
+      this.getCurveX(pWorldZ) - baseRoadX + jitterX,
       0,
       pZ,
     );
     this.playerCar.group.rotation.y = -this.getCurveSlope(pWorldZ) * 0.9;
     this.playerCar.group.rotation.z = -baseSlope * 0.45 - jitterX * 0.25;
 
-    // Position 3 Rivals dynamically along the curving S-bend track
-    const botLanes = [-3.9, 1.45, 3.9];
-    const scaleTrack = 64;
+    // Rivals chase cleanly behind by default unless player stalls, staying on side lanes
+    const botLanes = [-3.4, 2.9, -1.9];
+    const scaleTrack = 72;
     this.botCars.forEach((bot, idx) => {
       const botProg = this.state.botsProgress[idx] ?? 0;
-      const diff = botProg - this.state.playerProgress;
-      const zPos = Math.max(-72, Math.min(7.5, pZ - diff * scaleTrack));
+      const diff = botProg - this.state.playerProgress - 0.045;
+      const zPos = Math.max(-72, Math.min(8.5, pZ - diff * scaleTrack));
       const bWorldZ = playerWorldZ - zPos;
       bot.group.position.set(
         this.getCurveX(bWorldZ) - baseRoadX + (botLanes[idx] ?? 0),
@@ -520,18 +520,18 @@ export class CyberRaceScene {
       bot.group.rotation.z = -this.getCurveSlope(bWorldZ) * 0.35;
     });
 
-    // Camera dynamically leans into corners + widens FOV blur with speed
+    // Dynamic low chase camera framed clearly above bottom visor
     const targetFov = this.state.nitroActive
       ? 78
       : Math.min(73, 58 + this.state.wpm * 0.15);
     this.camera.fov += (targetFov - this.camera.fov) * 0.08;
     this.camera.updateProjectionMatrix();
 
-    const lookWorldZ = playerWorldZ + 22;
-    this.camera.position.set(-1.1 + baseSlope * 1.4, 2.35, 5.2);
+    const lookWorldZ = playerWorldZ + 26;
+    this.camera.position.set(baseSlope * 1.2, 2.55, 5.4);
     this.camera.lookAt(
-      this.getCurveX(lookWorldZ) - baseRoadX - 0.5,
-      0.7,
+      this.getCurveX(lookWorldZ) - baseRoadX,
+      0.25,
       -22,
     );
 

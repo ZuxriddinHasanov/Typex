@@ -402,27 +402,27 @@ export function CertificatesPage(): JSXElement {
       {/* OFFICIAL MINIMALIST EXECUTIVE CREDENTIAL CENTER (NO RAINBOW CLUTTER / NO TEXT WALLS) */}
       <Show when={!examActive()}>
         <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-16">
-          {/* Disciplined Deep Navy Header */}
-          <div class="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-[#090e1b] p-6 text-white shadow-2xl sm:p-8 lg:flex-row lg:items-center">
+          {/* Cohesive Theme-Matched Header (Light/Dark Synced + Orange Main) */}
+          <div class="flex flex-col justify-between gap-5 rounded-3xl border border-sub/15 bg-bg p-6 shadow-sm sm:p-8 lg:flex-row lg:items-center">
             <div>
-              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-slate-700 bg-slate-800/70 px-3 py-1 text-[10px] font-black tracking-wider text-slate-300 uppercase">
-                <Fa icon="fa-award" class="text-blue-400" />
+              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-main/25 bg-main/10 px-3 py-1 text-[10px] font-black tracking-wider text-main uppercase">
+                <Fa icon="fa-award" />
                 <span>TypeX · Rasmiy Attestatsiya</span>
               </div>
-              <h1 class="text-2xl font-black tracking-tight text-white sm:text-3xl">
+              <h1 class="text-2xl font-black tracking-tight text-text sm:text-3xl">
                 Rasmiy WPM Sertifikat Imtihoni
               </h1>
             </div>
 
-            <div class="inline-flex rounded-xl border border-white/10 bg-black/40 p-1 text-xs font-bold">
+            <div class="inline-flex rounded-xl border border-sub/20 bg-sub-alt/30 p-1 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setTab("exam")}
                 class={cn(
                   "flex items-center gap-2 rounded-lg px-4 py-2 transition-all",
                   tab() === "exam"
-                    ? "bg-blue-600 font-black text-white"
-                    : "bg-transparent! text-slate-300 hover:text-white",
+                    ? "bg-main font-black text-bg shadow-xs"
+                    : "bg-transparent! text-sub hover:text-text",
                 )}
               >
                 <Fa icon="fa-keyboard" />
@@ -434,8 +434,8 @@ export function CertificatesPage(): JSXElement {
                 class={cn(
                   "flex items-center gap-2 rounded-lg px-4 py-2 transition-all",
                   tab() === "list"
-                    ? "bg-blue-600 font-black text-white"
-                    : "bg-transparent! text-slate-300 hover:text-white",
+                    ? "bg-main font-black text-bg shadow-xs"
+                    : "bg-transparent! text-sub hover:text-text",
                 )}
               >
                 <Fa icon="fa-certificate" />
@@ -447,8 +447,8 @@ export function CertificatesPage(): JSXElement {
                 class={cn(
                   "flex items-center gap-2 rounded-lg px-4 py-2 transition-all",
                   tab() === "verify"
-                    ? "bg-blue-600 font-black text-white"
-                    : "bg-transparent! text-slate-300 hover:text-white",
+                    ? "bg-main font-black text-bg shadow-xs"
+                    : "bg-transparent! text-sub hover:text-text",
                 )}
               >
                 <Fa icon="fa-shield-alt" />
@@ -489,7 +489,7 @@ export function CertificatesPage(): JSXElement {
             {/* Concise 4-Metric Criteria Strip (No Bloated Text Paragraphs) */}
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div class="rounded-2xl border border-sub/15 bg-bg p-4 text-center shadow-xs">
-                <div class="text-lg font-black text-blue-600">30+ WPM</div>
+                <div class="text-lg font-black text-main">30+ WPM</div>
                 <div class="mt-0.5 text-[11px] font-semibold text-sub">
                   Minimal tezlik
                 </div>
@@ -555,8 +555,8 @@ export function CertificatesPage(): JSXElement {
                           class={cn(
                             "rounded-xl border py-3 text-xs font-black transition-all",
                             examLang() === l.id
-                              ? "border-blue-600 bg-blue-600 text-white"
-                              : "border-sub/20 bg-sub-alt/20 text-text hover:border-blue-500/40",
+                              ? "border-main bg-main text-bg"
+                              : "border-sub/20 bg-sub-alt/20 text-text hover:border-main/40",
                           )}
                         >
                           {l.label}
@@ -569,7 +569,7 @@ export function CertificatesPage(): JSXElement {
 
               <button
                 type="submit"
-                class="flex w-full items-center justify-center gap-3 rounded-2xl bg-blue-600 px-6 py-4 text-sm font-black text-white shadow-lg shadow-blue-600/20 transition-colors hover:bg-blue-500"
+                class="flex w-full items-center justify-center gap-3 rounded-2xl bg-main px-6 py-4 text-sm font-black text-bg shadow-lg shadow-main/20 transition-opacity hover:opacity-90"
               >
                 <Fa icon="fa-play" />
                 <span>60 Soniyalik Rasmiy Imtihonni Boshlash</span>
@@ -863,7 +863,7 @@ export function CertificatesPage(): JSXElement {
             />
 
             <Show when={!inputFocused() && typed().length === 0}>
-              <div class="mb-6 rounded-full bg-blue-600 px-4 py-1.5 text-xs font-black text-white shadow-sm">
+              <div class="mb-6 rounded-full bg-main px-4 py-1.5 text-xs font-black text-bg shadow-sm">
                 Yozishni boshlang — 60s taymer avtomatik ketadi
               </div>
             </Show>
@@ -898,7 +898,7 @@ export function CertificatesPage(): JSXElement {
                               state() === "wrong" &&
                                 "bg-rose-600 font-bold text-white",
                               state() === "current" &&
-                                "border-l-2 border-blue-600 bg-blue-500/15 font-bold text-blue-600",
+                                "border-l-2 border-main bg-main/15 font-bold text-main",
                               state() === "pending" && "text-sub/40",
                             )}
                           >

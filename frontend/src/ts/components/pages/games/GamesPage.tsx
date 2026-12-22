@@ -342,6 +342,21 @@ export function GamesPage(): JSXElement {
     });
   });
 
+  let cataclysmTimer = 0;
+  const clearMeteorLossTimer = () => window.clearTimeout(cataclysmTimer);
+  const showMeteorLossOverlay = (snapScore: number, snapDestroyed: number) => {
+    window.clearTimeout(cataclysmTimer);
+    cataclysmTimer = window.setTimeout(
+      () =>
+        setMeteorOutcome({
+          won: false,
+          score: snapScore,
+          destroyed: snapDestroyed,
+        }),
+      950,
+    );
+  };
+
   // Mount Three.js Meteor Defense Scene
   createEffect(() => {
     if (getActivePage() !== "games" || activeGame() !== "meteor") return;
@@ -361,19 +376,19 @@ export function GamesPage(): JSXElement {
           setMeteorHearts((h) => {
             const rem = Math.max(0, h - 1);
             if (rem === 0) {
-              scene.stop();
-              setMeteorOutcome({
-                won: false,
-                score: meteorScore(),
-                destroyed: meteorDestroyed(),
-              });
+              const snapScore = meteorScore();
+              const snapDestroyed = meteorDestroyed();
+              const snapWave = meteorTotalWave();
+              scene.triggerCityCataclysm();
+              playExplosion8D(effVol, 0);
               recordScore(
                 "meteor",
-                meteorDestroyed() * 5,
-                meteorScore(),
+                snapDestroyed * 5,
+                snapScore,
                 false,
-                `${meteorDestroyed()}/${meteorTotalWave()}`,
+                `${snapDestroyed}/${snapWave}`,
               );
+              showMeteorLossOverlay(snapScore, snapDestroyed);
             }
             return rem;
           });
@@ -385,6 +400,7 @@ export function GamesPage(): JSXElement {
     scene.startWave(words, preset.meteorSpeed, preset.meteorInterval);
 
     onCleanup(() => {
+      clearMeteorLossTimer();
       scene.dispose();
       if (meteorScene === scene) meteorScene = undefined;
     });
@@ -748,22 +764,22 @@ export function GamesPage(): JSXElement {
 
   return (
     <Page id="games">
-      {/* CLEAN OFFICIAL EXECUTIVE 3D GAME LAUNCHER */}
+      {/* THEME-UNIFIED 3D GAME LAUNCHER */}
       <Show when={activeGame() === null}>
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-          <div class="flex flex-col justify-between gap-5 rounded-3xl border border-slate-800 bg-[#070b15] p-6 text-white shadow-2xl sm:p-8 lg:flex-row lg:items-center">
+          <div class="flex flex-col justify-between gap-5 rounded-3xl border border-sub/15 bg-sub-alt/40 p-6 shadow-sm sm:p-8 lg:flex-row lg:items-center">
             <div>
-              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-black tracking-wider text-blue-300 uppercase">
+              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-main/25 bg-main/10 px-3 py-1 text-[10px] font-black tracking-wider text-main uppercase">
                 <Fa icon="fa-vr-cardboard" />
                 <span>3D WebGL · 8D Stereo</span>
               </div>
-              <h1 class="text-2xl font-black tracking-tight text-white sm:text-4xl">
+              <h1 class="text-2xl font-black tracking-tight text-text sm:text-4xl">
                 3D Yozuv O&apos;yinlari
               </h1>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-              <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
+              <div class="inline-flex rounded-xl border border-sub/15 bg-bg p-1 text-xs font-bold">
                 <For
                   each={[
                     { id: "uzbek" as const, label: "O'zbek" },
@@ -778,8 +794,8 @@ export function GamesPage(): JSXElement {
                       class={cn(
                         "rounded-lg px-3 py-1.5 transition-all",
                         lang() === l.id
-                          ? "bg-blue-600 font-black text-white"
-                          : "bg-transparent! text-slate-300 hover:text-white",
+                          ? "bg-main font-black text-bg shadow-xs"
+                          : "bg-transparent! text-sub hover:text-text",
                       )}
                     >
                       {l.label}
@@ -788,7 +804,7 @@ export function GamesPage(): JSXElement {
                 </For>
               </div>
 
-              <div class="inline-flex rounded-xl border border-white/15 bg-black/40 p-1 text-xs font-bold">
+              <div class="inline-flex rounded-xl border border-sub/15 bg-bg p-1 text-xs font-bold">
                 <For
                   each={[
                     { id: "easy" as const, label: "Oson" },
@@ -803,8 +819,8 @@ export function GamesPage(): JSXElement {
                       class={cn(
                         "rounded-lg px-3 py-1.5 transition-all",
                         difficulty() === d.id
-                          ? "bg-slate-200 font-black text-slate-950"
-                          : "bg-transparent! text-slate-300 hover:text-white",
+                          ? "bg-text font-black text-bg shadow-xs"
+                          : "bg-transparent! text-sub hover:text-text",
                       )}
                     >
                       {d.label}
@@ -836,24 +852,24 @@ export function GamesPage(): JSXElement {
                     : "race") as GameId;
 
                 return (
-                  <div class="flex flex-col justify-between rounded-3xl border border-slate-800 bg-[#090e1b] p-6 text-white shadow-xl transition-all hover:-translate-y-1 hover:border-blue-500/50">
+                  <div class="flex flex-col justify-between rounded-3xl border border-sub/15 bg-sub-alt/35 p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-main/40">
                     <div>
                       <div class="mb-4 flex items-center justify-between">
-                        <span class="grid h-11 w-11 place-items-center rounded-xl bg-blue-600/20 text-lg text-blue-400">
+                        <span class="grid h-11 w-11 place-items-center rounded-xl bg-main/15 text-lg text-main">
                           <Fa icon={icon()} />
                         </span>
-                        <span class="rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1 text-[10px] font-bold text-slate-300 uppercase">
+                        <span class="rounded-full border border-sub/15 bg-bg px-3 py-1 text-[10px] font-bold text-sub uppercase">
                           {g.badge}
                         </span>
                       </div>
-                      <h2 class="text-xl font-black text-white">{g.title}</h2>
-                      <p class="mt-1.5 text-xs text-slate-400">{g.subtitle}</p>
+                      <h2 class="text-xl font-black text-text">{g.title}</h2>
+                      <p class="mt-1.5 text-xs text-sub">{g.subtitle}</p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => launchGame(gid())}
-                      class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3 text-sm font-black text-white transition-colors hover:bg-blue-500"
+                      class="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-main py-3 text-sm font-black text-bg shadow-sm transition-opacity hover:opacity-90"
                     >
                       <Fa icon="fa-play" />
                       <span>{ctaLabel()}</span>
@@ -1091,6 +1107,47 @@ export function GamesPage(): JSXElement {
             </div>
           </header>
 
+          {/* LEFT SIDE CITY INTEGRITY HUD BAR FOR METEOR */}
+          <Show when={activeGame() === "meteor"}>
+            <aside class="pointer-events-none absolute top-1/2 left-4 z-30 flex -translate-y-1/2 flex-col items-center gap-2.5 rounded-2xl border border-white/15 bg-slate-950/85 px-2.5 py-3.5 shadow-2xl backdrop-blur-md">
+              <Fa
+                icon="fa-shield-alt"
+                class={cn(
+                  "text-sm",
+                  meteorHearts() <= 1
+                    ? "text-rose-500 animate-pulse"
+                    : "text-cyan-400",
+                )}
+              />
+              <div class="relative flex h-36 w-3 flex-col justify-end overflow-hidden rounded-full border border-white/10 bg-slate-900">
+                <div
+                  class={cn(
+                    "w-full rounded-full transition-all duration-300",
+                    meteorHearts() / Math.max(1, maxHearts()) > 0.5
+                      ? "bg-gradient-to-t from-cyan-500 to-emerald-400"
+                      : meteorHearts() / Math.max(1, maxHearts()) > 0.25
+                        ? "bg-gradient-to-t from-orange-500 to-amber-400"
+                        : "bg-gradient-to-t from-rose-600 to-red-400",
+                  )}
+                  style={{
+                    height: `${Math.round(
+                      (meteorHearts() / Math.max(1, maxHearts())) * 100,
+                    )}%`,
+                  }}
+                ></div>
+              </div>
+              <span class="font-mono text-[10px] font-black text-white tabular-nums">
+                {Math.round(
+                  (meteorHearts() / Math.max(1, maxHearts())) * 100,
+                )}
+                %
+              </span>
+              <span class="text-[8px] font-bold tracking-wider text-slate-400 uppercase">
+                Qalqon
+              </span>
+            </aside>
+          </Show>
+
           {/* PROJECTED METEOR WORD LABELS */}
           <Show when={activeGame() === "meteor"}>
             <div class="pointer-events-none absolute inset-0 z-20">
@@ -1291,7 +1348,7 @@ export function GamesPage(): JSXElement {
                           (bossStageIdx() + 1) % BOSS_STAGES[lang()].length,
                         )
                       }
-                      class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white hover:bg-blue-500"
+                      class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg transition-opacity hover:opacity-90"
                     >
                       Keyingi Bosqich →
                     </button>
@@ -1340,7 +1397,7 @@ export function GamesPage(): JSXElement {
                     setRaceTextIdx((i) => i + 1);
                     resetRaceGame();
                   }}
-                  class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white hover:bg-blue-500"
+                  class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg transition-opacity hover:opacity-90"
                 >
                   Yangi poyga →
                 </button>
@@ -1376,7 +1433,7 @@ export function GamesPage(): JSXElement {
                   <button
                     type="button"
                     onClick={resetMeteorGame}
-                    class="rounded-xl bg-blue-600 px-6 py-3 text-sm font-black text-white"
+                    class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg transition-opacity hover:opacity-90"
                   >
                     Qayta o&apos;ynash
                   </button>
