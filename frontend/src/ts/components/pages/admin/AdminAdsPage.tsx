@@ -65,84 +65,67 @@ const PREDEFINED_SLOTS: SlotDefinition[] = [
     pageName: "Bosh sahifa",
     pagePath: "/",
     positionDesc: "Hero sarlavhasi va demo klaviaturaning ostida",
-    recommendedSize: "Leaderboard (728x90) yoki Video",
-  },
-  {
-    id: "ad-test-top",
-    label: "Yozish testi (Tepa)",
-    pageName: "Test sahifasi",
-    pagePath: "/test",
-    positionDesc: "Rejim sozlamalari ostida, matn yozish maydoni tepasida",
-    recommendedSize: "Leaderboard (728x90) / Banner",
+    recommendedSize: "Asl o'lchami / Leaderboard / Video",
   },
   {
     id: "ad-test-bottom",
-    label: "Yozish testi (Past)",
+    label: "Yozish testi (Asosiy)",
     pageName: "Test sahifasi",
     pagePath: "/test",
-    positionDesc: "Qayta boshlash tugmasi va yozish maydonining pastida",
-    recommendedSize: "Leaderboard (728x90) / Link karta",
+    positionDesc: "Yozish maydoni ostida (yozish paytida avtomatik yashirinadi)",
+    recommendedSize: "Asl o'lchami / Leaderboard / Link",
   },
   {
     id: "ad-result",
     label: "Test natijasi (Pastki qism)",
     pageName: "Test natijasi",
     pagePath: "/test",
-    positionDesc: "WPM grafik va tahlil tugmalari ostida, hamma tugatganda ko'radi",
-    recommendedSize: "Leaderboard / Video / Promo",
+    positionDesc: "WPM grafik va tahlil tugmalari ostida, test tugaganda ko'rinadi",
+    recommendedSize: "Asl o'lchami / Video / Promo",
   },
   {
     id: "ad-leaderboard",
-    label: "Reyting sahifasi (Top osti)",
+    label: "Reyting sahifasi (O'rta qism)",
     pageName: "Reytinglar",
     pagePath: "/leaderboards",
-    positionDesc: "Top peshqadamlar va reyting jadvalining pastida",
-    recommendedSize: "Leaderboard (728x90) / Link karta",
+    positionDesc: "Reyting filtrlari ostida, Top 3 peshqadamlar tepasida",
+    recommendedSize: "Asl o'lchami / Leaderboard / Link",
   },
   {
     id: "ad-account-1",
-    label: "Profil sahifasi (Tepa)",
+    label: "Profil sahifasi (Asosiy)",
     pageName: "Profil / Kabinet",
     pagePath: "/account",
-    positionDesc: "Profil kartasi ostida, statistika va filtrlar tepasida",
-    recommendedSize: "Leaderboard / Banner",
-  },
-  {
-    id: "ad-account-2",
-    label: "Profil sahifasi (Past)",
-    pageName: "Profil / Kabinet",
-    pagePath: "/account",
-    positionDesc: "Statistika grafiklari va natijalar jadvali orasida",
-    recommendedSize: "Leaderboard / Medium",
+    positionDesc: "Profil kartasi ostida, statistika grafiklari tepasida",
+    recommendedSize: "Asl o'lchami / Leaderboard / Banner",
   },
   {
     id: "ad-about-1",
-    label: "Loyiha haqida (Tepa)",
+    label: "Loyiha haqida (Asosiy)",
     pageName: "Loyiha haqida",
     pagePath: "/about",
-    positionDesc: "Asosiy kirish qismidan keyin tepada",
-    recommendedSize: "Banner / Medium",
-  },
-  {
-    id: "ad-about-2",
-    label: "Loyiha haqida (Past)",
-    pageName: "Loyiha haqida",
-    pagePath: "/about",
-    positionDesc: "Sahifa oxirida, jamoa ma'lumotlari ostida",
-    recommendedSize: "Leaderboard / Video",
+    positionDesc: "Asosiy kirish qismidan keyin tepa/o'rta bo'limda",
+    recommendedSize: "Asl o'lchami / Banner / Medium",
   },
   {
     id: "ad-footer",
     label: "Sayt pastki qismi (Footer)",
-    pageName: "Barcha sahifalar",
+    pageName: "Footer (Barcha sahifalar)",
     pagePath: "/",
-    positionDesc: "Butun sayt bo'ylab pastki Footer qismining tepasida",
-    recommendedSize: "Leaderboard (728x90) / Promo karta",
+    positionDesc:
+      "Sahifalar pastida (Test sahifasida ketma-ket tushmasligi uchun yashirinadi)",
+    recommendedSize: "Asl o'lchami / Leaderboard / Promo",
   },
 ];
 
 async function compressAdImage(file: File): Promise<string> {
-  if (file.type === "image/gif" && file.size <= 700 * 1024) {
+  if (
+    (file.type === "image/gif" ||
+      file.type === "image/svg+xml" ||
+      file.type === "image/png" ||
+      file.type === "image/webp") &&
+    file.size <= 700 * 1024
+  ) {
     return await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result ?? ""));
@@ -156,8 +139,8 @@ async function compressAdImage(file: File): Promise<string> {
     const objectUrl = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
-      const maxWidth = 1200;
-      const maxHeight = 800;
+      const maxWidth = 1600;
+      const maxHeight = 1200;
       let { width, height } = img;
       if (width > maxWidth || height > maxHeight) {
         const ratio = Math.min(maxWidth / width, maxHeight / height);
@@ -173,7 +156,7 @@ async function compressAdImage(file: File): Promise<string> {
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL("image/webp", 0.85));
+      resolve(canvas.toDataURL("image/webp", 0.92));
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
@@ -215,59 +198,66 @@ function SlotWireframeDiagram(props: {
     props.previewCreative?.videoUrl || props.slotData?.videoUrl || "";
   const previewTitle = () =>
     props.previewCreative?.title || props.slotData?.title || "";
-  const previewType = (): MediaType =>
-    props.previewCreative?.mediaType ??
-    props.slotData?.mediaType ??
-    (previewVideo() !== "" ? "video" : previewSrc() !== "" ? "image" : "link");
+  const previewTarget = () =>
+    props.previewCreative?.targetUrl || props.slotData?.targetUrl || "";
+
+  const previewItem = (): AdRenderItem | null => {
+    const hasContent =
+      previewSrc() !== "" ||
+      previewVideo() !== "" ||
+      previewTarget() !== "" ||
+      previewTitle() !== "";
+    if (!hasContent) return null;
+    return {
+      slotId: props.slot.id,
+      mediaType:
+        props.previewCreative?.mediaType ?? props.slotData?.mediaType,
+      title: previewTitle() || undefined,
+      description:
+        props.previewCreative?.description ?? props.slotData?.description,
+      buttonText:
+        props.previewCreative?.buttonText ?? props.slotData?.buttonText,
+      imageUrl: previewSrc() || undefined,
+      videoUrl: previewVideo() || undefined,
+      targetUrl: previewTarget() || undefined,
+      size: props.previewCreative?.size ?? props.slotData?.size,
+    };
+  };
 
   const HighlightedAdBox = () => (
     <div
       class={cn(
-        "flex items-center justify-between gap-2 rounded-lg border-2 border-dashed px-2.5 py-2 transition-all",
+        "flex flex-col gap-2 rounded-xl border-2 border-dashed p-2.5 transition-all",
         props.enabled
-          ? "border-main bg-main/15 shadow-sm shadow-main/20"
+          ? "border-main bg-main/10 shadow-sm shadow-main/15"
           : "border-amber-500/60 bg-amber-500/10",
       )}
     >
-      <div class="flex min-w-0 items-center gap-2">
-        <Show when={previewSrc() !== ""}>
-          <img
-            src={previewSrc()}
-            alt="Slot preview"
-            class="h-7 w-12 shrink-0 rounded bg-bg object-cover"
-          />
-        </Show>
-        <Show when={previewSrc() === "" && previewVideo() !== ""}>
-          <div class="flex h-7 w-10 shrink-0 items-center justify-center rounded bg-bg text-main">
-            <Fa icon="fa-play" class="text-[10px]" />
-          </div>
-        </Show>
-        <div class="min-w-0">
-          <div class="truncate text-[10px] font-black tracking-wide text-main uppercase">
-            Aynan shu yerdan chiqadi
-          </div>
-          <div class="truncate text-[10px] font-semibold text-text">
-            {previewTitle() ||
-              (previewType() === "video" && previewVideo()
-                ? "Video reklama"
-                : previewSrc()
-                  ? "Rasm banner"
-                  : props.slotData?.targetUrl
-                    ? "Link karta"
-                    : "Hali kreativ biriktirilmagan")}
-          </div>
-        </div>
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[10px] font-black tracking-wide text-main uppercase">
+          Aynan shu yerdan chiqadi
+        </span>
+        <span
+          class={cn(
+            "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase",
+            props.enabled
+              ? "bg-green-600 text-white"
+              : "bg-sub/20 text-sub",
+          )}
+        >
+          {props.enabled ? "Faol" : "O'chiq"}
+        </span>
       </div>
-      <span
-        class={cn(
-          "shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase",
-          props.enabled
-            ? "bg-green-600 text-white"
-            : "bg-sub/20 text-sub",
-        )}
+      <Show
+        when={previewItem()}
+        fallback={
+          <div class="py-1 text-center text-[11px] font-medium text-sub">
+            Hali kreativ biriktirilmagan
+          </div>
+        }
       >
-        {props.enabled ? "Faol" : "O'chiq"}
-      </span>
+        {(item) => <AdContentRenderer preview compact item={item()} />}
+      </Show>
     </div>
   );
 
@@ -275,7 +265,7 @@ function SlotWireframeDiagram(props: {
     <div
       class={cn(
         "flex items-center justify-center rounded-md bg-sub/10 px-2 text-[10px] font-semibold text-sub/70",
-        p.tall ? "h-12" : "h-6",
+        p.tall ? "h-11" : "h-6",
       )}
     >
       {p.label}
@@ -285,7 +275,7 @@ function SlotWireframeDiagram(props: {
   return (
     <div class="overflow-hidden rounded-xl border border-sub/15 bg-bg/90 p-3">
       {/* Mini browser bar */}
-      <div class="mb-2.5 flex items-center justify-between border-b border-sub/10 pb-2 text-[10px] text-sub">
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-sub/10 pb-2 text-[10px] text-sub">
         <div class="flex items-center gap-1.5">
           <span class="h-2 w-2 rounded-full bg-red-400/80"></span>
           <span class="h-2 w-2 rounded-full bg-amber-400/80"></span>
@@ -294,9 +284,20 @@ function SlotWireframeDiagram(props: {
             typex.uz{props.slot.pagePath}
           </span>
         </div>
-        <span class="rounded bg-sub-alt px-1.5 py-0.5 text-[9px] font-bold text-sub">
-          {props.slot.pageName}
-        </span>
+        <div class="flex items-center gap-2">
+          <a
+            href={props.slot.pagePath}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 rounded bg-main/15 px-2 py-0.5 text-[10px] font-bold text-main transition-colors hover:bg-main hover:text-bg"
+          >
+            <span>Real saytda ko&apos;rish</span>
+            <Fa icon="fa-external-link-alt" class="text-[9px]" />
+          </a>
+          <span class="rounded bg-sub-alt px-1.5 py-0.5 text-[9px] font-bold text-sub">
+            {props.slot.pageName}
+          </span>
+        </div>
       </div>
 
       {/* Page layout mockup */}
@@ -306,12 +307,6 @@ function SlotWireframeDiagram(props: {
             <PlaceholderBlock label="Typex.uz Sarlavha + Boshlash Tugmasi" tall />
             <HighlightedAdBox />
             <PlaceholderBlock label="Qanday ishlaydi va Imkoniyatlar" />
-          </Match>
-
-          <Match when={props.slot.id === "ad-test-top"}>
-            <PlaceholderBlock label="Test rejimi sozlamalari (Vaqt / So'zlar / Til)" />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="Matn yozish maydoni (So'zlar)" tall />
           </Match>
 
           <Match when={props.slot.id === "ad-test-bottom"}>
@@ -327,32 +322,21 @@ function SlotWireframeDiagram(props: {
           </Match>
 
           <Match when={props.slot.id === "ad-leaderboard"}>
-            <PlaceholderBlock label="Top 3 Peshqadamlar Podiumi" tall />
-            <PlaceholderBlock label="Reyting jadvali (#4, #5, #6...)" />
+            <PlaceholderBlock label="Reyting filtrlari (Vaqt / So'z / Til)" />
             <HighlightedAdBox />
+            <PlaceholderBlock label="Top 3 Podium va Reyting jadvali" tall />
           </Match>
 
           <Match when={props.slot.id === "ad-account-1"}>
             <PlaceholderBlock label="Foydalanuvchi profili va Avatari" />
             <HighlightedAdBox />
-            <PlaceholderBlock label="Filtrlar va Grafiklar" tall />
-          </Match>
-
-          <Match when={props.slot.id === "ad-account-2"}>
-            <PlaceholderBlock label="Statistika grafiklari" tall />
-            <HighlightedAdBox />
-            <PlaceholderBlock label="So'nggi testlar tarixi jadvali" />
+            <PlaceholderBlock label="Grafiklar va Natijalar jadvali" tall />
           </Match>
 
           <Match when={props.slot.id === "ad-about-1"}>
             <PlaceholderBlock label="Loyiha haqida sarlavha" />
             <HighlightedAdBox />
-            <PlaceholderBlock label="Loyiha maqsadi va jamoa" tall />
-          </Match>
-
-          <Match when={props.slot.id === "ad-about-2"}>
-            <PlaceholderBlock label="Loyiha maqsadi va imkoniyatlar" tall />
-            <HighlightedAdBox />
+            <PlaceholderBlock label="Loyiha maqsadi, AI Tahlil va FAQ" tall />
           </Match>
 
           <Match when={props.slot.id === "ad-footer"}>
@@ -375,7 +359,7 @@ export function AdminAdsPage(): JSXElement {
   const [imageUrl, setImageUrl] = createSignal("");
   const [videoUrl, setVideoUrl] = createSignal("");
   const [targetUrl, setTargetUrl] = createSignal("");
-  const [size, setSize] = createSignal("leaderboard");
+  const [size, setSize] = createSignal("");
   const [autoAssignAll, setAutoAssignAll] = createSignal(false);
 
   const adQuery = createQuery(() => ({
@@ -430,7 +414,7 @@ export function AdminAdsPage(): JSXElement {
     setImageUrl("");
     setVideoUrl("");
     setTargetUrl("");
-    setSize("leaderboard");
+    setSize("");
   };
 
   const handleAddCreative = async (e: Event) => {
@@ -634,7 +618,7 @@ export function AdminAdsPage(): JSXElement {
         slots: nextSlots,
         creatives: c.creatives as AdCreative[],
       },
-      "Reklama barcha 10 ta joyga yoqildi!",
+      `Reklama barcha ${PREDEFINED_SLOTS.length} ta joyga yoqildi!`,
     );
   };
 
@@ -920,13 +904,15 @@ export function AdminAdsPage(): JSXElement {
                     onInput={(e) => setSize(e.currentTarget.value)}
                     class="w-full rounded-xl bg-sub-alt p-3 text-sm text-text ring-1 ring-sub/20 outline-none focus:ring-main"
                   >
+                    <option value="">
+                      Asl o&apos;lchami (Rasm proporsiyasi bo&apos;yicha)
+                    </option>
                     <option value="leaderboard">
                       Leaderboard (728x90 — Keng banner)
                     </option>
                     <option value="banner">Banner (468x60)</option>
-                    <option value="medium">Medium Rectangle (300x250)</option>
-                    <option value="skyscraper">Skyscraper (160x600)</option>
-                    <option value="">Avtomatik kenglik</option>
+                    <option value="medium">Medium Rectangle (360x360)</option>
+                    <option value="skyscraper">Skyscraper (200x600)</option>
                   </select>
                 </div>
 
@@ -1190,7 +1176,7 @@ export function AdminAdsPage(): JSXElement {
                           onClick={() => applyCreativeToAllSlots(cr)}
                           class="rounded-xl bg-main px-3 py-2 font-bold text-bg transition-opacity hover:opacity-90"
                         >
-                          Barcha 10 joyga qo&apos;llash
+                          Barcha {PREDEFINED_SLOTS.length} joyga qo&apos;llash
                         </button>
                       </div>
                     </div>

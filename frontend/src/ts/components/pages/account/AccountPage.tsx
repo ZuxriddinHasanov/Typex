@@ -124,11 +124,6 @@ export function AccountPage(): JSXElement {
               />
             </div>
 
-            <TypeXAdSlot
-              slotId="ad-account-2"
-              class="mx-auto w-full max-w-3xl"
-            />
-
             <AsyncContent collections={{ resultsQuery }}>
               {({ resultsQueryData }) => (
                 <>

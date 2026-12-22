@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/solid-query";
 import { JSXElement, Show } from "solid-js";
 import Ape from "../../ape";
-import { getIsScreenshotting } from "../../states/core";
+import { getActivePage, getIsScreenshotting } from "../../states/core";
 import { getResultVisible, isTestActive } from "../../states/test";
 import { cn } from "../../utils/cn";
 import { AdContentRenderer, type SlotId } from "./AdContentRenderer";
@@ -44,14 +44,11 @@ export function TypeXAdSlot(props: {
 
   const isHidden = () => {
     if (getIsScreenshotting()) return true;
-    if (
-      props.slotId === "ad-test-top" ||
-      props.slotId === "ad-test-bottom"
-    ) {
+    if (props.slotId === "ad-test-bottom") {
       return isTestActive() || getResultVisible();
     }
     if (props.slotId === "ad-footer") {
-      return isTestActive();
+      return getActivePage() === "test" || isTestActive();
     }
     return false;
   };

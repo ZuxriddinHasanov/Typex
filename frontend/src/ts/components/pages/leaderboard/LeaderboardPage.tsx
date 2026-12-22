@@ -484,6 +484,8 @@ export function LeaderboardPage(): JSXElement {
           )}
         </Show>
 
+        <TypeXAdSlot slotId="ad-leaderboard" class="my-2" />
+
         <AsyncContent queries={{ lbQuery }} errorMessage="Reyting yuklanmadi">
           {({ lbQueryData }) => {
             const entries = () => lbQueryData()?.entries ?? [];
@@ -868,8 +870,6 @@ export function LeaderboardPage(): JSXElement {
             Keyingi
           </button>
         </div>
-
-        <TypeXAdSlot slotId="ad-leaderboard" class="mt-4" />
       </div>
     </Page>
   );

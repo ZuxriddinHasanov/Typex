@@ -305,8 +305,6 @@ export function UserProfile(props: {
           isAccountPage={props.isAccountPage}
         />
       </div>
-
-      <TypeXAdSlot slotId="ad-account-2" class="w-full" />
     </div>
   );
 }

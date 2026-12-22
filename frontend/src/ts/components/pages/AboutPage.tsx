@@ -203,8 +203,6 @@ export function AboutPage(): JSXElement {
         </div>
       </section>
 
-      <TypeXAdSlot slotId="ad-about-2" class="mx-auto w-full max-w-3xl" />
-
       {/* AI Weekly Analysis */}
       <section
         id="ai-tahlil"

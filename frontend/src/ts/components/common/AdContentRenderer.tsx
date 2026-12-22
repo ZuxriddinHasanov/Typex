@@ -4,14 +4,11 @@ import { cn } from "../../utils/cn";
 
 export type SlotId =
   | "ad-landing-hero"
-  | "ad-test-top"
   | "ad-test-bottom"
   | "ad-result"
   | "ad-leaderboard"
   | "ad-account-1"
-  | "ad-account-2"
   | "ad-about-1"
-  | "ad-about-2"
   | "ad-footer";
 
 export type AdRenderItem = {
@@ -30,15 +27,22 @@ export type AdRenderItem = {
 const sizeStyles: Record<string, string> = {
   leaderboard: "max-w-[728px] w-full",
   banner: "max-w-[468px] w-full",
-  medium: "max-w-[336px] w-full",
-  skyscraper: "max-w-[180px] w-full",
+  medium: "max-w-[360px] w-full",
+  skyscraper: "max-w-[200px] w-full",
+};
+
+const imageShellSizeStyles: Record<string, string> = {
+  leaderboard: "w-fit max-w-[728px]",
+  banner: "w-fit max-w-[468px]",
+  medium: "w-fit max-w-[360px]",
+  skyscraper: "w-fit max-w-[200px]",
 };
 
 const imgSizeStyles: Record<string, string> = {
-  leaderboard: "max-h-[120px]",
-  banner: "max-h-[90px]",
-  medium: "max-h-[280px]",
-  skyscraper: "max-h-[600px]",
+  leaderboard: "max-h-[180px] w-auto max-w-full",
+  banner: "max-h-[140px] w-auto max-w-full",
+  medium: "max-h-[360px] w-auto max-w-full",
+  skyscraper: "max-h-[600px] w-auto max-w-full",
 };
 
 export function normalizeTargetUrl(raw: string | undefined): string {
@@ -77,6 +81,7 @@ export function AdContentRenderer(props: {
   onImageLoad?: () => void;
   onLinkClick?: () => void;
   preview?: boolean;
+  compact?: boolean;
 }): JSXElement {
   const item = () => props.item;
   const href = () => normalizeTargetUrl(item().targetUrl);
@@ -96,8 +101,15 @@ export function AdContentRenderer(props: {
 
   const cardShellClass = () =>
     cn(
-      "group relative mx-auto block overflow-hidden rounded-2xl border border-sub/15 bg-sub-alt/20 p-2 shadow-sm transition-all hover:border-main/40 hover:shadow-md",
-      sizeStyles[sizeKey()] ?? "max-w-3xl w-full",
+      "group relative mx-auto block overflow-hidden rounded-2xl border border-sub/15 bg-sub-alt/20 p-1.5 shadow-sm transition-all hover:border-main/40 hover:shadow-md",
+      mediaType() === "image"
+        ? cn(
+            "max-w-full",
+            props.compact
+              ? "w-fit max-w-full"
+              : (imageShellSizeStyles[sizeKey()] ?? "w-fit max-w-4xl"),
+          )
+        : (sizeStyles[sizeKey()] ?? "max-w-3xl w-full"),
     );
 
   return (
@@ -233,8 +245,10 @@ export function AdContentRenderer(props: {
                 src={item().imageUrl}
                 alt={item().title || "Reklama"}
                 class={cn(
-                  "mx-auto h-auto w-full rounded-xl object-contain",
-                  imgSizeStyles[sizeKey()] ?? "max-h-[240px]",
+                  "mx-auto block h-auto rounded-xl object-contain",
+                  props.compact
+                    ? "max-h-[150px] w-auto max-w-full"
+                    : (imgSizeStyles[sizeKey()] ?? "max-h-[420px] w-auto max-w-full"),
                 )}
                 loading="lazy"
                 onLoad={() => props.onImageLoad?.()}
