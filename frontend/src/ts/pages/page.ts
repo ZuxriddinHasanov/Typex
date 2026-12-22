@@ -10,6 +10,7 @@ export type PageName =
   | "landing"
   | "test"
   | "academy"
+  | "games"
   | "certificates"
   | "verifyCert"
   | "about"

@@ -134,6 +134,13 @@ export const seoConfig: Record<string, SeoConfig> = {
     canonical: u("/academy"),
   },
 
+  games: {
+    title: "TypeX — 3D Yozuv O'yinlari & Kiber Poyga",
+    description:
+      "Three.js 3D Kiber Poyga va Yovuz Matn Hujumi (yurakchalar bilan omon qolish) o'yinlari orqali yozish tezligingizni oshiring.",
+    canonical: u("/games"),
+  },
+
   certificates: {
     title: "TypeX — Tasdiqlangan WPM Sertifikatlar",
     description:

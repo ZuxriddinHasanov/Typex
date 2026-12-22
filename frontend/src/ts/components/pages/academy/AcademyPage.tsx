@@ -1,5 +1,13 @@
 // oxlint-disable react/no-unknown-property
-import { For, JSXElement, Show, createEffect, createSignal, onCleanup } from "solid-js";
+import {
+  For,
+  JSXElement,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+} from "solid-js";
 
 import {
   ACADEMY_LESSONS,
@@ -7,7 +15,6 @@ import {
   type AcademyLesson,
   FINGER_INFO,
   type FingerId,
-  KEYBOARD_ROWS,
   getTargetKeyHint,
 } from "../../../constants/academy-lessons";
 import { getActivePage } from "../../../states/core";
@@ -18,6 +25,7 @@ import {
   playTypingErrorSound,
 } from "../../../utils/typing-sfx";
 import { Fa } from "../../common/Fa";
+import { LaptopKeyboard } from "../../common/LaptopKeyboard";
 import { Page } from "../../common/Page";
 
 type LessonRecord = {
@@ -61,55 +69,155 @@ function calculateStars(
   return 1;
 }
 
-function AnatomicalHandsSvg(props: { activeFinger: FingerId | null }): JSXElement {
+function AnatomicalHandsCompact(props: {
+  activeFinger: FingerId | null;
+}): JSXElement {
   const tipFill = (id: FingerId) =>
     props.activeFinger === id ? FINGER_INFO[id].stripColor : "transparent";
   const tipStroke = (id: FingerId) =>
     props.activeFinger === id ? FINGER_INFO[id].stripColor : "currentColor";
 
   return (
-    <div class="flex items-center justify-center gap-6">
-      {/* Left Hand */}
-      <div class="flex flex-col items-center gap-1">
-        <svg viewBox="0 0 120 88" class="h-14 w-24 text-sub/50">
-          {/* Palm */}
-          <rect x="28" y="42" width="58" height="36" rx="14" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.8"></rect>
-          {/* L5 Pinky */}
-          <rect x="26" y="18" width="11" height="32" rx="5.5" fill={tipFill("L5")} fill-opacity={props.activeFinger === "L5" ? "0.9" : "0.15"} stroke={tipStroke("L5")} stroke-width="2"></rect>
-          {/* L4 Ring */}
-          <rect x="40" y="9" width="11" height="39" rx="5.5" fill={tipFill("L4")} fill-opacity={props.activeFinger === "L4" ? "0.9" : "0.15"} stroke={tipStroke("L4")} stroke-width="2"></rect>
-          {/* L3 Middle */}
-          <rect x="54" y="4" width="11" height="43" rx="5.5" fill={tipFill("L3")} fill-opacity={props.activeFinger === "L3" ? "0.9" : "0.15"} stroke={tipStroke("L3")} stroke-width="2"></rect>
-          {/* L2 Index */}
-          <rect x="68" y="11" width="11" height="37" rx="5.5" fill={tipFill("L2")} fill-opacity={props.activeFinger === "L2" ? "0.9" : "0.15"} stroke={tipStroke("L2")} stroke-width="2"></rect>
-          {/* Left Thumb */}
-          <rect x="85" y="39" width="22" height="12" rx="6" transform="rotate(24 85 39)" fill={tipFill("THUMB")} fill-opacity={props.activeFinger === "THUMB" ? "0.9" : "0.15"} stroke={tipStroke("THUMB")} stroke-width="2"></rect>
-        </svg>
-        <span class="text-[10px] font-bold tracking-wider text-sub uppercase">
-          Chap qo&apos;l
-        </span>
-      </div>
+    <div class="hidden items-center gap-3 sm:flex">
+      <svg viewBox="0 0 120 88" class="h-10 w-16 text-slate-400">
+        <rect
+          x="28"
+          y="42"
+          width="58"
+          height="36"
+          rx="14"
+          fill="currentColor"
+          opacity="0.18"
+          stroke="currentColor"
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="26"
+          y="18"
+          width="11"
+          height="32"
+          rx="5.5"
+          fill={tipFill("L5")}
+          fill-opacity={props.activeFinger === "L5" ? "0.95" : "0.18"}
+          stroke={tipStroke("L5")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="40"
+          y="9"
+          width="11"
+          height="39"
+          rx="5.5"
+          fill={tipFill("L4")}
+          fill-opacity={props.activeFinger === "L4" ? "0.95" : "0.18"}
+          stroke={tipStroke("L4")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="54"
+          y="4"
+          width="11"
+          height="43"
+          rx="5.5"
+          fill={tipFill("L3")}
+          fill-opacity={props.activeFinger === "L3" ? "0.95" : "0.18"}
+          stroke={tipStroke("L3")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="68"
+          y="11"
+          width="11"
+          height="37"
+          rx="5.5"
+          fill={tipFill("L2")}
+          fill-opacity={props.activeFinger === "L2" ? "0.95" : "0.18"}
+          stroke={tipStroke("L2")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="85"
+          y="39"
+          width="22"
+          height="12"
+          rx="6"
+          transform="rotate(24 85 39)"
+          fill={tipFill("THUMB")}
+          fill-opacity={props.activeFinger === "THUMB" ? "0.95" : "0.18"}
+          stroke={tipStroke("THUMB")}
+          stroke-width="2"
+        ></rect>
+      </svg>
 
-      {/* Right Hand */}
-      <div class="flex flex-col items-center gap-1">
-        <svg viewBox="0 0 120 88" class="h-14 w-24 text-sub/50">
-          {/* Palm */}
-          <rect x="34" y="42" width="58" height="36" rx="14" fill="currentColor" opacity="0.16" stroke="currentColor" stroke-width="1.8"></rect>
-          {/* Right Thumb */}
-          <rect x="14" y="46" width="22" height="12" rx="6" transform="rotate(-24 14 46)" fill={tipFill("THUMB")} fill-opacity={props.activeFinger === "THUMB" ? "0.9" : "0.15"} stroke={tipStroke("THUMB")} stroke-width="2"></rect>
-          {/* R2 Index */}
-          <rect x="41" y="11" width="11" height="37" rx="5.5" fill={tipFill("R2")} fill-opacity={props.activeFinger === "R2" ? "0.9" : "0.15"} stroke={tipStroke("R2")} stroke-width="2"></rect>
-          {/* R3 Middle */}
-          <rect x="55" y="4" width="11" height="43" rx="5.5" fill={tipFill("R3")} fill-opacity={props.activeFinger === "R3" ? "0.9" : "0.15"} stroke={tipStroke("R3")} stroke-width="2"></rect>
-          {/* R4 Ring */}
-          <rect x="69" y="9" width="11" height="39" rx="5.5" fill={tipFill("R4")} fill-opacity={props.activeFinger === "R4" ? "0.9" : "0.15"} stroke={tipStroke("R4")} stroke-width="2"></rect>
-          {/* R5 Pinky */}
-          <rect x="83" y="18" width="11" height="32" rx="5.5" fill={tipFill("R5")} fill-opacity={props.activeFinger === "R5" ? "0.9" : "0.15"} stroke={tipStroke("R5")} stroke-width="2"></rect>
-        </svg>
-        <span class="text-[10px] font-bold tracking-wider text-sub uppercase">
-          O&apos;ng qo&apos;l
-        </span>
-      </div>
+      <svg viewBox="0 0 120 88" class="h-10 w-16 text-slate-400">
+        <rect
+          x="34"
+          y="42"
+          width="58"
+          height="36"
+          rx="14"
+          fill="currentColor"
+          opacity="0.18"
+          stroke="currentColor"
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="14"
+          y="46"
+          width="22"
+          height="12"
+          rx="6"
+          transform="rotate(-24 14 46)"
+          fill={tipFill("THUMB")}
+          fill-opacity={props.activeFinger === "THUMB" ? "0.95" : "0.18"}
+          stroke={tipStroke("THUMB")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="41"
+          y="11"
+          width="11"
+          height="37"
+          rx="5.5"
+          fill={tipFill("R2")}
+          fill-opacity={props.activeFinger === "R2" ? "0.95" : "0.18"}
+          stroke={tipStroke("R2")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="55"
+          y="4"
+          width="11"
+          height="43"
+          rx="5.5"
+          fill={tipFill("R3")}
+          fill-opacity={props.activeFinger === "R3" ? "0.95" : "0.18"}
+          stroke={tipStroke("R3")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="69"
+          y="9"
+          width="11"
+          height="39"
+          rx="5.5"
+          fill={tipFill("R4")}
+          fill-opacity={props.activeFinger === "R4" ? "0.95" : "0.18"}
+          stroke={tipStroke("R4")}
+          stroke-width="2"
+        ></rect>
+        <rect
+          x="83"
+          y="18"
+          width="11"
+          height="32"
+          rx="5.5"
+          fill={tipFill("R5")}
+          fill-opacity={props.activeFinger === "R5" ? "0.95" : "0.18"}
+          stroke={tipStroke("R5")}
+          stroke-width="2"
+        ></rect>
+      </svg>
     </div>
   );
 }
@@ -117,9 +225,13 @@ function AnatomicalHandsSvg(props: { activeFinger: FingerId | null }): JSXElemen
 export function AcademyPage(): JSXElement {
   const [lang, setLang] = createSignal<AcademyLanguage>("uzbek");
   const [progress, setProgress] = createSignal<ProgressMap>(loadProgress());
+  const [selectedLessonId, setSelectedLessonId] = createSignal<string>("uz-1");
   const [activeLesson, setActiveLesson] = createSignal<AcademyLesson | null>(
     null,
   );
+  const [autoAdvance, setAutoAdvance] = createSignal(true);
+  const [autoCountdown, setAutoCountdown] = createSignal<number | null>(null);
+
   const [typed, setTyped] = createSignal("");
   const [startedAt, setStartedAt] = createSignal<number | null>(null);
   const [nowTick, setNowTick] = createSignal(Date.now());
@@ -131,7 +243,7 @@ export function AcademyPage(): JSXElement {
     stars: number;
   } | null>(null);
 
-  // Studio controls: sound, volume, size scaling, fullscreen, error feedback
+  // Studio controls
   const [muted, setMuted] = createSignal(false);
   const [volume, setVolume] = createSignal(0.75);
   const [studioSize, setStudioSize] = createSignal<StudioSize>("md");
@@ -147,6 +259,29 @@ export function AcademyPage(): JSXElement {
   let studioRootRef: HTMLDivElement | undefined;
   let shakeTimeout = 0;
   let flashTimeout = 0;
+  let advanceTimer = 0;
+
+  const langLessons = createMemo(() =>
+    ACADEMY_LESSONS.filter((l) => l.language === lang()),
+  );
+
+  // Pick first unfinished lesson when switching language
+  createEffect(() => {
+    const list = langLessons();
+    const prog = progress();
+    const curValid = list.some((l) => l.id === selectedLessonId());
+    if (!curValid && list.length > 0) {
+      const nextUnfinished = list.find((l) => !prog[l.id]) ?? list[0];
+      if (nextUnfinished) setSelectedLessonId(nextUnfinished.id);
+    }
+  });
+
+  const selectedLesson = createMemo<AcademyLesson>(
+    () =>
+      langLessons().find((l) => l.id === selectedLessonId()) ??
+      langLessons()[0] ??
+      (ACADEMY_LESSONS[0] as AcademyLesson),
+  );
 
   createEffect(() => {
     if (startedAt() !== null && completedStats() === null) {
@@ -160,6 +295,7 @@ export function AcademyPage(): JSXElement {
   createEffect(() => {
     if (getActivePage() !== "academy") {
       setInputFocused(false);
+      window.clearInterval(advanceTimer);
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => undefined);
       }
@@ -182,12 +318,9 @@ export function AcademyPage(): JSXElement {
         await document.exitFullscreen();
       }
     } catch {
-      // fallback silently if browser blocks fullscreen
+      // ignore browser fullscreen rejections
     }
   };
-
-  const langLessons = () =>
-    ACADEMY_LESSONS.filter((l) => l.language === lang());
 
   const langCompletedCount = () =>
     langLessons().filter((l) => Boolean(progress()[l.id])).length;
@@ -210,6 +343,9 @@ export function AcademyPage(): JSXElement {
   };
 
   const resetLessonState = (lesson: AcademyLesson) => {
+    window.clearInterval(advanceTimer);
+    setAutoCountdown(null);
+    setSelectedLessonId(lesson.id);
     setActiveLesson(lesson);
     setTyped("");
     setStartedAt(null);
@@ -232,10 +368,27 @@ export function AcademyPage(): JSXElement {
   };
 
   const closeLesson = () => {
+    window.clearInterval(advanceTimer);
+    setAutoCountdown(null);
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => undefined);
     }
     setActiveLesson(null);
+  };
+
+  const nextLesson = () => {
+    window.clearInterval(advanceTimer);
+    setAutoCountdown(null);
+    const cur = activeLesson();
+    if (!cur) return;
+    const list = ACADEMY_LESSONS.filter((l) => l.language === cur.language);
+    const idx = list.findIndex((l) => l.id === cur.id);
+    if (idx >= 0 && idx + 1 < list.length) {
+      const next = list[idx + 1];
+      if (next) startLesson(next);
+    } else {
+      closeLesson();
+    }
   };
 
   const liveWpm = () => {
@@ -358,32 +511,33 @@ export function AcademyPage(): JSXElement {
       };
       setProgress(updated);
       saveProgress(updated);
+
+      // Seamless automatic transition to the next lesson if enabled
+      const list = ACADEMY_LESSONS.filter((l) => l.language === lesson.language);
+      const idx = list.findIndex((l) => l.id === lesson.id);
+      if (autoAdvance() && idx >= 0 && idx + 1 < list.length) {
+        setAutoCountdown(3);
+      }
     }
   };
 
-  const nextLesson = () => {
-    const cur = activeLesson();
-    if (!cur) return;
-    const list = ACADEMY_LESSONS.filter((l) => l.language === cur.language);
-    const idx = list.findIndex((l) => l.id === cur.id);
-    if (idx >= 0 && idx + 1 < list.length) {
-      const next = list[idx + 1];
-      if (next) startLesson(next);
-    } else {
-      closeLesson();
+  createEffect(() => {
+    const count = autoCountdown();
+    if (count === null) return;
+    if (count <= 0) {
+      nextLesson();
+      return;
     }
-  };
+    const tid = window.setTimeout(() => {
+      setAutoCountdown((c) => (c === null ? null : c - 1));
+    }, 1000);
+    onCleanup(() => window.clearTimeout(tid));
+  });
 
   const promptTextClass = () => {
     if (studioSize() === "sm") return "text-lg sm:text-xl leading-relaxed";
     if (studioSize() === "lg") return "text-2xl sm:text-4xl leading-relaxed";
     return "text-xl sm:text-3xl leading-relaxed";
-  };
-
-  const keyHeightClass = () => {
-    if (studioSize() === "sm") return "h-9 sm:h-10 text-[11px]";
-    if (studioSize() === "lg") return "h-12 sm:h-14 text-sm";
-    return "h-10 sm:h-12 text-xs";
   };
 
   const maxStudioWidthClass = () => {
@@ -394,167 +548,239 @@ export function AcademyPage(): JSXElement {
 
   return (
     <Page id="academy">
-      {/* Curriculum Hub when NO active lesson */}
+      {/* MODERN INTERACTIVE LEARNING STUDIO PATH (NO BOXY GRID CARDS) */}
       <Show when={!activeLesson()}>
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-          {/* Hero Summary */}
-          <div class="flex flex-col justify-between gap-6 rounded-3xl border border-sub/15 bg-gradient-to-br from-main/10 via-sub-alt/30 to-bg p-6 sm:p-8 lg:flex-row lg:items-center">
-            <div class="max-w-2xl">
-              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-main/25 bg-main/10 px-3 py-1 text-xs font-black text-main uppercase">
-                <Fa icon="fa-graduation-cap" />
-                <span>10 Barmoq Akademiyasi</span>
+          {/* Top Multi-Color Header Strip */}
+          <div class="relative overflow-hidden rounded-3xl border border-indigo-500/20 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-6 text-white shadow-2xl sm:p-8">
+            <div class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-cyan-500/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 left-12 h-56 w-56 rounded-full bg-emerald-500/15 blur-3xl"></div>
+
+            <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div class="max-w-2xl">
+                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-1 text-[11px] font-black tracking-wider text-cyan-300 uppercase">
+                  <Fa icon="fa-graduation-cap" />
+                  <span>TypeX · Interactive 10-Finger Path</span>
+                </div>
+                <h1 class="text-2xl font-black tracking-tight text-white sm:text-4xl">
+                  10 barmoqda ko&apos;r-ko&apos;rona yozish akademiyasi
+                </h1>
+                <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                  Kartochkalarsiz uzluksiz yo&apos;l xaritasi: bosqichni tanlang,
+                  noutbuk klaviaturasida barmoqlar joylashuvini ko&apos;ring va bir
+                  dars tugashi bilan keyingisiga avtomatik o&apos;tib boring.
+                </p>
               </div>
-              <h1 class="text-2xl font-black tracking-tight text-text sm:text-4xl">
-                Ko&apos;r-ko&apos;rona 10 barmoqda yozish darslari
-              </h1>
-              <p class="mt-2 text-sm leading-relaxed text-sub">
-                Darsni boshlaganingizda ekran to&apos;liq chalg&apos;itishsiz
-                studiyaga o&apos;tadi: mexanik klaviatura ovozi, barmoq
-                yo&apos;riqnomasi va xato qilganda jonli ogohlantirish bilan
-                professional tezlikni egallang.
-              </p>
+
+              <div class="grid grid-cols-3 gap-3 sm:min-w-[330px]">
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-3.5 text-center backdrop-blur-md">
+                  <div class="text-2xl font-black text-cyan-300 tabular-nums">
+                    {langCompletedCount()}/{langLessons().length}
+                  </div>
+                  <div class="mt-0.5 text-[11px] font-semibold text-slate-400">
+                    Bajarildi
+                  </div>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-3.5 text-center backdrop-blur-md">
+                  <div class="text-2xl font-black text-emerald-300 tabular-nums">
+                    {avgBestWpm() || "—"}
+                  </div>
+                  <div class="mt-0.5 text-[11px] font-semibold text-slate-400">
+                    O&apos;rtacha WPM
+                  </div>
+                </div>
+                <div class="rounded-2xl border border-white/10 bg-white/5 p-3.5 text-center backdrop-blur-md">
+                  <div class="text-2xl font-black text-amber-300 tabular-nums">
+                    {totalStarsEarned()} ★
+                  </div>
+                  <div class="mt-0.5 text-[11px] font-semibold text-slate-400">
+                    Yulduzlar
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-3 sm:min-w-[320px]">
-              <div class="rounded-2xl border border-sub/15 bg-bg/75 p-4 text-center">
-                <div class="text-2xl font-black text-main tabular-nums">
-                  {langCompletedCount()}/{langLessons().length}
-                </div>
-                <div class="mt-1 text-[11px] font-semibold text-sub">
-                  Darslar
-                </div>
+            {/* Navigation & Language Toolbar inside Header */}
+            <div class="relative z-10 mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+              <div class="inline-flex rounded-xl border border-white/10 bg-black/30 p-1">
+                <For
+                  each={[
+                    { id: "uzbek" as const, label: "O'zbekcha (Lotin)" },
+                    { id: "english" as const, label: "English" },
+                    { id: "russian" as const, label: "Русский (ЙЦУКЕН)" },
+                  ]}
+                >
+                  {(t) => (
+                    <button
+                      type="button"
+                      onClick={() => setLang(t.id)}
+                      class={cn(
+                        "rounded-lg px-3.5 py-1.5 text-xs font-bold transition-all sm:text-sm",
+                        lang() === t.id
+                          ? "bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-md"
+                          : "text-slate-300 hover:text-white",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  )}
+                </For>
               </div>
-              <div class="rounded-2xl border border-sub/15 bg-bg/75 p-4 text-center">
-                <div class="text-2xl font-black text-text tabular-nums">
-                  {avgBestWpm() || "—"}
-                </div>
-                <div class="mt-1 text-[11px] font-semibold text-sub">
-                  O&apos;rtacha WPM
-                </div>
-              </div>
-              <div class="rounded-2xl border border-sub/15 bg-bg/75 p-4 text-center">
-                <div class="text-2xl font-black text-amber-500 tabular-nums">
-                  {totalStarsEarned()} ★
-                </div>
-                <div class="mt-1 text-[11px] font-semibold text-sub">
-                  Yulduzlar
-                </div>
+
+              <div class="flex flex-wrap items-center gap-2.5">
+                <a
+                  href="/games"
+                  router-link
+                  class="inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3.5 py-2 text-xs font-black text-emerald-300 transition-colors hover:bg-emerald-500 hover:text-slate-950"
+                >
+                  <Fa icon="fa-gamepad" />
+                  <span>3D O&apos;yinlar →</span>
+                </a>
+                <a
+                  href="/certificates"
+                  router-link
+                  class="inline-flex items-center gap-2 rounded-xl border border-indigo-400/35 bg-indigo-500/20 px-3.5 py-2 text-xs font-black text-indigo-200 transition-colors hover:bg-indigo-500 hover:text-white"
+                >
+                  <Fa icon="fa-certificate" />
+                  <span>Rasmiy WPM Sertifikat →</span>
+                </a>
               </div>
             </div>
           </div>
 
-          {/* Language Tabs */}
-          <div class="flex flex-wrap items-center justify-between gap-4">
-            <div class="inline-flex rounded-2xl border border-sub/15 bg-sub-alt/30 p-1">
-              <For
-                each={[
-                  { id: "uzbek" as const, label: "O'zbekcha (Lotin)" },
-                  { id: "english" as const, label: "English" },
-                  { id: "russian" as const, label: "Русский (ЙЦУКЕН)" },
-                ]}
-              >
-                {(tab) => (
-                  <button
-                    type="button"
-                    onClick={() => setLang(tab.id)}
-                    class={cn(
-                      "rounded-xl px-4 py-2 text-xs font-bold transition-all sm:text-sm",
-                      lang() === tab.id
-                        ? "bg-main text-bg shadow-sm"
-                        : "text-sub hover:text-text",
-                    )}
-                  >
-                    {tab.label}
-                  </button>
-                )}
-              </For>
+          {/* CONTINUOUS SKILL PROGRESSION STEPPER (Replaces Old Boxy Cards) */}
+          <div class="rounded-3xl border border-sub/15 bg-bg/85 p-5 shadow-lg backdrop-blur-md sm:p-6">
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-xs font-black tracking-wider text-sub uppercase">
+                <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
+                <span>Uzluksiz o&apos;quv yo&apos;li ({langLessons().length} bosqich)</span>
+              </div>
+              <span class="text-xs font-semibold text-sub">
+                Har bir bosqich avtomatik keyingi darsga ulanadi
+              </span>
             </div>
 
-            <a
-              href="/certificates"
-              router-link
-              class="inline-flex items-center gap-2 rounded-xl border border-main/30 bg-main/10 px-4 py-2.5 text-xs font-black text-main transition-colors hover:bg-main hover:text-bg"
-            >
-              <Fa icon="fa-certificate" />
-              <span>Rasmiy WPM Sertifikat Imtihoni →</span>
-            </a>
-          </div>
-
-          {/* Curriculum Grid */}
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <For each={langLessons()}>
-              {(lesson) => {
-                const rec = () => progress()[lesson.id];
-                return (
-                  <div class="group flex flex-col justify-between gap-4 rounded-2xl border border-sub/15 bg-sub-alt/20 p-5 transition-all hover:-translate-y-0.5 hover:border-main/40 hover:shadow-lg">
-                    <div>
-                      <div class="mb-3 flex items-center justify-between">
-                        <div class="flex items-center gap-1.5">
-                          <span class="rounded-lg bg-main/15 px-2.5 py-1 text-[11px] font-black text-main">
-                            {lesson.order}-dars
-                          </span>
-                          <span class="rounded-md bg-sub/10 px-2 py-0.5 text-[10px] font-bold text-sub">
-                            {lesson.level}
-                          </span>
-                        </div>
-                        <div class="flex items-center gap-0.5 text-xs">
-                          <For each={[1, 2, 3]}>
-                            {(s) => (
-                              <Fa
-                                icon="fa-star"
-                                class={
-                                  (rec()?.stars ?? 0) >= s
-                                    ? "text-amber-400"
-                                    : "text-sub/25"
-                                }
-                              />
-                            )}
-                          </For>
-                        </div>
-                      </div>
-
-                      <h2 class="text-base font-black text-text">
-                        {lesson.title}
-                      </h2>
-                      <p class="mt-1 text-xs leading-relaxed text-sub">
-                        {lesson.subtitle}
-                      </p>
-
-                      <div class="mt-3 flex flex-wrap gap-1.5">
-                        <For each={lesson.keys.slice(0, 6)}>
-                          {(k) => (
-                            <span class="rounded-md border border-sub/20 bg-bg px-2 py-0.5 font-mono text-[11px] font-bold text-text">
-                              {k}
-                            </span>
-                          )}
-                        </For>
-                      </div>
-                    </div>
-
-                    <div class="border-t border-sub/10 pt-3">
-                      <Show when={rec()}>
-                        {(r) => (
-                          <div class="mb-2.5 flex items-center justify-between text-[11px] font-bold tabular-nums">
-                            <span class="text-main">
-                              Rekord: {r().bestWpm} WPM
-                            </span>
-                            <span class="text-sub">{r().bestAcc}% aniqlik</span>
-                          </div>
-                        )}
-                      </Show>
+            <div class="flex items-center gap-2 overflow-x-auto pb-2">
+              <For each={langLessons()}>
+                {(lesson, idx) => {
+                  const rec = () => progress()[lesson.id];
+                  const isSelected = () => selectedLesson().id === lesson.id;
+                  return (
+                    <>
                       <button
                         type="button"
-                        onClick={() => startLesson(lesson)}
-                        class="w-full rounded-xl bg-main px-4 py-2.5 text-xs font-black text-bg shadow-sm transition-opacity hover:opacity-90"
+                        onClick={() => setSelectedLessonId(lesson.id)}
+                        class={cn(
+                          "group flex shrink-0 items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left transition-all",
+                          isSelected()
+                            ? "border-cyan-500 bg-gradient-to-r from-indigo-600 to-cyan-600 text-white shadow-lg shadow-cyan-500/25"
+                            : rec()
+                              ? "border-emerald-500/35 bg-emerald-500/10 text-text hover:border-emerald-500"
+                              : "border-sub/20 bg-sub-alt/30 text-sub hover:border-indigo-500/40 hover:text-text",
+                        )}
                       >
-                        {rec() ? "Qayta mashq qilish" : "Darsni boshlash →"}
+                        <div
+                          class={cn(
+                            "grid h-7 w-7 place-items-center rounded-xl text-xs font-black tabular-nums",
+                            isSelected()
+                              ? "bg-white/20 text-white"
+                              : rec()
+                                ? "bg-emerald-500 text-white"
+                                : "bg-sub/15 text-text",
+                          )}
+                        >
+                          <Show when={rec()} fallback={lesson.order}>
+                            <Fa icon="fa-check" />
+                          </Show>
+                        </div>
+                        <div>
+                          <div class="text-xs font-black whitespace-nowrap">
+                            {lesson.order}-dars
+                          </div>
+                          <div
+                            class={cn(
+                              "max-w-[115px] truncate text-[10px]",
+                              isSelected() ? "text-cyan-100" : "text-sub",
+                            )}
+                          >
+                            {lesson.keys.slice(0, 3).join(" ")}
+                          </div>
+                        </div>
+                      </button>
+                      <Show when={idx() < langLessons().length - 1}>
+                        <div
+                          class={cn(
+                            "h-0.5 w-4 shrink-0 rounded-full",
+                            rec() ? "bg-emerald-500/60" : "bg-sub/20",
+                          )}
+                        ></div>
+                      </Show>
+                    </>
+                  );
+                }}
+              </For>
+            </div>
+          </div>
+
+          {/* ACTIVE STAGE LAUNCHPAD + DEFAULT LAPTOP KEYBOARD */}
+          <Show when={selectedLesson()}>
+            {(lesson) => {
+              const rec = () => progress()[lesson().id];
+              return (
+                <div class="flex flex-col gap-5 rounded-3xl border border-sub/15 bg-bg/90 p-5 shadow-xl sm:p-7">
+                  <div class="flex flex-col justify-between gap-5 border-b border-sub/10 pb-5 lg:flex-row lg:items-center">
+                    <div class="flex flex-col gap-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="rounded-lg bg-indigo-500/15 px-3 py-1 text-xs font-black text-indigo-500">
+                          {lesson().order}-DARS · {lesson().level}
+                        </span>
+                        <span class="rounded-lg bg-cyan-500/15 px-3 py-1 text-xs font-bold text-cyan-600 dark:text-cyan-300">
+                          Maqsad: {lesson().targetWpm}+ WPM · {lesson().targetAcc}%
+                        </span>
+                        <Show when={rec()}>
+                          {(r) => (
+                            <span class="rounded-lg bg-emerald-500/15 px-3 py-1 text-xs font-black text-emerald-600 dark:text-emerald-300">
+                              Rekord: {r().bestWpm} WPM ({r().stars}★)
+                            </span>
+                          )}
+                        </Show>
+                      </div>
+
+                      <h2 class="text-xl font-black text-text sm:text-2xl">
+                        {lesson().title}
+                      </h2>
+                      <p class="text-sm text-sub">{lesson().subtitle}</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => startLesson(lesson())}
+                        class="inline-flex items-center gap-3 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 px-7 py-4 text-sm font-black text-white shadow-xl shadow-indigo-600/25 transition-all hover:scale-[1.02] hover:opacity-95"
+                      >
+                        <Fa icon="fa-play" />
+                        <span>
+                          {rec() ? "Mashqni Boshlash" : "Darsni boshlash →"}
+                        </span>
                       </button>
                     </div>
                   </div>
-                );
-              }}
-            </For>
-          </div>
+
+                  {/* Lesson Sample Text Preview Ribbon */}
+                  <div class="rounded-2xl border border-sub/15 bg-sub-alt/30 px-5 py-4 font-mono text-base tracking-wide text-text/80 sm:text-lg">
+                    {lesson().text}
+                  </div>
+
+                  {/* Default Laptop Keyboard Preview highlighting active keys */}
+                  <LaptopKeyboard
+                    language={lesson().language}
+                    highlightKeys={lesson().keys}
+                    size="md"
+                  />
+                </div>
+              );
+            }}
+          </Show>
         </div>
       </Show>
 
@@ -571,7 +797,7 @@ export function AcademyPage(): JSXElement {
               }}
               class={cn(
                 "fixed inset-0 z-[150] flex flex-col overflow-y-auto bg-bg text-text transition-colors duration-150",
-                shakeActive() && "ring-8 ring-inset ring-error/40",
+                shakeActive() && "ring-8 ring-inset ring-rose-500/45",
               )}
             >
               {/* Top Minimal Studio Control Bar */}
@@ -582,32 +808,43 @@ export function AcademyPage(): JSXElement {
                     maxStudioWidthClass(),
                   )}
                 >
-                  {/* Left: Exit + Lesson Title */}
-                  <div class="flex items-center gap-3">
+                  {/* Left: Exit + Inline Lesson Switcher */}
+                  <div class="flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={closeLesson}
-                      class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
+                      class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-bold text-text transition-colors hover:border-indigo-500 hover:text-indigo-500"
                     >
                       <Fa icon="fa-arrow-left" />
-                      <span>Darslar</span>
+                      <span>Akademiya</span>
                     </button>
-                    <div>
-                      <div class="text-[11px] font-bold text-main">
-                        {lesson().order}-dars · Maqsad: {lesson().targetWpm} WPM ·{" "}
-                        {lesson().targetAcc}%
-                      </div>
-                      <div class="text-sm font-black text-text sm:text-base">
-                        {lesson().title}
-                      </div>
-                    </div>
+
+                    <select
+                      aria-label="Darsni almashtirish"
+                      value={lesson().id}
+                      onChange={(e) => {
+                        const found = langLessons().find(
+                          (l) => l.id === e.currentTarget.value,
+                        );
+                        if (found) resetLessonState(found);
+                      }}
+                      class="max-w-[210px] rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-black text-text outline-none focus:border-indigo-500 sm:max-w-xs"
+                    >
+                      <For each={langLessons()}>
+                        {(item) => (
+                          <option value={item.id}>
+                            {item.order}-dars · {item.title}
+                          </option>
+                        )}
+                      </For>
+                    </select>
                   </div>
 
-                  {/* Center: Live Gauges */}
+                  {/* Center: Multi-Color Live Telemetry */}
                   <div class="flex items-center gap-2 tabular-nums">
-                    <div class="rounded-xl border border-sub/15 bg-sub-alt/30 px-3 py-1.5 text-xs font-bold">
+                    <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold">
                       <span class="text-sub">WPM </span>
-                      <span class="text-sm font-black text-main">
+                      <span class="text-sm font-black text-indigo-500">
                         {liveWpm()}
                       </span>
                     </div>
@@ -615,32 +852,46 @@ export function AcademyPage(): JSXElement {
                       class={cn(
                         "rounded-xl border px-3 py-1.5 text-xs font-bold",
                         liveAcc() < 90
-                          ? "border-error/40 bg-error/10 text-error"
-                          : "border-sub/15 bg-sub-alt/30 text-text",
+                          ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
+                          : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
                       )}
                     >
                       <span class="text-sub">Aniqlik </span>
                       <span class="text-sm font-black">{liveAcc()}%</span>
                     </div>
-                    <div class="rounded-xl border border-sub/15 bg-sub-alt/30 px-3 py-1.5 text-xs font-bold text-sub">
+                    <div class="rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3 py-1.5 text-xs font-black text-cyan-600 dark:text-cyan-400">
                       {pct()}%
                     </div>
                   </div>
 
-                  {/* Right: Sound Volume + Size + Restart + Fullscreen */}
+                  {/* Right: Auto-next + Audio Volume + Size + Reset + Fullscreen */}
                   <div class="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAutoAdvance(!autoAdvance())}
+                      title="Dars tugagach keyingisiga avtomatik o'tish"
+                      class={cn(
+                        "hidden items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition-colors md:inline-flex",
+                        autoAdvance()
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                          : "border-sub/20 bg-sub-alt/30 text-sub",
+                      )}
+                    >
+                      <Fa icon="fa-forward" />
+                      <span>Avto-keyingi</span>
+                    </button>
+
                     {/* Audio Mute & Volume Slider */}
                     <div class="flex items-center gap-2 rounded-xl border border-sub/15 bg-sub-alt/30 px-2.5 py-1.5">
                       <button
                         aria-label={muted() ? "Ovozni yoqish" : "Ovozni o'chirish"}
-                        title={muted() ? "Ovozni yoqish" : "Ovozni o'chirish"}
                         type="button"
                         onClick={() => setMuted(!muted())}
                         class={cn(
                           "grid h-7 w-7 place-items-center rounded-lg text-xs transition-colors",
                           muted()
-                            ? "bg-error/15 text-error"
-                            : "bg-main/15 text-main",
+                            ? "bg-rose-500/15 text-rose-500"
+                            : "bg-indigo-500/15 text-indigo-500",
                         )}
                       >
                         <Fa
@@ -664,7 +915,7 @@ export function AcademyPage(): JSXElement {
                           setVolume(v);
                           if (v > 0 && muted()) setMuted(false);
                         }}
-                        class="h-1.5 w-16 cursor-pointer accent-main sm:w-20"
+                        class="h-1.5 w-16 cursor-pointer accent-indigo-500 sm:w-20"
                       />
                     </div>
 
@@ -684,7 +935,7 @@ export function AcademyPage(): JSXElement {
                             class={cn(
                               "rounded-lg px-2.5 py-1 transition-all",
                               studioSize() === sz.id
-                                ? "bg-main text-bg shadow-xs"
+                                ? "bg-indigo-600 text-white shadow-xs"
                                 : "text-sub hover:text-text",
                             )}
                           >
@@ -698,17 +949,16 @@ export function AcademyPage(): JSXElement {
                       aria-label="Qayta boshlash"
                       type="button"
                       onClick={() => resetLessonState(lesson())}
-                      class="grid h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-main hover:text-text"
+                      class="grid h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-indigo-500 hover:text-text"
                     >
                       <Fa icon="fa-redo" />
                     </button>
 
                     <button
                       aria-label="To'liq ekran"
-                      title="To'liq ekran"
                       type="button"
                       onClick={() => void toggleFullscreen()}
-                      class="hidden h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-main hover:text-text sm:grid"
+                      class="hidden h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-indigo-500 hover:text-text sm:grid"
                     >
                       <Fa
                         icon={isBrowserFullscreen() ? "fa-compress" : "fa-expand"}
@@ -718,18 +968,18 @@ export function AcademyPage(): JSXElement {
                 </div>
               </header>
 
-              {/* Progress Line */}
+              {/* Rainbow Progress Bar */}
               <div class="h-1.5 w-full bg-sub/15">
                 <div
-                  class="h-full bg-main transition-all duration-150"
+                  class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-150"
                   style={{ width: `${pct()}%` }}
                 ></div>
               </div>
 
-              {/* Main Studio Workspace */}
+              {/* Studio Typing & Laptop Keyboard Workspace */}
               <div
                 class={cn(
-                  "mx-auto flex w-full flex-1 flex-col justify-center gap-5 px-4 py-6 sm:px-6",
+                  "mx-auto flex w-full flex-1 flex-col justify-center gap-4 px-4 py-5 sm:px-6",
                   maxStudioWidthClass(),
                 )}
               >
@@ -737,15 +987,15 @@ export function AcademyPage(): JSXElement {
                   when={completedStats()}
                   fallback={
                     <>
-                      {/* Typing Prompt Card with Red Error Shake */}
+                      {/* Prompt Card */}
                       <div
                         onClick={() => hiddenInputRef?.focus()}
                         class={cn(
-                          "relative cursor-text rounded-3xl border-2 bg-sub-alt/20 p-6 sm:p-8 shadow-sm transition-colors",
+                          "relative cursor-text rounded-3xl border-2 bg-sub-alt/20 p-6 sm:p-7 shadow-sm transition-colors",
                           shakeActive()
-                            ? "typex-error-shake border-error bg-error/10 shadow-lg shadow-error/20"
+                            ? "typex-error-shake border-rose-500 bg-rose-500/10 shadow-lg shadow-rose-500/20"
                             : inputFocused()
-                              ? "border-main/60 shadow-md shadow-main/5"
+                              ? "border-indigo-500/60 shadow-md shadow-indigo-500/10"
                               : "border-sub/20",
                         )}
                       >
@@ -769,7 +1019,7 @@ export function AcademyPage(): JSXElement {
                         />
 
                         <Show when={!inputFocused()}>
-                          <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-main px-3.5 py-1 text-xs font-black text-bg shadow-sm">
+                          <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1 text-xs font-black text-white shadow-sm">
                             <Fa icon="fa-keyboard" />
                             <span>
                               Yozishni boshlash uchun bosing va klaviaturada tering
@@ -799,11 +1049,11 @@ export function AcademyPage(): JSXElement {
                                 <span
                                   class={cn(
                                     "rounded px-[1.5px] transition-colors",
-                                    state() === "correct" && "text-text",
+                                    state() === "correct" && "text-emerald-600 dark:text-emerald-400",
                                     state() === "wrong" &&
-                                      "bg-error text-white font-bold",
+                                      "bg-rose-600 font-bold text-white",
                                     state() === "current" &&
-                                      "bg-main/25 text-main underline decoration-main decoration-2 font-bold",
+                                      "bg-cyan-500/20 font-bold text-indigo-600 underline decoration-cyan-500 decoration-2 dark:text-cyan-300",
                                     state() === "pending" && "text-sub/45",
                                   )}
                                 >
@@ -820,122 +1070,26 @@ export function AcademyPage(): JSXElement {
                         </div>
                       </div>
 
-                      {/* Tactile Pro Keyboard + SVG Hands Panel */}
-                      <div class="flex flex-col gap-4 rounded-3xl border border-sub/15 bg-sub-alt/25 p-4 shadow-inner sm:p-6">
-                        {/* Finger Guide Strip */}
-                        <Show when={targetHint()}>
-                          {(hint) => {
-                            const info = () => FINGER_INFO[hint().finger];
-                            return (
-                              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-sub/10 pb-3">
-                                <div class="flex flex-wrap items-center gap-2.5">
-                                  <span
-                                    class={cn(
-                                      "rounded-xl border px-3 py-1.5 text-xs font-black",
-                                      info().badgeClass,
-                                    )}
-                                  >
-                                    {info().label}
-                                  </span>
-                                  <Show when={hint().shift}>
-                                    <span class="rounded-lg border border-main/40 bg-main/15 px-2.5 py-1 text-xs font-black text-main">
-                                      + Shift
-                                    </span>
-                                  </Show>
-                                  <span class="text-xs font-semibold text-sub">
-                                    Tugma:{" "}
-                                    <kbd class="rounded-lg border-b-2 border-sub/30 bg-bg px-2.5 py-0.5 font-mono text-sm font-black text-text">
-                                      {hint().char === " "
-                                        ? "PROBEL"
-                                        : hint().char}
-                                    </kbd>
-                                  </span>
-                                </div>
-
-                                <AnatomicalHandsSvg activeFinger={hint().finger} />
-                              </div>
-                            );
-                          }}
-                        </Show>
-
-                        {/* 5-Row Tactile Mechanical Keyboard */}
-                        <div class="hidden w-full flex-col gap-1.5 sm:flex">
-                          <For each={KEYBOARD_ROWS}>
-                            {(row) => (
-                              <div class="flex w-full gap-1.5">
-                                <For each={row}>
-                                  {(k) => {
-                                    const hint = () => targetHint();
-                                    const isTarget = () =>
-                                      hint()?.code === k.code ||
-                                      (hint()?.shift === true &&
-                                        (k.code === "ShiftLeft" ||
-                                          k.code === "ShiftRight"));
-                                    const isFlashErr = () =>
-                                      flashKey()?.code === k.code &&
-                                      flashKey()?.ok === false;
-                                    const isFlashOk = () =>
-                                      flashKey()?.code === k.code &&
-                                      flashKey()?.ok === true;
-                                    const label = () =>
-                                      lesson().language === "russian"
-                                        ? k.russian
-                                        : k.latin;
-                                    const zoneColor = () =>
-                                      FINGER_INFO[k.finger].stripColor;
-
-                                    return (
-                                      <div
-                                        style={{
-                                          flex: `${k.flex ?? 1} 1 0%`,
-                                        }}
-                                        class={cn(
-                                          "relative flex flex-col items-center justify-center rounded-xl border border-b-4 font-bold transition-all duration-100 select-none",
-                                          keyHeightClass(),
-                                          isFlashErr()
-                                            ? "translate-y-[2px] border-error bg-error text-white shadow-lg shadow-error/40"
-                                            : isFlashOk()
-                                              ? "translate-y-[2px] border-emerald-600 bg-emerald-500 text-white shadow-md shadow-emerald-500/30"
-                                              : isTarget()
-                                                ? "border-main bg-main text-bg shadow-md shadow-main/30"
-                                                : k.isModifier
-                                                  ? "border-sub/25 bg-sub-alt/70 text-sub"
-                                                  : "border-sub/25 bg-bg text-text",
-                                        )}
-                                      >
-                                        <span>{label()}</span>
-                                        <Show when={k.homeBump}>
-                                          <span
-                                            class={cn(
-                                              "mt-0.5 h-0.5 w-3 rounded-full",
-                                              isTarget()
-                                                ? "bg-bg/80"
-                                                : "bg-main/80",
-                                            )}
-                                          ></span>
-                                        </Show>
-                                        <Show when={!k.isModifier && !isTarget() && !isFlashErr() && !isFlashOk()}>
-                                          <span
-                                            class="absolute bottom-1 h-[2.5px] w-4 rounded-full opacity-55"
-                                            style={{
-                                              "background-color": zoneColor(),
-                                            }}
-                                          ></span>
-                                        </Show>
-                                      </div>
-                                    );
-                                  }}
-                                </For>
-                              </div>
-                            )}
-                          </For>
-                        </div>
-                      </div>
+                      {/* Laptop Unibody Keyboard with Hands SVG */}
+                      <LaptopKeyboard
+                        language={lesson().language}
+                        targetCode={targetHint()?.code ?? null}
+                        targetShift={targetHint()?.shift ?? false}
+                        targetChar={targetHint()?.char ?? null}
+                        activeFinger={targetHint()?.finger ?? null}
+                        flashKey={flashKey()}
+                        size={studioSize()}
+                        handsElement={
+                          <AnatomicalHandsCompact
+                            activeFinger={targetHint()?.finger ?? null}
+                          />
+                        }
+                      />
                     </>
                   }
                 >
                   {(res) => (
-                    <div class="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 rounded-3xl border border-main/30 bg-gradient-to-b from-main/10 via-bg to-bg p-8 text-center shadow-xl">
+                    <div class="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 rounded-3xl border border-indigo-500/30 bg-gradient-to-b from-indigo-950/15 via-bg to-bg p-8 text-center shadow-2xl">
                       <div class="flex items-center gap-2 text-3xl text-amber-400">
                         <For each={[1, 2, 3]}>
                           {(s) => (
@@ -964,22 +1118,22 @@ export function AcademyPage(): JSXElement {
                       </div>
 
                       <div class="grid w-full grid-cols-2 gap-4">
-                        <div class="rounded-2xl border border-sub/15 bg-sub-alt/30 p-5">
+                        <div class="rounded-2xl border border-indigo-500/20 bg-indigo-500/10 p-5">
                           <div class="text-xs font-bold text-sub uppercase">
                             Tezlik
                           </div>
-                          <div class="mt-1 text-4xl font-black text-main tabular-nums">
+                          <div class="mt-1 text-4xl font-black text-indigo-500 tabular-nums">
                             {res().wpm}
                           </div>
                           <div class="mt-1 text-[11px] text-sub">
                             WPM (Maqsad: {lesson().targetWpm})
                           </div>
                         </div>
-                        <div class="rounded-2xl border border-sub/15 bg-sub-alt/30 p-5">
+                        <div class="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-5">
                           <div class="text-xs font-bold text-sub uppercase">
                             Aniqlik
                           </div>
-                          <div class="mt-1 text-4xl font-black text-text tabular-nums">
+                          <div class="mt-1 text-4xl font-black text-emerald-500 tabular-nums">
                             {res().acc}%
                           </div>
                           <div class="mt-1 text-[11px] text-sub">
@@ -988,18 +1142,25 @@ export function AcademyPage(): JSXElement {
                         </div>
                       </div>
 
+                      <Show when={autoCountdown() !== null}>
+                        <div class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-300">
+                          Keyingi dars {autoCountdown()} soniyadan keyin avtomatik
+                          boshlanadi...
+                        </div>
+                      </Show>
+
                       <div class="flex flex-wrap justify-center gap-3">
                         <button
                           type="button"
                           onClick={nextLesson}
-                          class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg shadow-md shadow-main/25 transition-opacity hover:opacity-90"
+                          class="rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 px-6 py-3 text-sm font-black text-white shadow-lg shadow-indigo-500/25 transition-opacity hover:opacity-90"
                         >
                           Keyingi darsga o&apos;tish →
                         </button>
                         <button
                           type="button"
                           onClick={() => resetLessonState(lesson())}
-                          class="rounded-xl border border-sub/20 bg-sub-alt/40 px-5 py-3 text-sm font-bold text-text hover:border-main/40"
+                          class="rounded-xl border border-sub/20 bg-sub-alt/40 px-5 py-3 text-sm font-bold text-text hover:border-indigo-500/40"
                         >
                           Qayta mashq qilish
                         </button>
@@ -1008,7 +1169,7 @@ export function AcademyPage(): JSXElement {
                           onClick={closeLesson}
                           class="rounded-xl border border-sub/20 px-5 py-3 text-sm font-bold text-sub hover:text-text"
                         >
-                          Darslar ro&apos;yxati
+                          Akademiya
                         </button>
                       </div>
                     </div>

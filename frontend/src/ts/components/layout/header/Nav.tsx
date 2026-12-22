@@ -45,6 +45,15 @@ export function Nav(): JSXElement {
         Darslar
       </a>
       <a
+        href="/games"
+        class={navItemClass("games")}
+        router-link
+        data-nav-item="games"
+      >
+        <Fa icon="fa-gamepad" class="mr-2" />
+        O&apos;yinlar
+      </a>
+      <a
         href="/leaderboards"
         class={navItemClass("leaderboards")}
         router-link

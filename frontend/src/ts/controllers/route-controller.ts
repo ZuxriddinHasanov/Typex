@@ -110,6 +110,12 @@ const routes: Route[] = [
     },
   },
   {
+    path: "/games",
+    load: async (_params, options) => {
+      await PageController.change("games", options);
+    },
+  },
+  {
     path: "/certificates",
     load: async (_params, options) => {
       await PageController.change("certificates", options);

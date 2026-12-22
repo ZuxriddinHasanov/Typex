@@ -29,10 +29,12 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: linear-gradient(var(--text-color) 1px, transparent 1px),
-      linear-gradient(90deg, var(--text-color) 1px, transparent 1px);
-    background-size: 64px 64px;
-    opacity: 0.035;
+    background-image:
+      radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.08), transparent 40%),
+      radial-gradient(circle at 86% 20%, rgba(99, 102, 241, 0.09), transparent 42%),
+      radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.06), transparent 45%),
+      radial-gradient(color-mix(in srgb, var(--text-color) 7%, transparent) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 28px 28px;
   }
 }
 

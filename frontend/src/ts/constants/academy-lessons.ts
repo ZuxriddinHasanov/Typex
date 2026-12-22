@@ -96,6 +96,7 @@ export type KeyboardRowKey = {
 
 export const KEYBOARD_ROWS: KeyboardRowKey[][] = [
   [
+    { code: "Backquote", latin: "`", russian: "Ё", finger: "L5", isModifier: true },
     { code: "Digit1", latin: "1", russian: "1", finger: "L5" },
     { code: "Digit2", latin: "2", russian: "2", finger: "L4" },
     { code: "Digit3", latin: "3", russian: "3", finger: "L3" },
@@ -108,10 +109,10 @@ export const KEYBOARD_ROWS: KeyboardRowKey[][] = [
     { code: "Digit0", latin: "0", russian: "0", finger: "R5" },
     { code: "Minus", latin: "-", russian: "-", finger: "R5" },
     { code: "Equal", latin: "=", russian: "=", finger: "R5" },
-    { code: "Backspace", latin: "⌫", russian: "⌫", finger: "R5", flex: 1.8, isModifier: true },
+    { code: "Backspace", latin: "delete", russian: "⌫", finger: "R5", flex: 1.75, isModifier: true },
   ],
   [
-    { code: "Tab", latin: "Tab", russian: "Tab", finger: "L5", flex: 1.5, isModifier: true },
+    { code: "Tab", latin: "tab", russian: "tab", finger: "L5", flex: 1.55, isModifier: true },
     { code: "KeyQ", latin: "Q", russian: "Й", finger: "L5" },
     { code: "KeyW", latin: "W", russian: "Ц", finger: "L4" },
     { code: "KeyE", latin: "E", russian: "У", finger: "L3" },
@@ -124,9 +125,10 @@ export const KEYBOARD_ROWS: KeyboardRowKey[][] = [
     { code: "KeyP", latin: "P", russian: "З", finger: "R5" },
     { code: "BracketLeft", latin: "[", russian: "Х", finger: "R5" },
     { code: "BracketRight", latin: "]", russian: "Ъ", finger: "R5" },
+    { code: "Backslash", latin: "\\", russian: "\\", finger: "R5", flex: 1.15, isModifier: true },
   ],
   [
-    { code: "CapsLock", latin: "Caps", russian: "Caps", finger: "L5", flex: 1.75, isModifier: true },
+    { code: "CapsLock", latin: "caps lock", russian: "caps", finger: "L5", flex: 1.85, isModifier: true },
     { code: "KeyA", latin: "A", russian: "Ф", finger: "L5" },
     { code: "KeyS", latin: "S", russian: "Ы", finger: "L4" },
     { code: "KeyD", latin: "D", russian: "В", finger: "L3" },
@@ -138,10 +140,10 @@ export const KEYBOARD_ROWS: KeyboardRowKey[][] = [
     { code: "KeyL", latin: "L", russian: "Д", finger: "R4" },
     { code: "Semicolon", latin: ";", russian: "Ж", finger: "R5" },
     { code: "Quote", latin: "'", russian: "Э", finger: "R5" },
-    { code: "Enter", latin: "Enter", russian: "Enter", finger: "R5", flex: 1.85, isModifier: true },
+    { code: "Enter", latin: "return", russian: "enter", finger: "R5", flex: 1.9, isModifier: true },
   ],
   [
-    { code: "ShiftLeft", latin: "Shift", russian: "Shift", finger: "L5", flex: 2.2, isModifier: true },
+    { code: "ShiftLeft", latin: "shift", russian: "shift", finger: "L5", flex: 2.35, isModifier: true },
     { code: "KeyZ", latin: "Z", russian: "Я", finger: "L5" },
     { code: "KeyX", latin: "X", russian: "Ч", finger: "L4" },
     { code: "KeyC", latin: "C", russian: "С", finger: "L3" },
@@ -152,10 +154,19 @@ export const KEYBOARD_ROWS: KeyboardRowKey[][] = [
     { code: "Comma", latin: ",", russian: "Б", finger: "R3" },
     { code: "Period", latin: ".", russian: "Ю", finger: "R4" },
     { code: "Slash", latin: "/", russian: ".", finger: "R5" },
-    { code: "ShiftRight", latin: "Shift", russian: "Shift", finger: "R5", flex: 2.3, isModifier: true },
+    { code: "ShiftRight", latin: "shift", russian: "shift", finger: "R5", flex: 2.35, isModifier: true },
   ],
   [
-    { code: "Space", latin: "PROBEL", russian: "ПРОБЕЛ", finger: "THUMB", flex: 6.5 },
+    { code: "Fn", latin: "fn", russian: "fn", finger: "L5", flex: 1.0, isModifier: true },
+    { code: "ControlLeft", latin: "ctrl", russian: "ctrl", finger: "L5", flex: 1.05, isModifier: true },
+    { code: "AltLeft", latin: "alt", russian: "alt", finger: "L4", flex: 1.05, isModifier: true },
+    { code: "MetaLeft", latin: "cmd", russian: "win", finger: "L3", flex: 1.25, isModifier: true },
+    { code: "Space", latin: "", russian: "", finger: "THUMB", flex: 5.3 },
+    { code: "MetaRight", latin: "cmd", russian: "win", finger: "R3", flex: 1.25, isModifier: true },
+    { code: "AltRight", latin: "alt", russian: "alt", finger: "R4", flex: 1.05, isModifier: true },
+    { code: "ArrowLeft", latin: "◀", russian: "◀", finger: "R5", flex: 0.9, isModifier: true },
+    { code: "ArrowDown", latin: "▼", russian: "▼", finger: "R5", flex: 0.9, isModifier: true },
+    { code: "ArrowRight", latin: "▶", russian: "▶", finger: "R5", flex: 0.9, isModifier: true },
   ],
 ];
 

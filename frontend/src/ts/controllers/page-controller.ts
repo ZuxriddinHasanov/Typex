@@ -42,6 +42,7 @@ const pages = {
   landing: solidPage("landing"),
   test: PageTest.page,
   academy: solidPage("academy"),
+  games: solidPage("games"),
   certificates: solidPage("certificates"),
   verifyCert: solidPage("verifyCert", {
     beforeShow: async (options) => {

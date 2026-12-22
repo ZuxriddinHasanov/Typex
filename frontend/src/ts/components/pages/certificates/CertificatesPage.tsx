@@ -31,6 +31,34 @@ import {
 const EXAM_DURATION_SEC = 60;
 const PASSING_SCORE = 900; // 900 / 1000 = 90.0%
 
+const TIER_LADDER = [
+  {
+    name: "Standard",
+    range: "< 45 WPM",
+    badge: "border-slate-400/35 bg-slate-500/15 text-slate-500",
+  },
+  {
+    name: "Intermediate",
+    range: "45+ WPM",
+    badge: "border-blue-500/35 bg-blue-500/15 text-blue-500",
+  },
+  {
+    name: "Advanced",
+    range: "70+ WPM",
+    badge: "border-violet-500/35 bg-violet-500/15 text-violet-500",
+  },
+  {
+    name: "Professional",
+    range: "90+ WPM",
+    badge: "border-emerald-500/35 bg-emerald-500/15 text-emerald-500",
+  },
+  {
+    name: "Grandmaster",
+    range: "110+ WPM",
+    badge: "border-amber-500/40 bg-amber-500/15 text-amber-500",
+  },
+];
+
 export function CertificatesPage(): JSXElement {
   const [tab, setTab] = createSignal<"exam" | "list" | "verify">("exam");
   const [candidateName, setCandidateName] = createSignal(
@@ -153,7 +181,6 @@ export function CertificatesPage(): JSXElement {
 
     localStorage.setItem("guest_name", fullName);
 
-    // Ensure session exists automatically for guest candidates
     if (!isAuthenticated()) {
       const parts = fullName.split(/\s+/).filter(Boolean);
       const firstName = parts[0] ?? "Foydalanuvchi";
@@ -251,8 +278,14 @@ export function CertificatesPage(): JSXElement {
 
     const score = total > 0 ? Math.round((correct / total) * 1000) : 0;
     const acc = total > 0 ? Math.round((correct / total) * 1000) / 10 : 0;
-    const wpm = Math.max(1, Math.round(correct / 5 / (Math.max(elapsedSec, 5) / 60)));
-    const rawWpm = Math.max(wpm, Math.round(total / 5 / (Math.max(elapsedSec, 5) / 60)));
+    const wpm = Math.max(
+      1,
+      Math.round(correct / 5 / (Math.max(elapsedSec, 5) / 60)),
+    );
+    const rawWpm = Math.max(
+      wpm,
+      Math.round(total / 5 / (Math.max(elapsedSec, 5) / 60)),
+    );
 
     setExamActive(false);
 
@@ -345,71 +378,101 @@ export function CertificatesPage(): JSXElement {
 
   return (
     <Page id="certificates">
-      {/* Main Certificates Portal */}
+      {/* PRESTIGIOUS MULTI-COLOR ACCREDITATION PORTAL */}
       <Show when={!examActive()}>
         <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-          {/* Header Banner */}
-          <div class="flex flex-col justify-between gap-6 rounded-3xl border border-sub/15 bg-gradient-to-br from-main/10 via-sub-alt/30 to-bg p-6 sm:p-8 lg:flex-row lg:items-center">
-            <div class="max-w-2xl">
-              <div class="mb-2 inline-flex items-center gap-2 rounded-full border border-main/25 bg-main/10 px-3 py-1 text-xs font-black text-main uppercase">
-                <Fa icon="fa-award" />
-                <span>TypeX.uz Attestatsiya Markazi</span>
+          {/* Obsidian & Sapphire Royal Accreditation Header */}
+          <div class="relative overflow-hidden rounded-3xl border border-blue-500/20 bg-gradient-to-br from-[#090e1c] via-[#101c3a] to-[#0f172a] p-6 text-white shadow-2xl sm:p-8">
+            <div class="pointer-events-none absolute -top-24 -left-16 h-64 w-64 rounded-full bg-blue-600/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 right-10 h-64 w-64 rounded-full bg-emerald-500/15 blur-3xl"></div>
+
+            <div class="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+              <div class="max-w-2xl">
+                <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-400/35 bg-blue-500/15 px-3.5 py-1 text-[11px] font-black tracking-wider text-blue-300 uppercase">
+                  <Fa icon="fa-award" />
+                  <span>TypeX · Rasmiy Attestatsiya Markazi</span>
+                </div>
+                <h1 class="text-2xl font-black tracking-tight text-white sm:text-4xl">
+                  Xalqaro standartdagi WPM Malaka Sertifikati
+                </h1>
+                <p class="mt-2 text-sm leading-relaxed text-slate-300">
+                  Sertifikat olish uchun{" "}
+                  <strong class="text-cyan-300">
+                    60 soniyalik nazorat imtihonidan
+                  </strong>{" "}
+                  kamida{" "}
+                  <strong class="text-emerald-300">
+                    900 / 1000 ball (90.0% aniqlik)
+                  </strong>{" "}
+                  to&apos;plashingiz shart. WPM tezligi chegaralanmagan — haqiqiy
+                  natijangiz QR-kodli hujjatga muhrlanadi.
+                </p>
               </div>
-              <h1 class="text-2xl font-black tracking-tight text-text sm:text-4xl">
-                Rasmiy WPM Malaka Sertifikati
-              </h1>
-              <p class="mt-2 text-sm leading-relaxed text-sub">
-                Sertifikat olish uchun <b>60 soniyalik rasmiy imtihondan</b>{" "}
-                kamida <b>900 / 1000 ball (90.0% aniqlik)</b> to&apos;plashingiz
-                shart. Yozish tezligingiz (WPM) cheklanmagan — nechchi WPM
-                yozsangiz, shu natija va malaka darajangiz QR-kodli hujjatga
-                muhrlanadi.
-              </p>
+
+              {/* Navigation Tabs (Sapphire / Indigo / Emerald) */}
+              <div class="inline-flex flex-wrap gap-1.5 rounded-2xl border border-white/15 bg-black/35 p-1.5 backdrop-blur-md">
+                <button
+                  type="button"
+                  onClick={() => setTab("exam")}
+                  class={cn(
+                    "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
+                    tab() === "exam"
+                      ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/30"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <Fa icon="fa-keyboard" />
+                  <span>Imtihon topshirish</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("list")}
+                  class={cn(
+                    "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
+                    tab() === "list"
+                      ? "bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-lg shadow-emerald-500/25"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <Fa icon="fa-certificate" />
+                  <span>
+                    Sertifikatlarim ({certsQuery.data?.length ?? 0})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("verify")}
+                  class={cn(
+                    "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
+                    tab() === "verify"
+                      ? "bg-gradient-to-r from-violet-600 to-purple-600 text-white shadow-lg shadow-violet-500/25"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white",
+                  )}
+                >
+                  <Fa icon="fa-shield-alt" />
+                  <span>HR Tekshiruv</span>
+                </button>
+              </div>
             </div>
 
-            {/* Mode Navigation Tabs */}
-            <div class="inline-flex flex-wrap gap-1.5 rounded-2xl border border-sub/15 bg-bg/80 p-1.5">
-              <button
-                type="button"
-                onClick={() => setTab("exam")}
-                class={cn(
-                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
-                  tab() === "exam"
-                    ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:text-text",
+            {/* Credential Tiers Bar */}
+            <div class="relative z-10 mt-6 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4">
+              <span class="mr-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+                Malaka darajalari:
+              </span>
+              <For each={TIER_LADDER}>
+                {(tier) => (
+                  <span
+                    class={cn(
+                      "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold",
+                      tier.badge,
+                    )}
+                  >
+                    <span>{tier.name}</span>
+                    <span class="opacity-70">· {tier.range}</span>
+                  </span>
                 )}
-              >
-                <Fa icon="fa-keyboard" />
-                <span>Imtihon topshirish</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("list")}
-                class={cn(
-                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
-                  tab() === "list"
-                    ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:text-text",
-                )}
-              >
-                <Fa icon="fa-certificate" />
-                <span>
-                  Sertifikatlarim ({certsQuery.data?.length ?? 0})
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab("verify")}
-                class={cn(
-                  "flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-black transition-all",
-                  tab() === "verify"
-                    ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:text-text",
-                )}
-              >
-                <Fa icon="fa-shield-alt" />
-                <span>HR Tekshiruv</span>
-              </button>
+              </For>
             </div>
           </div>
 
@@ -417,13 +480,13 @@ export function CertificatesPage(): JSXElement {
           <Show when={tab() === "exam"}>
             <Show when={examFailResult()}>
               {(fail) => (
-                <div class="flex flex-col justify-between gap-4 rounded-3xl border-2 border-error/40 bg-error/10 p-6 sm:flex-row sm:items-center">
+                <div class="flex flex-col justify-between gap-4 rounded-3xl border-2 border-rose-500/40 bg-rose-500/10 p-6 sm:flex-row sm:items-center">
                   <div class="flex items-start gap-4">
-                    <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-error text-xl text-white">
+                    <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-rose-600 text-xl text-white shadow-lg shadow-rose-500/30">
                       <Fa icon="fa-times-circle" />
                     </div>
                     <div>
-                      <h2 class="text-lg font-black text-error">
+                      <h2 class="text-lg font-black text-rose-500">
                         Imtihondan o&apos;ta olmadingiz
                       </h2>
                       <p class="mt-1 text-sm text-text">
@@ -442,7 +505,7 @@ export function CertificatesPage(): JSXElement {
                   <button
                     type="button"
                     onClick={() => setExamFailResult(null)}
-                    class="shrink-0 rounded-xl bg-error px-5 py-2.5 text-xs font-black text-white"
+                    class="shrink-0 rounded-xl bg-rose-600 px-5 py-2.5 text-xs font-black text-white"
                   >
                     Tushunarli
                   </button>
@@ -451,115 +514,130 @@ export function CertificatesPage(): JSXElement {
             </Show>
 
             <div class="grid gap-6 lg:grid-cols-12">
-              {/* Exam Rules Matrix */}
-              <div class="flex flex-col justify-between gap-5 rounded-3xl border border-sub/15 bg-sub-alt/20 p-6 lg:col-span-5">
+              {/* Left: Rich Color-Coded Accreditation Checklist */}
+              <div class="flex flex-col justify-between gap-5 rounded-3xl border border-sub/15 bg-bg/90 p-6 shadow-xl lg:col-span-5">
                 <div>
                   <h2 class="text-lg font-black text-text">
-                    Rasmiy Imtihon Qoidalari
+                    Attestatsiya Mezonlari
                   </h2>
                   <p class="mt-1 text-xs text-sub">
-                    Jahon standartidagi attestatsiya mezonlari:
+                    Har bir hujjat quyidagi 3 bosqichli nazorat asosida
+                    beriladi:
                   </p>
 
                   <div class="mt-5 space-y-3">
-                    <div class="flex items-start gap-3 rounded-2xl border border-sub/15 bg-bg/70 p-3.5">
-                      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-main/15 text-xs font-black text-main">
+                    <div class="flex items-start gap-3.5 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4">
+                      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs font-black text-white shadow-md shadow-indigo-500/25">
                         900+
                       </span>
                       <div>
                         <div class="text-xs font-black text-text">
-                          O&apos;tish bali: 900 / 1000 (kamida 90.0% aniqlik)
+                          O&apos;tish bali: 900 / 1000 (90.0%+ aniqlik)
                         </div>
-                        <div class="mt-0.5 text-[11px] text-sub">
-                          Bosilgan barcha harflardan kamida 90% to&apos;g&apos;ri
-                          bo&apos;lishi shart. Aks holda sertifikat berilmaydi.
+                        <div class="mt-1 text-[11px] leading-relaxed text-sub">
+                          Bosilgan harflardan kamida 90% to&apos;g&apos;ri
+                          bo&apos;lishi shart, aks holda sertifikat rasmiylashtirilmaydi.
                         </div>
                       </div>
                     </div>
 
-                    <div class="flex items-start gap-3 rounded-2xl border border-sub/15 bg-bg/70 p-3.5">
-                      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-emerald-500/15 text-xs font-black text-emerald-500">
+                    <div class="flex items-start gap-3.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+                      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-black text-white shadow-md shadow-emerald-500/25">
                         WPM
                       </span>
                       <div>
                         <div class="text-xs font-black text-text">
-                          WPM chegarasi yo&apos;q — haqiqiy darajangiz yoziladi
+                          Tezlik chegaralanmagan — real natija muhrlanadi
                         </div>
-                        <div class="mt-0.5 text-[11px] text-sub">
-                          Imtihon oxirida necha WPM chiqsa ham (masalan 35, 65
-                          yoki 115 WPM) natijangiz Standard, Intermediate,
-                          Advanced, Pro yoki Grandmaster darajasi bilan beriladi.
+                        <div class="mt-1 text-[11px] leading-relaxed text-sub">
+                          Oxirida nechchi WPM yozsangiz ham (35, 65 yoki 120 WPM)
+                          haqiqiy tezlik va mos daraja yozib beriladi.
                         </div>
                       </div>
                     </div>
 
-                    <div class="flex items-start gap-3 rounded-2xl border border-sub/15 bg-bg/70 p-3.5">
-                      <span class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-xs font-black text-amber-500">
+                    <div class="flex items-start gap-3.5 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4">
+                      <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-500 text-xs font-black text-white shadow-md shadow-amber-500/25">
                         60s
                       </span>
                       <div>
                         <div class="text-xs font-black text-text">
-                          60 soniyalik yagona nazorat sessiyasi
+                          Yagona 60 soniyalik yopiq sessiya
                         </div>
-                        <div class="mt-0.5 text-[11px] text-sub">
-                          Nusxalash (Ctrl+V) o&apos;chirilgan. Har bir xatoda
-                          ekran dirillaydi va ovozli ogohlantirish chalinadi.
+                        <div class="mt-1 text-[11px] leading-relaxed text-sub">
+                          Copy/Paste o&apos;chirilgan, xatoda tebranish va ovozli
+                          ogohlantirish ishlaydi.
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div class="rounded-2xl border border-main/25 bg-main/10 p-3.5 text-xs font-semibold text-text">
-                  <Fa icon="fa-qrcode" class="mr-1.5 text-main" />
-                  Sertifikatga unikal ID va{" "}
-                  <span class="font-mono text-main">typex.uz/verify/...</span>{" "}
-                  QR-kodi biriktiriladi.
+                <div class="rounded-2xl border border-cyan-500/25 bg-cyan-500/10 p-3.5 text-xs font-semibold text-text">
+                  <Fa icon="fa-qrcode" class="mr-2 text-cyan-500" />
+                  Unikal ID va{" "}
+                  <span class="font-mono font-bold text-blue-500">
+                    typex.uz/verify/...
+                  </span>{" "}
+                  QR-kodi bilan HR tekshiruvga tayyor.
                 </div>
               </div>
 
-              {/* Candidate Form */}
+              {/* Right: Sleek Multi-Color Candidate Enrollment Form */}
               <form
                 onSubmit={(e) => void startExam(e)}
-                class="flex flex-col justify-between gap-6 rounded-3xl border border-sub/15 bg-sub-alt/20 p-6 sm:p-8 lg:col-span-7"
+                class="flex flex-col justify-between gap-6 rounded-3xl border border-blue-500/20 bg-bg/95 p-6 shadow-xl sm:p-8 lg:col-span-7"
               >
                 <div class="flex flex-col gap-5">
-                  <div>
-                    <h2 class="text-xl font-black text-text">
-                      Nomzod Ma&apos;lumotlari
-                    </h2>
-                    <p class="mt-1 text-xs text-sub">
-                      Bu ism-familiya rasmiy sertifikatga o&apos;zgarmas qilib
-                      yoziladi.
-                    </p>
+                  <div class="flex items-start justify-between gap-3 border-b border-sub/10 pb-4">
+                    <div>
+                      <span class="text-[11px] font-black tracking-wider text-blue-500 uppercase">
+                        1-qadam · Nomzod ma&apos;lumotlari
+                      </span>
+                      <h2 class="mt-0.5 text-xl font-black text-text">
+                        Sertifikat egasini kiriting
+                      </h2>
+                      <p class="mt-1 text-xs text-sub">
+                        Bu ism-familiya rasmiy diplomatik hujjatga o&apos;zgarmas
+                        bo&apos;lib yoziladi.
+                      </p>
+                    </div>
+                    <div class="hidden h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-500/15 text-lg text-blue-500 sm:grid">
+                      <Fa icon="fa-user-check" />
+                    </div>
                   </div>
 
                   <div>
-                    <label class="mb-2 block text-xs font-bold text-sub uppercase">
+                    <label class="mb-2 block text-xs font-black tracking-wide text-sub uppercase">
                       To&apos;liq Ism va Familiya (Sertifikat uchun) *
                     </label>
-                    <input
-                      aria-label="To'liq ism va familiya"
-                      required
-                      minLength={2}
-                      maxLength={60}
-                      value={candidateName()}
-                      onInput={(e) => setCandidateName(e.currentTarget.value)}
-                      placeholder="Masalan: Zuxriddin Hasanov"
-                      class="w-full rounded-2xl border border-sub/20 bg-bg px-4 py-3.5 text-base font-bold text-text outline-none transition-colors focus:border-main"
-                    />
+                    <div class="relative flex items-center">
+                      <span class="pointer-events-none absolute left-4 text-sm text-blue-500">
+                        <Fa icon="fa-id-card" />
+                      </span>
+                      <input
+                        aria-label="To'liq ism va familiya"
+                        required
+                        minLength={2}
+                        maxLength={60}
+                        value={candidateName()}
+                        onInput={(e) => setCandidateName(e.currentTarget.value)}
+                        placeholder="Masalan: Zuxriddin Hasanov"
+                        class="w-full rounded-2xl border-2 border-sub/20 bg-sub-alt/25 py-3.5 pr-4 pl-11 text-base font-bold text-text outline-none transition-all focus:border-blue-500 focus:bg-bg focus:ring-4 focus:ring-blue-500/15"
+                      />
+                    </div>
                   </div>
 
                   <div>
-                    <label class="mb-2 block text-xs font-bold text-sub uppercase">
-                      Imtihon Tili
+                    <label class="mb-2 block text-xs font-black tracking-wide text-sub uppercase">
+                      Imtihon Tilini Tanlang
                     </label>
-                    <div class="grid grid-cols-3 gap-2">
+                    <div class="grid grid-cols-3 gap-2.5">
                       <For
                         each={[
-                          { id: "uzbek" as const, label: "O'zbekcha" },
-                          { id: "english" as const, label: "English" },
-                          { id: "russian" as const, label: "Русский" },
+                          { id: "uzbek" as const, label: "O'zbekcha", tag: "Lotin" },
+                          { id: "english" as const, label: "English", tag: "QWERTY" },
+                          { id: "russian" as const, label: "Русский", tag: "ЙЦУКЕН" },
                         ]}
                       >
                         {(l) => (
@@ -567,13 +645,25 @@ export function CertificatesPage(): JSXElement {
                             type="button"
                             onClick={() => setExamLang(l.id)}
                             class={cn(
-                              "rounded-2xl border py-3 text-xs font-black transition-all sm:text-sm",
+                              "flex flex-col items-center rounded-2xl border-2 py-3 text-center transition-all",
                               examLang() === l.id
-                                ? "border-main bg-main text-bg shadow-md shadow-main/20"
-                                : "border-sub/20 bg-bg text-sub hover:text-text",
+                                ? "border-blue-500 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25"
+                                : "border-sub/20 bg-sub-alt/20 text-text hover:border-blue-500/40",
                             )}
                           >
-                            {l.label}
+                            <span class="text-xs font-black sm:text-sm">
+                              {l.label}
+                            </span>
+                            <span
+                              class={cn(
+                                "mt-0.5 text-[10px] font-semibold",
+                                examLang() === l.id
+                                  ? "text-blue-100"
+                                  : "text-sub",
+                              )}
+                            >
+                              {l.tag}
+                            </span>
                           </button>
                         )}
                       </For>
@@ -584,7 +674,7 @@ export function CertificatesPage(): JSXElement {
                 <div class="border-t border-sub/10 pt-5">
                   <button
                     type="submit"
-                    class="flex w-full items-center justify-center gap-3 rounded-2xl bg-main px-6 py-4 text-base font-black text-bg shadow-lg shadow-main/25 transition-all hover:opacity-90"
+                    class="flex w-full items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-500 px-6 py-4 text-base font-black text-white shadow-xl shadow-blue-600/25 transition-all hover:scale-[1.01] hover:opacity-95"
                   >
                     <Fa icon="fa-play" />
                     <span>60 Soniyalik Rasmiy Imtihonni Boshlash</span>
@@ -599,12 +689,14 @@ export function CertificatesPage(): JSXElement {
             <Show
               when={activeCert()}
               fallback={
-                <div class="flex flex-col items-center gap-4 rounded-3xl border border-sub/15 bg-sub-alt/20 p-10 text-center">
-                  <Fa icon="fa-certificate" class="text-4xl text-main" />
+                <div class="flex flex-col items-center gap-4 rounded-3xl border border-sub/15 bg-bg/90 p-10 text-center shadow-lg">
+                  <div class="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-500/15 text-3xl text-emerald-500">
+                    <Fa icon="fa-certificate" />
+                  </div>
                   <h2 class="text-xl font-black text-text">
                     Hali sertifikatingiz mavjud emas
                   </h2>
-                  <p class="max-w-md text-xs text-sub">
+                  <p class="max-w-md text-xs leading-relaxed text-sub">
                     Birinchi tab orqali 60 soniyalik rasmiy imtihonni 900+ ball
                     (90%+ aniqlik) bilan topshirsangiz, sertifikatingiz shu
                     yerda paydo bo&apos;ladi.
@@ -612,7 +704,7 @@ export function CertificatesPage(): JSXElement {
                   <button
                     type="button"
                     onClick={() => setTab("exam")}
-                    class="rounded-xl bg-main px-6 py-3 text-xs font-black text-bg"
+                    class="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 py-3 text-xs font-black text-white shadow-md"
                   >
                     Imtihonga o&apos;tish →
                   </button>
@@ -621,16 +713,16 @@ export function CertificatesPage(): JSXElement {
             >
               {(cert) => (
                 <div class="flex flex-col gap-5">
-                  <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sub/15 bg-sub-alt/25 px-5 py-3.5">
+                  <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-500/20 bg-bg/90 px-5 py-3.5 shadow-sm">
                     <div class="text-xs font-bold text-text">
                       Faol sertifikat:{" "}
-                      <span class="font-mono text-main">{cert().id}</span>
+                      <span class="font-mono text-blue-500">{cert().id}</span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => void downloadCertificatePng(cert())}
-                        class="inline-flex items-center gap-2 rounded-xl bg-main px-4 py-2 text-xs font-black text-bg hover:opacity-90"
+                        class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-black text-white hover:opacity-90"
                       >
                         <Fa icon="fa-download" />
                         <span>PNG yuklab olish</span>
@@ -638,7 +730,7 @@ export function CertificatesPage(): JSXElement {
                       <button
                         type="button"
                         onClick={() => window.print()}
-                        class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg px-4 py-2 text-xs font-bold text-text hover:border-main"
+                        class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg px-4 py-2 text-xs font-bold text-text hover:border-blue-500"
                       >
                         <Fa icon="fa-print" />
                         <span>Chop etish / PDF</span>
@@ -653,7 +745,7 @@ export function CertificatesPage(): JSXElement {
                             "Tekshirish havolasi nusxalandi!",
                           );
                         }}
-                        class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg px-4 py-2 text-xs font-bold text-text hover:border-main"
+                        class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg px-4 py-2 text-xs font-bold text-text hover:border-blue-500"
                       >
                         <Fa icon="fa-copy" />
                         <span>Havolani nusxalash</span>
@@ -664,7 +756,7 @@ export function CertificatesPage(): JSXElement {
                   <CertificateCard cert={cert()} />
 
                   <Show when={(certsQuery.data ?? []).length > 1}>
-                    <div class="rounded-3xl border border-sub/15 bg-sub-alt/20 p-6">
+                    <div class="rounded-3xl border border-sub/15 bg-bg/90 p-6 shadow-md">
                       <h3 class="mb-4 text-sm font-black text-text">
                         Barcha sertifikatlaringiz ({certsQuery.data?.length})
                       </h3>
@@ -677,12 +769,12 @@ export function CertificatesPage(): JSXElement {
                               class={cn(
                                 "flex flex-col gap-1.5 rounded-2xl border p-4 text-left transition-all",
                                 activeCert()?.id === item.id
-                                  ? "border-main bg-main/10"
-                                  : "border-sub/15 bg-bg/70 hover:border-main/40",
+                                  ? "border-blue-500 bg-blue-500/10"
+                                  : "border-sub/15 bg-sub-alt/20 hover:border-blue-500/40",
                               )}
                             >
                               <div class="flex items-center justify-between">
-                                <span class="font-mono text-xs font-black text-main">
+                                <span class="font-mono text-xs font-black text-blue-500">
                                   {item.id}
                                 </span>
                                 <span class="rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
@@ -726,9 +818,9 @@ export function CertificatesPage(): JSXElement {
                 if (!code) return;
                 window.location.href = `/verify/${encodeURIComponent(code)}`;
               }}
-              class="mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border border-sub/15 bg-sub-alt/20 p-8 text-center"
+              class="mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border border-violet-500/20 bg-bg/95 p-8 text-center shadow-xl"
             >
-              <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-main/15 text-2xl text-main">
+              <div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-violet-500/15 text-2xl text-violet-500">
                 <Fa icon="fa-shield-alt" />
               </div>
               <h2 class="text-xl font-black text-text">
@@ -744,11 +836,11 @@ export function CertificatesPage(): JSXElement {
                   value={verifyCodeInput()}
                   onInput={(e) => setVerifyCodeInput(e.currentTarget.value)}
                   placeholder="Masalan: TX-2026-A1B2C3D4"
-                  class="flex-1 rounded-xl border border-sub/20 bg-bg px-4 py-3 font-mono text-sm text-text outline-none focus:border-main"
+                  class="flex-1 rounded-xl border border-sub/20 bg-sub-alt/25 px-4 py-3 font-mono text-sm text-text outline-none focus:border-violet-500"
                 />
                 <button
                   type="submit"
-                  class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg hover:opacity-90"
+                  class="rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-3 text-sm font-black text-white shadow-md hover:opacity-90"
                 >
                   Tekshirish →
                 </button>
@@ -763,23 +855,23 @@ export function CertificatesPage(): JSXElement {
         <div
           class={cn(
             "fixed inset-0 z-[150] flex flex-col overflow-y-auto bg-bg text-text transition-colors duration-150",
-            shakeActive() && "ring-8 ring-inset ring-error/45",
+            shakeActive() && "ring-8 ring-inset ring-rose-500/45",
           )}
         >
-          {/* Top Exam Header */}
+          {/* Top Proctored Exam Header */}
           <header class="sticky top-0 z-20 border-b border-sub/15 bg-bg/95 px-4 py-3 backdrop-blur-xl sm:px-6">
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={exitExam}
-                  class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3.5 py-2 text-xs font-bold text-sub hover:border-error hover:text-error"
+                  class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3.5 py-2 text-xs font-bold text-sub hover:border-rose-500 hover:text-rose-500"
                 >
                   <Fa icon="fa-times" />
                   <span>Bekor qilish</span>
                 </button>
                 <div>
-                  <div class="text-[11px] font-black tracking-wider text-main uppercase">
+                  <div class="text-[11px] font-black tracking-wider text-blue-500 uppercase">
                     Rasmiy Sertifikat Imtihoni · {candidateName()}
                   </div>
                   <div class="text-xs text-sub">
@@ -794,8 +886,8 @@ export function CertificatesPage(): JSXElement {
                   class={cn(
                     "rounded-xl border px-3.5 py-2 text-xs font-black",
                     secondsLeft() <= 10
-                      ? "border-error bg-error/15 text-error animate-pulse"
-                      : "border-main/40 bg-main/10 text-main",
+                      ? "animate-pulse border-rose-500 bg-rose-500/15 text-rose-500"
+                      : "border-indigo-500/35 bg-indigo-500/10 text-indigo-500",
                   )}
                 >
                   ⏱ {secondsLeft()}s
@@ -804,13 +896,13 @@ export function CertificatesPage(): JSXElement {
                   class={cn(
                     "rounded-xl border px-3.5 py-2 text-xs font-black",
                     liveScore() < PASSING_SCORE
-                      ? "border-error/50 bg-error/10 text-error"
+                      ? "border-rose-500/50 bg-rose-500/10 text-rose-500"
                       : "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
                   )}
                 >
                   Ball: {liveScore()} / 1000 ({liveAcc()}%)
                 </div>
-                <div class="rounded-xl border border-sub/15 bg-sub-alt/30 px-3.5 py-2 text-xs font-black text-text">
+                <div class="rounded-xl border border-blue-500/25 bg-blue-500/10 px-3.5 py-2 text-xs font-black text-blue-500">
                   {liveWpm()} WPM
                 </div>
               </div>
@@ -825,8 +917,8 @@ export function CertificatesPage(): JSXElement {
                     class={cn(
                       "grid h-7 w-7 place-items-center rounded-lg text-xs",
                       muted()
-                        ? "bg-error/15 text-error"
-                        : "bg-main/15 text-main",
+                        ? "bg-rose-500/15 text-rose-500"
+                        : "bg-blue-500/15 text-blue-500",
                     )}
                   >
                     <Fa
@@ -848,7 +940,7 @@ export function CertificatesPage(): JSXElement {
                       setVolume(v);
                       if (v > 0 && muted()) setMuted(false);
                     }}
-                    class="h-1.5 w-16 cursor-pointer accent-main"
+                    class="h-1.5 w-16 cursor-pointer accent-blue-500"
                   />
                 </div>
 
@@ -867,7 +959,7 @@ export function CertificatesPage(): JSXElement {
                         class={cn(
                           "rounded-lg px-2.5 py-1",
                           textScale() === sz.id
-                            ? "bg-main text-bg"
+                            ? "bg-blue-600 text-white"
                             : "text-sub hover:text-text",
                         )}
                       >
@@ -883,7 +975,7 @@ export function CertificatesPage(): JSXElement {
           {/* Timer Progress Line */}
           <div class="h-1.5 w-full bg-sub/15">
             <div
-              class="h-full bg-main transition-all duration-200"
+              class="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-emerald-400 transition-all duration-200"
               style={{ width: `${(secondsLeft() / EXAM_DURATION_SEC) * 100}%` }}
             ></div>
           </div>
@@ -895,9 +987,9 @@ export function CertificatesPage(): JSXElement {
               class={cn(
                 "relative cursor-text rounded-3xl border-2 bg-sub-alt/20 p-6 sm:p-10 shadow-sm transition-colors",
                 shakeActive()
-                  ? "typex-error-shake border-error bg-error/10 shadow-lg shadow-error/20"
+                  ? "typex-error-shake border-rose-500 bg-rose-500/10 shadow-lg shadow-rose-500/20"
                   : inputFocused()
-                    ? "border-main/60 shadow-md"
+                    ? "border-blue-500/60 shadow-md shadow-blue-500/10"
                     : "border-sub/20",
               )}
             >
@@ -920,7 +1012,7 @@ export function CertificatesPage(): JSXElement {
               />
 
               <Show when={!inputFocused() && typed().length === 0}>
-                <div class="mb-4 inline-flex items-center gap-2 rounded-full bg-main px-4 py-1.5 text-xs font-black text-bg shadow-sm">
+                <div class="mb-4 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-1.5 text-xs font-black text-white shadow-sm">
                   <Fa icon="fa-keyboard" />
                   <span>
                     Birinchi harfni yozishingiz bilan 60 soniyalik imtihon
@@ -949,10 +1041,12 @@ export function CertificatesPage(): JSXElement {
                       <span
                         class={cn(
                           "rounded px-[1.5px] transition-colors",
-                          state() === "correct" && "text-text",
-                          state() === "wrong" && "bg-error text-white font-bold",
+                          state() === "correct" &&
+                            "text-emerald-600 dark:text-emerald-400",
+                          state() === "wrong" &&
+                            "bg-rose-600 font-bold text-white",
                           state() === "current" &&
-                            "bg-main/25 text-main underline decoration-main decoration-2 font-bold",
+                            "bg-blue-500/20 font-bold text-blue-600 underline decoration-blue-500 decoration-2 dark:text-cyan-300",
                           state() === "pending" && "text-sub/45",
                         )}
                       >
@@ -971,8 +1065,9 @@ export function CertificatesPage(): JSXElement {
 
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sub/15 bg-sub-alt/20 px-5 py-3 text-xs text-sub">
               <span>
-                To&apos;g&apos;ri: <b class="text-text">{correctKeys()}</b> ·
-                Xato: <b class="text-error">{errorKeys()}</b> · Jami:{" "}
+                To&apos;g&apos;ri:{" "}
+                <b class="text-emerald-500">{correctKeys()}</b> · Xato:{" "}
+                <b class="text-rose-500">{errorKeys()}</b> · Jami:{" "}
                 <b class="text-text">{totalKeys()}</b>
               </span>
               <span>

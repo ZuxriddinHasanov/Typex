@@ -142,3 +142,99 @@ export function playFailTone(volume = 0.7): void {
     osc.stop(start + 0.24);
   });
 }
+
+
+/**
+ * Play crisp futuristic plasma/laser strike sound when hitting target in 3D games.
+ */
+export function playLaserHit(volume = 0.7): void {
+  const safeVol = Math.max(0, Math.min(1, volume));
+  if (safeVol <= 0.01) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(760, now);
+  osc.frequency.exponentialRampToValueAtTime(240, now + 0.075);
+  gain.gain.setValueAtTime(safeVol * 0.16, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.085);
+}
+
+/**
+ * Play heavy shield/heart loss impact sound in 3D survival mode.
+ */
+export function playDamageHeart(volume = 0.7): void {
+  const safeVol = Math.max(0, Math.min(1, volume));
+  if (safeVol <= 0.01) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+  gain.gain.setValueAtTime(safeVol * 0.3, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.25);
+}
+
+/**
+ * Play turbo boost whoosh in 3D race game.
+ */
+export function playBoostWhoosh(volume = 0.7): void {
+  const safeVol = Math.max(0, Math.min(1, volume));
+  if (safeVol <= 0.01) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(280, now);
+  osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+  gain.gain.setValueAtTime(safeVol * 0.2, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.19);
+}
+
+/**
+ * Play victory fanfare on Boss defeat or 3D Race win.
+ */
+export function playVictoryFanfare(volume = 0.7): void {
+  const safeVol = Math.max(0, Math.min(1, volume));
+  if (safeVol <= 0.01) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+  const base = ctx.currentTime;
+  notes.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const start = base + idx * 0.08;
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(safeVol * 0.2, start);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.36);
+  });
+}
