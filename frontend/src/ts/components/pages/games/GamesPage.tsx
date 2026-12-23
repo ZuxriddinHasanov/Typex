@@ -1209,7 +1209,7 @@ export function GamesPage(): JSXElement {
                 onClick={() => bossInputRef?.focus()}
                 class={cn(
                   "relative cursor-text rounded-2xl border bg-slate-950/82 p-4 shadow-2xl backdrop-blur-xl transition-colors sm:p-5",
-                  inputFocused() ? "border-blue-400/60" : "border-white/20",
+                  inputFocused() ? "border-main/60" : "border-white/20",
                 )}
               >
                 <input
@@ -1246,7 +1246,7 @@ export function GamesPage(): JSXElement {
                             st() === "correct" && "text-emerald-400 font-semibold",
                             st() === "wrong" && "bg-rose-600 font-bold text-white",
                             st() === "current" &&
-                              "bg-blue-500/35 font-black text-white underline decoration-blue-400 decoration-2",
+                              "bg-main/35 font-black text-white underline decoration-main decoration-2",
                             st() === "pending" && "text-slate-400",
                           )}
                         >
@@ -1269,7 +1269,7 @@ export function GamesPage(): JSXElement {
                 onClick={() => raceInputRef?.focus()}
                 class={cn(
                   "relative cursor-text rounded-2xl border bg-slate-950/82 p-4 shadow-2xl backdrop-blur-xl transition-colors sm:p-5",
-                  inputFocused() ? "border-blue-400/60" : "border-white/20",
+                  inputFocused() ? "border-main/60" : "border-white/20",
                 )}
               >
                 <input
@@ -1306,7 +1306,7 @@ export function GamesPage(): JSXElement {
                             st() === "correct" && "text-emerald-400 font-semibold",
                             st() === "wrong" && "bg-rose-600 font-bold text-white",
                             st() === "current" &&
-                              "bg-blue-500/35 font-black text-white underline decoration-blue-400 decoration-2",
+                              "bg-main/35 font-black text-white underline decoration-main decoration-2",
                             st() === "pending" && "text-slate-400",
                           )}
                         >

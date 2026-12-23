@@ -200,7 +200,7 @@ export function LeaderboardPage(): JSXElement {
           </div>
 
           <div class="flex flex-col xl:flex-row xl:items-center gap-4">
-            <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-sub-alt/30 p-1.5 shadow-inner backdrop-blur-sm self-start">
+            <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-sub/15 bg-sub-alt/40 p-1.5 shadow-xs self-start">
               <For each={LbTABS}>
                 {(tab) => (
                   <button aria-label="Button"
@@ -232,7 +232,7 @@ export function LeaderboardPage(): JSXElement {
                       "flex flex-1 sm:flex-none justify-center items-center gap-2.5 rounded-xl px-5 py-2.5 text-sm font-bold transition-all duration-300",
                       activeTab() === tab.id
                         ? "bg-main text-bg shadow-md scale-[1.02]"
-                        : "text-sub hover:text-text hover:bg-sub-alt/50",
+                        : "bg-transparent! text-sub hover:text-text! hover:bg-bg/70!",
                     )}
                   >
                     <i class={cn("fas", tab.icon)}></i>
@@ -244,7 +244,7 @@ export function LeaderboardPage(): JSXElement {
 
             {/* Period Tabs */}
             <Show when={activeTab() !== "weekly"}>
-              <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-sub-alt/30 p-1.5 shadow-inner backdrop-blur-sm self-start">
+              <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-sub/15 bg-sub-alt/40 p-1.5 shadow-xs self-start">
               <For each={PERIODS}>
                 {(period) => (
                   <button aria-label="Button"
@@ -257,7 +257,7 @@ export function LeaderboardPage(): JSXElement {
                       "flex flex-1 sm:flex-none justify-center items-center gap-2.5 rounded-xl px-4 py-2 text-sm font-bold transition-all duration-300",
                       activePeriod() === period.id
                         ? "bg-text text-bg shadow-md scale-[1.02]"
-                        : "text-sub hover:text-text hover:bg-sub-alt/50",
+                        : "bg-transparent! text-sub hover:text-text! hover:bg-bg/70!",
                     )}
                   >
                     {period.label}
@@ -286,7 +286,7 @@ export function LeaderboardPage(): JSXElement {
                           "rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition-all",
                           (sel() as Record<string, unknown>)["mode2"] === d
                             ? "bg-text text-bg shadow-sm scale-105"
-                            : "text-sub hover:text-text hover:bg-sub-alt/50",
+                            : "bg-transparent! text-sub hover:text-text! hover:bg-bg/70!",
                         )}
                       >
                         {d === "all" ? "Barchasi" : `${d}s`}
@@ -314,7 +314,7 @@ export function LeaderboardPage(): JSXElement {
                           "rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition-all",
                           (sel() as Record<string, unknown>)["mode2"] === w
                             ? "bg-text text-bg shadow-sm scale-105"
-                            : "text-sub hover:text-text hover:bg-sub-alt/50",
+                            : "bg-transparent! text-sub hover:text-text! hover:bg-bg/70!",
                         )}
                       >
                         {w === "all" ? "Barchasi" : `${w} ta`}
@@ -341,7 +341,7 @@ export function LeaderboardPage(): JSXElement {
                           "rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition-all flex items-center gap-1.5",
                           ((sel() as Record<string, unknown>)["language"] ?? "all") === lang.id
                             ? "bg-text text-bg shadow-sm scale-105"
-                            : "text-sub hover:text-text hover:bg-sub-alt/50",
+                            : "bg-transparent! text-sub hover:text-text! hover:bg-bg/70!",
                         )}
                       >
                         <span>{lang.flag}</span>
@@ -406,9 +406,9 @@ export function LeaderboardPage(): JSXElement {
                 </Show>
 
                 <Show when={podium().length > 0}>
-                  <div class="mt-6 mb-10 flex flex-col items-center justify-center rounded-3xl bg-sub-alt/10 p-5 sm:p-8 w-full max-w-4xl mx-auto">
+                  <div class="mt-6 mb-10 flex flex-col items-center justify-center rounded-3xl border border-sub/15 bg-sub-alt/25 p-5 sm:p-8 w-full max-w-4xl mx-auto">
                     {/* Header Pill */}
-                    <div class="mb-8 inline-flex items-center gap-2 rounded-full border-2 border-sub/30 bg-bg px-6 py-2 text-xs font-bold text-text shadow-sm backdrop-blur-md uppercase tracking-wider">
+                    <div class="mb-14 inline-flex items-center gap-2 rounded-full border-2 border-sub/25 bg-bg px-6 py-2 text-xs font-black text-text shadow-sm backdrop-blur-md uppercase tracking-wider">
                       <i class="fas fa-trophy text-main"></i>
                       <span>
                         {activeTab() === "weekly"
@@ -445,7 +445,6 @@ export function LeaderboardPage(): JSXElement {
                             const item = entry();
                             return item ? formatEntryBadge(item) : null;
                           };
-                          const rankEmoji = () => (pos === 0 ? "🥇" : pos === 1 ? "🥈" : "🥉");
                           const rankTitle = () => (pos === 0 ? "1-o'rin" : pos === 1 ? "2-o'rin" : "3-o'rin");
                           const hasImage = () => !!(entry()?.avatar ?? entry()?.discordAvatar);
                           return (
@@ -617,7 +616,7 @@ export function LeaderboardPage(): JSXElement {
                             <span
                               class={cn(
                                 "text-xl font-black italic tracking-tighter",
-                                isMe() ? "text-main" : "text-sub/50",
+                                isMe() ? "text-main" : "text-sub",
                               )}
                             >
                               #{idx()}

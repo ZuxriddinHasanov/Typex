@@ -17,16 +17,16 @@ function StatCard(props: {
   accentClass: string;
 }): JSXElement {
   return (
-    <div class="group relative overflow-hidden rounded-2xl border border-sub/15 bg-sub-alt/25 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-main/35 hover:bg-sub-alt/40 hover:shadow-lg">
+    <div class="group relative overflow-hidden rounded-2xl border border-sub/20 bg-sub-alt/40 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-main/45 hover:bg-sub-alt/60 hover:shadow-lg">
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-[11px] font-bold tracking-wider text-sub uppercase">
+          <div class="text-[11px] font-extrabold tracking-wider text-sub uppercase">
             {props.label}
           </div>
           <div class="mt-2 text-3xl font-black tracking-tight text-text tabular-nums">
             {props.value}
           </div>
-          <div class="mt-1 truncate text-[11px] text-sub/80">{props.hint}</div>
+          <div class="mt-1 truncate text-[11px] font-medium text-sub">{props.hint}</div>
         </div>
         <div
           class={cn(
@@ -147,7 +147,7 @@ export function AdminDashboardPage(): JSXElement {
           <a
             href="/boshqaruv-paneli-x9/games"
             router-link
-            class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white shadow-md transition-opacity hover:opacity-90"
+            class="inline-flex items-center gap-2 rounded-xl border border-sub/25 bg-bg px-4 py-2.5 text-xs font-black text-text shadow-xs transition-colors hover:border-main hover:text-main"
           >
             <Fa icon="fa-gamepad" />
             <span>3D O&apos;yinlar</span>
@@ -155,7 +155,7 @@ export function AdminDashboardPage(): JSXElement {
           <a
             href="/boshqaruv-paneli-x9/certificates"
             router-link
-            class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black text-white shadow-md transition-opacity hover:opacity-90"
+            class="inline-flex items-center gap-2 rounded-xl border border-sub/25 bg-bg px-4 py-2.5 text-xs font-black text-text shadow-xs transition-colors hover:border-main hover:text-main"
           >
             <Fa icon="fa-certificate" />
             <span>Sertifikatlar</span>
@@ -171,7 +171,7 @@ export function AdminDashboardPage(): JSXElement {
           <a
             href="/boshqaruv-paneli-x9/users"
             router-link
-            class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-bg/70 px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main/40 hover:text-main"
+            class="inline-flex items-center gap-2 rounded-xl border border-sub/25 bg-bg px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
           >
             <Fa icon="fa-users" />
             <span>Foydalanuvchilar</span>

@@ -77,7 +77,7 @@ export function AdminNotificationsPage(): JSXElement {
                   "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                   !sendAll()
                     ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:text-text",
+                    : "bg-transparent! text-sub hover:text-text!",
                 )}
                 onClick={() => setSendAll(false)}
               >
@@ -90,7 +90,7 @@ export function AdminNotificationsPage(): JSXElement {
                   "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-all",
                   sendAll()
                     ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:text-text",
+                    : "bg-transparent! text-sub hover:text-text!",
                 )}
                 onClick={() => setSendAll(true)}
               >

@@ -17,7 +17,7 @@ export function Header(): JSXElement {
             : "opacity-100",
         )}
       >
-        <header class="mx-auto flex w-full max-w-[1300px] items-center justify-between px-6 py-3.5">
+        <header class="mx-auto flex w-full max-w-[1300px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3">
           <Logo />
           <Nav />
         </header>

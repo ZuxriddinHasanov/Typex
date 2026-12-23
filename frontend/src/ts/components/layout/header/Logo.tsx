@@ -22,7 +22,7 @@ export function Logo(): JSXElement {
       <img
         src={isDark() ? "/images/logo2.png" : "/images/logo.png"}
         alt="TypeX Logo" width="400" height="105"
-        class="h-[90px] w-auto object-contain sm:h-[105px]"
+        class="h-12 w-auto object-contain sm:h-16 md:h-20"
       />
     </a>
   );

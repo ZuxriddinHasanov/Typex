@@ -75,7 +75,7 @@ export function Button(props: ButtonProps | AnchorProps): JSXElement {
         (props as ButtonProps).danger &&
         "[--themable-button-bg:var(--error-color)] [--themable-button-hover-bg:var(--text-color)] [--themable-button-hover-text:var(--bg-color)] [--themable-button-text:var(--bg-color)]",
       {
-        "pointer-events-none opacity-[0.33]": props.disabled,
+        "pointer-events-none opacity-[0.5]": props.disabled,
       },
       {
         [props.class ?? ""]: props.class !== undefined,

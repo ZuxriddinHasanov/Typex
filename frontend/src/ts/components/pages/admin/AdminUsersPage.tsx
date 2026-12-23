@@ -547,7 +547,7 @@ export function AdminUsersPage(): JSXElement {
                     {selectedUser()?.email ?? "—"}
                   </p>
                   <div class="mt-1 flex items-center gap-2">
-                    <span class="font-mono text-xs text-sub/70">
+                    <span class="font-mono text-xs font-semibold text-sub">
                       UID: {selectedUser()?.uid}
                     </span>
                   </div>
@@ -568,7 +568,7 @@ export function AdminUsersPage(): JSXElement {
               <p class="mt-3 text-3xl font-black text-text">
                 {selectedUser()?.completedTests ?? 0}
               </p>
-              <p class="mt-1 text-xs text-sub/70">
+              <p class="mt-1 text-xs font-medium text-sub">
                 Boshlangan:{" "}
                 {selectedUser()?.startedTests ??
                   selectedUser()?.completedTests ??
@@ -587,7 +587,7 @@ export function AdminUsersPage(): JSXElement {
                 {Math.round((selectedUser()?.timeTyping ?? 0) / 60)}{" "}
                 <span class="text-sm font-bold text-sub">min</span>
               </p>
-              <p class="mt-1 text-xs text-sub/70">Jami sarflangan vaqt</p>
+              <p class="mt-1 text-xs font-medium text-sub">Jami sarflangan vaqt</p>
             </div>
 
             <div class="rounded-3xl border border-sub/10 bg-bg/80 p-6 shadow-xl backdrop-blur-xl">
@@ -601,7 +601,7 @@ export function AdminUsersPage(): JSXElement {
                 Level{" "}
                 {Math.floor(Math.sqrt((selectedUser()?.xp ?? 0) / 100)) + 1}
               </p>
-              <p class="mt-1 text-xs text-sub/70">
+              <p class="mt-1 text-xs font-medium text-sub">
                 {selectedUser()?.xp ?? 0} XP to'plangan
               </p>
             </div>
@@ -617,7 +617,7 @@ export function AdminUsersPage(): JSXElement {
                 {selectedUser()?.streak ?? 0}{" "}
                 <span class="text-sm font-bold text-sub">kun</span>
               </p>
-              <p class="mt-1 text-xs text-sub/70">
+              <p class="mt-1 text-xs font-medium text-sub">
                 Maksimal:{" "}
                 {selectedUser()?.maxStreak ?? selectedUser()?.streak ?? 0} kun
               </p>

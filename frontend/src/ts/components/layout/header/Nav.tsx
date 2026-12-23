@@ -1,155 +1,232 @@
 import type { ThemeName } from "@typeuz/schemas/configs";
 
-import { JSXElement, Show } from "solid-js";
-import { NotificationBubble } from "../../common/NotificationBubble";
-import { hasUnreadInbox, unreadInboxCount } from "../../../collections/inbox";
+import { For, JSXElement, Show, createSignal } from "solid-js";
 
 import { setConfig } from "../../../config/setters";
 import { getConfig } from "../../../config/store";
-import { isAuthenticated, getActivePage } from "../../../states/core";
+import { getActivePage, isAuthenticated } from "../../../states/core";
 import { showModal } from "../../../states/modals";
 import { cn } from "../../../utils/cn";
 import { Fa } from "../../common/Fa";
 
+const NAV_LINKS = [
+  { page: "landing", href: "/landing", icon: "fa-home", label: "Bosh sahifa" },
+  { page: "test", href: "/", icon: "fa-keyboard", label: "Test" },
+  { page: "academy", href: "/academy", icon: "fa-graduation-cap", label: "Darslar" },
+  { page: "games", href: "/games", icon: "fa-gamepad", label: "O'yinlar" },
+  { page: "leaderboards", href: "/leaderboards", icon: "fa-crown", label: "Reyting" },
+  { page: "about", href: "/about", icon: "fa-info-circle", label: "Loyiha haqida" },
+] as const;
+
 const navItemClass = (page: string) =>
   cn(
-    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold transition-all duration-200",
+    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-bold transition-all duration-200",
     getActivePage() === page
       ? "bg-main/15 text-main"
-      : "text-sub hover:scale-[1.02] hover:bg-sub-alt/50 hover:text-text",
+      : "text-sub hover:bg-sub-alt/70 hover:text-text",
   );
 
 export function Nav(): JSXElement {
-  return (
-    <nav class="flex items-center gap-1">
-      <a
-        href="/landing"
-        class={navItemClass("landing")}
-        router-link
-        data-nav-item="landing"
-      >
-        <Fa icon="fa-home" class="mr-2" />
-        Bosh sahifa
-      </a>
-      <a href="/" class={navItemClass("test")} router-link data-nav-item="test">
-        <Fa icon="fa-keyboard" class="mr-2" />
-        Test
-      </a>
-      <a
-        href="/academy"
-        class={navItemClass("academy")}
-        router-link
-        data-nav-item="academy"
-      >
-        <Fa icon="fa-graduation-cap" class="mr-2" />
-        Darslar
-      </a>
-      <a
-        href="/games"
-        class={navItemClass("games")}
-        router-link
-        data-nav-item="games"
-      >
-        <Fa icon="fa-gamepad" class="mr-2" />
-        O&apos;yinlar
-      </a>
-      <a
-        href="/leaderboards"
-        class={navItemClass("leaderboards")}
-        router-link
-        data-nav-item="leaderboards"
-      >
-        <Fa icon="fa-crown" class="mr-2" />
-        Reyting
-      </a>
-      <a
-        href="/about"
-        class={navItemClass("about")}
-        router-link
-        data-nav-item="about"
-      >
-        <Fa icon="fa-info-circle" class="mr-2" />
-        Loyiha haqida
-      </a>
-      <button
-        type="button"
-        onClick={() => {
-          const isDark = getConfig.theme === "typeuz";
-          setConfig("theme", (isDark ? "typeuz_light" : "typeuz") as ThemeName);
-        }}
-        class="ml-2 flex h-9 w-9 items-center justify-center rounded-full text-sub transition-all duration-300 hover:bg-sub-alt hover:text-text"
-        aria-label="Mavzuni o'zgartirish"
-      >
-        <Fa
-          icon={getConfig.theme === "typeuz" ? "fa-sun" : "fa-moon"}
-          class="transition-all duration-300"
-        />
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          showModal("GlobalFeedback");
-        }}
-        class="ml-2 flex h-9 w-9 items-center justify-center rounded-full text-sub transition-all duration-300 hover:bg-sub-alt hover:text-text"
-        aria-label="Fikr bildirish"
-        title="Fikr bildirish / Shikoyat"
-      >
-        <Fa icon="fa-comment-alt" class="transition-all duration-300" />
-      </button>
+  const [mobileMenuOpen, setMobileMenuOpen] = createSignal(false);
 
-      <button
-        type="button"
-        onClick={() => {
-          const current = getConfig.language;
-          const nextLang =
-            current === "uzbek"
-              ? "english"
-              : current === "english"
-                ? "russian"
-                : "uzbek";
-          setConfig("language", nextLang);
-        }}
-        class="ml-2 flex h-9 items-center justify-center rounded-full px-3 text-xs font-bold text-sub uppercase transition-all duration-300 hover:bg-sub-alt hover:text-text"
-        aria-label="Test tilini o'zgartirish"
-      >
-        {getConfig.language === "uzbek"
-          ? "UZ"
-          : getConfig.language === "russian"
-            ? "RU"
-            : "EN"}
-      </button>
-      <Show
-        when={isAuthenticated()}
-        fallback={
-          <a
-            href="/login"
-            class="ml-2 rounded-full bg-main px-5 py-2 text-sm font-semibold text-bg transition-all hover:scale-105"
-            router-link
-            data-nav-item="login"
-          >
-            Kirish
-          </a>
-        }
-      >
-        <a
-          href="/account"
-          class={cn("relative",
-            "ml-2 flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all hover:scale-105",
-            getActivePage() === "account"
-              ? "bg-main text-bg"
-              : "bg-sub-alt/50 text-text hover:bg-sub-alt",
+  const toggleTheme = () => {
+    const isDark = getConfig.theme === "typeuz";
+    setConfig("theme", (isDark ? "typeuz_light" : "typeuz") as ThemeName);
+  };
+
+  const cycleLanguage = () => {
+    const current = getConfig.language;
+    const nextLang =
+      current === "uzbek"
+        ? "english"
+        : current === "english"
+          ? "russian"
+          : "uzbek";
+    setConfig("language", nextLang);
+  };
+
+  const langCode = () =>
+    getConfig.language === "uzbek"
+      ? "UZ"
+      : getConfig.language === "russian"
+        ? "RU"
+        : "EN";
+
+  return (
+    <div class="relative flex items-center">
+      {/* Desktop Navigation */}
+      <nav class="hidden items-center gap-1 lg:flex">
+        <For each={NAV_LINKS}>
+          {(item) => (
+            <a
+              href={item.href}
+              class={navItemClass(item.page)}
+              router-link
+              data-nav-item={item.page}
+            >
+              <Fa icon={item.icon} class="mr-2" />
+              {item.label}
+            </a>
           )}
-          router-link
+        </For>
+
+        <button
+          type="button"
+          onClick={toggleTheme}
+          class="ml-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-transparent! text-sub transition-colors hover:bg-sub-alt! hover:text-text!"
+          aria-label="Mavzuni o'zgartirish"
         >
-          <Fa icon="fa-user" />
-          Profil
-          
-        </a>
+          <Fa icon={getConfig.theme === "typeuz" ? "fa-sun" : "fa-moon"} />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => showModal("GlobalFeedback")}
+          class="flex h-9 w-9 items-center justify-center rounded-full bg-transparent! text-sub transition-colors hover:bg-sub-alt! hover:text-text!"
+          aria-label="Fikr bildirish"
+          title="Fikr bildirish / Shikoyat"
+        >
+          <Fa icon="fa-comment-alt" />
+        </button>
+
+        <button
+          type="button"
+          onClick={cycleLanguage}
+          class="flex h-9 items-center justify-center rounded-full bg-transparent! px-3 text-xs font-extrabold text-sub uppercase transition-colors hover:bg-sub-alt! hover:text-text!"
+          aria-label="Test tilini o'zgartirish"
+        >
+          {langCode()}
+        </button>
+
+        <Show
+          when={isAuthenticated()}
+          fallback={
+            <a
+              href="/login"
+              class="ml-2 rounded-full bg-main px-5 py-2 text-sm font-bold text-bg shadow-sm transition-all hover:opacity-90"
+              router-link
+              data-nav-item="login"
+            >
+              Kirish
+            </a>
+          }
+        >
+          <a
+            href="/account"
+            class={cn(
+              "ml-2 flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-all",
+              getActivePage() === "account"
+                ? "bg-main text-bg shadow-sm"
+                : "bg-sub-alt text-text hover:bg-main/15 hover:text-main",
+            )}
+            router-link
+          >
+            <Fa icon="fa-user" />
+            Profil
+          </a>
+        </Show>
+      </nav>
+
+      {/* Mobile & Tablet Compact Action Bar */}
+      <div class="flex items-center gap-1.5 lg:hidden">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          class="grid h-9 w-9 place-items-center rounded-xl border border-sub/20 bg-sub-alt/60 text-sm text-text"
+          aria-label="Mavzuni o'zgartirish"
+        >
+          <Fa icon={getConfig.theme === "typeuz" ? "fa-sun" : "fa-moon"} />
+        </button>
+
+        <button
+          type="button"
+          onClick={cycleLanguage}
+          class="grid h-9 place-items-center rounded-xl border border-sub/20 bg-sub-alt/60 px-2.5 text-xs font-extrabold text-text uppercase"
+          aria-label="Test tilini o'zgartirish"
+        >
+          {langCode()}
+        </button>
+
+        <Show
+          when={isAuthenticated()}
+          fallback={
+            <a
+              href="/login"
+              class="rounded-xl bg-main px-3.5 py-2 text-xs font-black text-bg"
+              router-link
+            >
+              Kirish
+            </a>
+          }
+        >
+          <a
+            href="/account"
+            class="grid h-9 w-9 place-items-center rounded-xl bg-main text-xs font-black text-bg"
+            router-link
+            aria-label="Profil"
+          >
+            <Fa icon="fa-user" />
+          </a>
+        </Show>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen())}
+          class="grid h-9 w-9 place-items-center rounded-xl border border-sub/25 bg-bg text-sm text-text"
+          aria-label="Menyuni ochish"
+        >
+          <Fa icon={mobileMenuOpen() ? "fa-times" : "fa-bars"} />
+        </button>
+      </div>
+
+      {/* Mobile Dropdown Drawer */}
+      <Show when={mobileMenuOpen()}>
+        <div class="fixed inset-x-3 top-16 z-[120] flex flex-col gap-1.5 rounded-2xl border border-sub/25 bg-bg p-3 shadow-2xl lg:hidden">
+          <For each={NAV_LINKS}>
+            {(item) => (
+              <a
+                href={item.href}
+                router-link
+                onClick={() => setMobileMenuOpen(false)}
+                class={cn(
+                  "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors",
+                  getActivePage() === item.page
+                    ? "bg-main text-bg"
+                    : "bg-sub-alt/50 text-text hover:bg-main/15 hover:text-main",
+                )}
+              >
+                <Fa icon={item.icon} />
+                <span>{item.label}</span>
+              </a>
+            )}
+          </For>
+          <a
+            href="/certificates"
+            router-link
+            onClick={() => setMobileMenuOpen(false)}
+            class={cn(
+              "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors",
+              getActivePage() === "certificates"
+                ? "bg-main text-bg"
+                : "bg-sub-alt/50 text-text hover:bg-main/15 hover:text-main",
+            )}
+          >
+            <Fa icon="fa-certificate" />
+            <span>Sertifikatlar</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              showModal("GlobalFeedback");
+            }}
+            class="flex items-center gap-3 rounded-xl bg-sub-alt/50 px-4 py-3 text-left text-sm font-bold text-text hover:bg-main/15 hover:text-main"
+          >
+            <Fa icon="fa-comment-alt" />
+            <span>Fikr bildirish / Shikoyat</span>
+          </button>
+        </div>
       </Show>
-    </nav>
+    </div>
   );
 }
-
-
-
-

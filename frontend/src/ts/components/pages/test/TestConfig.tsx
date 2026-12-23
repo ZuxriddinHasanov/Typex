@@ -49,7 +49,7 @@ export function TestConfig(): JSXElement {
       data-ui-element="testConfig"
     >
       {/* Yagona Unified Toolbar (Bir qator) */}
-      <div class="flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-sub-alt/20 p-2.5 shadow-sm backdrop-blur-md md:gap-4">
+      <div class="flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-sub/15 bg-sub-alt/40 p-2.5 shadow-sm backdrop-blur-md md:gap-4">
         {/* Rejimlar */}
         <div class="flex items-center gap-1">
           <For each={modes}>
@@ -57,10 +57,10 @@ export function TestConfig(): JSXElement {
               <button aria-label="Button"
                 type="button"
                 class={cn(
-                  "rounded-xl px-5 py-2 text-sm font-semibold transition-all duration-200",
+                  "rounded-xl px-5 py-2 text-sm font-bold transition-all duration-200",
                   getConfig.mode === mode.value
                     ? "bg-main text-bg shadow-sm"
-                    : "text-sub hover:bg-sub-alt/30 hover:text-text",
+                    : "bg-transparent! text-sub hover:bg-sub-alt! hover:text-text!",
                 )}
                 onClick={() => {
                   setConfig("mode", mode.value);
@@ -91,8 +91,8 @@ export function TestConfig(): JSXElement {
                         ? getConfig.time === val
                         : getConfig.words === val
                     )
-                      ? "bg-main/10 font-bold text-main"
-                      : "text-sub hover:bg-sub-alt/30 hover:text-text",
+                      ? "bg-main/15 font-black text-main"
+                      : "bg-transparent! text-sub hover:bg-sub-alt! hover:text-text!",
                   )}
                   onClick={() => {
                     if (getConfig.mode === "time") {
@@ -115,8 +115,8 @@ export function TestConfig(): JSXElement {
                 getConfig.mode === "time"
                   ? !times.includes(getConfig.time as (typeof times)[number])
                   : !words.includes(getConfig.words as (typeof words)[number])
-                    ? "bg-main/10 font-bold text-main"
-                    : "text-sub hover:bg-sub-alt/30 hover:text-text",
+                    ? "bg-main/15 font-black text-main"
+                    : "bg-transparent! text-sub hover:bg-sub-alt! hover:text-text!",
               )}
               onClick={() =>
                 showModal(

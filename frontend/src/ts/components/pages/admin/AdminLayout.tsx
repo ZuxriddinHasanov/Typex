@@ -139,7 +139,7 @@ export function AdminLayout(props: {
         <For each={groupMeta}>
           {(grp) => (
             <div class="flex flex-col gap-1">
-              <div class="px-3 pb-1 text-[10px] font-bold tracking-widest text-sub/60 uppercase">
+              <div class="px-3 pb-1 text-[10px] font-black tracking-widest text-sub uppercase">
                 {grp.label}
               </div>
               <For each={navItems.filter((item) => item.group === grp.id)}>

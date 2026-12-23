@@ -138,7 +138,7 @@ export function AdminCertificatesPage(): JSXElement {
               "rounded-lg px-4 py-2 transition-colors",
               subTab() === "certs"
                 ? "bg-main text-bg"
-                : "text-sub hover:text-text",
+                : "bg-transparent! text-sub hover:text-text!",
             )}
           >
             Sertifikat olganlar ({certs().length})
@@ -150,7 +150,7 @@ export function AdminCertificatesPage(): JSXElement {
               "rounded-lg px-4 py-2 transition-colors",
               subTab() === "attempts"
                 ? "bg-main text-bg"
-                : "text-sub hover:text-text",
+                : "bg-transparent! text-sub hover:text-text!",
             )}
           >
             Imtihon topshirganlar ({attempts().length})

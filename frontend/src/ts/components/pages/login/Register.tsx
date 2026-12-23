@@ -276,6 +276,7 @@ export function Register(): JSXElement {
         />
         <SubmitButton
           form={form}
+          active={true}
           fa={{ icon: "fa-user-plus" }}
           text="ro'yxatdan o'tish"
           disabled={!getLoginPageInputsEnabled()}

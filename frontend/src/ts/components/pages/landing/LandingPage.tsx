@@ -168,7 +168,7 @@ function TypingHeroAnimation() {
       {/* Code Editor Line Numbers & Content */}
       <div class="flex min-h-[16rem] p-6">
         {/* Line Numbers */}
-        <div class="flex hidden flex-col border-r border-sub/10 pr-4 text-right text-sub-alt/40 select-none sm:flex">
+        <div class="flex hidden flex-col border-r border-sub/15 pr-4 text-right text-sub/60 select-none sm:flex">
           <span>1</span>
           <span>2</span>
           <span>3</span>
@@ -212,13 +212,13 @@ function TypingHeroAnimation() {
       <div class="flex items-center justify-between border-t border-sub/10 bg-sub-alt/20 px-4 py-3">
         <div class="flex gap-6">
           <div class="flex flex-col">
-            <div class="text-[10px] tracking-widest text-sub/70 uppercase">
+            <div class="text-[10px] font-bold tracking-widest text-sub uppercase">
               WPM
             </div>
             <div class="text-xl font-bold text-main tabular-nums">{wpm()}</div>
           </div>
           <div class="flex flex-col">
-            <div class="text-[10px] tracking-widest text-sub/70 uppercase">
+            <div class="text-[10px] font-bold tracking-widest text-sub uppercase">
               ACC
             </div>
             <div class="text-xl font-bold text-text">98%</div>
@@ -323,7 +323,7 @@ export function LandingPage(): JSXElement {
               </a>
               <a
                 href="/leaderboards"
-                class="inline-flex items-center gap-2 rounded-full border-2 border-sub/20 bg-transparent px-8 py-4 text-base font-bold text-sub transition-all hover:border-main/50 hover:text-main"
+                class="inline-flex items-center gap-2 rounded-full border-2 border-sub/30 bg-bg px-8 py-4 text-base font-bold text-text transition-all hover:border-main hover:text-main"
                 router-link
               >
                 Reytingni ko'rish
@@ -371,7 +371,7 @@ export function LandingPage(): JSXElement {
           <div class="rounded-full border border-main/20 bg-main/10 px-6 py-2 text-sm font-black tracking-widest text-main uppercase shadow-inner">
             Qanday ishlaydi
           </div>
-          <h2 class="bg-gradient-to-r from-text to-sub bg-clip-text text-5xl font-extrabold tracking-tight text-transparent sm:text-6xl lg:text-7xl">
+          <h2 class="text-4xl font-extrabold tracking-tight text-text sm:text-6xl">
             Uch qadamda boshlang
           </h2>
         </div>
@@ -406,7 +406,7 @@ export function LandingPage(): JSXElement {
         class="flex w-full max-w-7xl flex-col items-center gap-12 px-6 pb-32"
       >
         <div class="mb-6 flex flex-col items-center gap-4 text-center">
-          <h2 class="bg-gradient-to-r from-text to-sub bg-clip-text text-5xl font-extrabold tracking-tight text-transparent sm:text-6xl">
+          <h2 class="text-4xl font-extrabold tracking-tight text-text sm:text-5xl">
             Platforma imkoniyatlari
           </h2>
           <p class="max-w-2xl text-xl leading-relaxed text-sub">
@@ -505,7 +505,7 @@ export function LandingPage(): JSXElement {
         animationClass="scroll-fade"
         class="flex w-full max-w-5xl flex-col items-center gap-12 px-6 py-32"
       >
-        <h2 class="bg-gradient-to-r from-text to-sub bg-clip-text text-5xl font-extrabold tracking-tight text-transparent sm:text-6xl">
+        <h2 class="text-4xl font-extrabold tracking-tight text-text sm:text-5xl">
           Ko'p beriladigan savollar
         </h2>
         <div class="flex w-full flex-col gap-4">

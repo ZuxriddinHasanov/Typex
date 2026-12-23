@@ -155,6 +155,7 @@ export function Login(): JSXElement {
 
         <SubmitButton
           form={form}
+          active={true}
           fa={{ icon: "fa-sign-in-alt" }}
           text="kirish"
           disabled={!getLoginPageInputsEnabled()}
