@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/solid-query";
-import { JSXElement, Show, Suspense, lazy } from "solid-js";
+import { Component, JSXElement, Show, createEffect, createSignal } from "solid-js";
 import { render } from "solid-js/web";
 
 import { queryClient } from "../queries";
@@ -12,6 +12,24 @@ import { Footer } from "./layout/footer/Footer";
 import { Header } from "./layout/header/Header";
 import { Overlays } from "./layout/overlays/Overlays";
 import { Modals } from "./modals/Modals";
+import { NotFoundPage } from "./pages/404Page";
+import { AboutPage } from "./pages/AboutPage";
+import { AcademyPage } from "./pages/academy/AcademyPage";
+import { AccountPage } from "./pages/account/AccountPage";
+import { MyProfile } from "./pages/account/MyProfile";
+import { CertificatesPage } from "./pages/certificates/CertificatesPage";
+import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
+import { CodeTypingPage } from "./pages/code/CodeTypingPage";
+import { LandingPage } from "./pages/landing/LandingPage";
+import { LeaderboardPage } from "./pages/leaderboard/LeaderboardPage";
+import { PrivacyPolicyPage } from "./pages/legal/PrivacyPolicyPage";
+import { SecurityPolicyPage } from "./pages/legal/SecurityPolicyPage";
+import { TermsOfServicePage } from "./pages/legal/TermsOfServicePage";
+import { LoginPage } from "./pages/login/LoginPage";
+import { NotificationsPage } from "./pages/notifications/NotificationsPage";
+import { OnboardingPage } from "./pages/onboarding/OnboardingPage";
+import { ProfilePage } from "./pages/profile/ProfilePage";
+import { SeoPage } from "./pages/seo/SeoPage";
 import { Keymap } from "./pages/test/Keymap";
 import { LiveStatsBar } from "./pages/test/LiveStatsBar";
 import { TestModesNotice } from "./pages/test/modes-notice/TestModesNotice";
@@ -19,344 +37,272 @@ import { Monkey } from "./pages/test/Monkey";
 import { TestConfig } from "./pages/test/TestConfig";
 import { Popups } from "./popups/Popups";
 
-// Code-split secondary pages & Admin Panel so initial page load stays ultra-fast
-const LandingPage = lazy(() =>
-  import("./pages/landing/LandingPage").then((m) => ({ default: m.LandingPage })),
+/**
+ * Custom non-Suspense dynamic module loader so heavy modules (Three.js 3D Games
+ * and all 13 Admin pages) stay split out of the visitor bundle WITHOUT causing
+ * SolidJS <Suspense> to hang on background TanStack Query API fetches.
+ */
+function createAsyncPage<P extends object = Record<string, never>>(
+  loader: () => Promise<Component<P>>,
+): Component<P> & { preload: () => void } {
+  let cached: Component<P> | undefined;
+  let promise: Promise<Component<P>> | null = null;
+
+  const load = (): Promise<Component<P>> => {
+    if (cached !== undefined) return Promise.resolve(cached);
+    if (promise === null) {
+      promise = loader().then((Comp) => {
+        cached = Comp;
+        return Comp;
+      });
+    }
+    return promise;
+  };
+
+  const Wrapper = (props: P): JSXElement => {
+    const [Comp, setComp] = createSignal<Component<P> | undefined>(cached);
+    createEffect(() => {
+      if (Comp() === undefined) {
+        void load().then((resolved) => setComp(() => resolved));
+      }
+    });
+    return (
+      <Show when={Comp()}>
+        {(Resolved) => Resolved()(props)}
+      </Show>
+    );
+  };
+
+  Wrapper.preload = (): void => {
+    void load();
+  };
+
+  return Wrapper as Component<P> & { preload: () => void };
+}
+
+const GamesPage = createAsyncPage(() =>
+  import("./pages/games/GamesPage").then((m) => m.GamesPage),
 );
-const AboutPage = lazy(() =>
-  import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })),
+const AdminLoginPage = createAsyncPage(() =>
+  import("./pages/login/AdminLoginPage").then((m) => m.AdminLoginPage),
 );
-const AcademyPage = lazy(() =>
-  import("./pages/academy/AcademyPage").then((m) => ({ default: m.AcademyPage })),
+const AdminDashboardPage = createAsyncPage(() =>
+  import("./pages/admin/AdminDashboardPage").then((m) => m.AdminDashboardPage),
 );
-const CodeTypingPage = lazy(() =>
-  import("./pages/code/CodeTypingPage").then((m) => ({
-    default: m.CodeTypingPage,
-  })),
+const AdminUsersPage = createAsyncPage(() =>
+  import("./pages/admin/AdminUsersPage").then((m) => m.AdminUsersPage),
 );
-const GamesPage = lazy(() =>
-  import("./pages/games/GamesPage").then((m) => ({ default: m.GamesPage })),
+const AdminUserDetailPage = createAsyncPage(() =>
+  import("./pages/admin/AdminUserDetailPage").then(
+    (m) => m.AdminUserDetailPage,
+  ),
 );
-const CertificatesPage = lazy(() =>
-  import("./pages/certificates/CertificatesPage").then((m) => ({
-    default: m.CertificatesPage,
-  })),
+const AdminContentPage = createAsyncPage(() =>
+  import("./pages/admin/AdminContentPage").then((m) => m.AdminContentPage),
 );
-const VerifyCertificatePage = lazy(() =>
-  import("./pages/certificates/VerifyCertificatePage").then((m) => ({
-    default: m.VerifyCertificatePage,
-  })),
+const AdminAnalyticsPage = createAsyncPage(() =>
+  import("./pages/admin/AdminAnalyticsPage").then((m) => m.AdminAnalyticsPage),
 );
-const LeaderboardPage = lazy(() =>
-  import("./pages/leaderboard/LeaderboardPage").then((m) => ({
-    default: m.LeaderboardPage,
-  })),
+const AdminAIPage = createAsyncPage(() =>
+  import("./pages/admin/AdminAIPage").then((m) => m.AdminAIPage),
 );
-const SeoPage = lazy(() =>
-  import("./pages/seo/SeoPage").then((m) => ({ default: m.SeoPage })),
+const AdminNotificationsPage = createAsyncPage(() =>
+  import("./pages/admin/AdminNotificationsPage").then(
+    (m) => m.AdminNotificationsPage,
+  ),
 );
-const AccountPage = lazy(() =>
-  import("./pages/account/AccountPage").then((m) => ({ default: m.AccountPage })),
+const AdminAdsPage = createAsyncPage(() =>
+  import("./pages/admin/AdminAdsPage").then((m) => m.AdminAdsPage),
 );
-const MyProfile = lazy(() =>
-  import("./pages/account/MyProfile").then((m) => ({ default: m.MyProfile })),
+const AdminGamesPage = createAsyncPage(() =>
+  import("./pages/admin/AdminGamesPage").then((m) => m.AdminGamesPage),
 );
-const LoginPage = lazy(() =>
-  import("./pages/login/LoginPage").then((m) => ({ default: m.LoginPage })),
+const AdminCodePage = createAsyncPage(() =>
+  import("./pages/admin/AdminCodePage").then((m) => m.AdminCodePage),
 );
-const OnboardingPage = lazy(() =>
-  import("./pages/onboarding/OnboardingPage").then((m) => ({
-    default: m.OnboardingPage,
-  })),
+const AdminCertificatesPage = createAsyncPage(() =>
+  import("./pages/admin/AdminCertificatesPage").then(
+    (m) => m.AdminCertificatesPage,
+  ),
 );
-const NotificationsPage = lazy(() =>
-  import("./pages/notifications/NotificationsPage").then((m) => ({
-    default: m.NotificationsPage,
-  })),
-);
-const ProfilePage = lazy(() =>
-  import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })),
-);
-const NotFoundPage = lazy(() =>
-  import("./pages/404Page").then((m) => ({ default: m.NotFoundPage })),
-);
-const PrivacyPolicyPage = lazy(() =>
-  import("./pages/legal/PrivacyPolicyPage").then((m) => ({
-    default: m.PrivacyPolicyPage,
-  })),
-);
-const TermsOfServicePage = lazy(() =>
-  import("./pages/legal/TermsOfServicePage").then((m) => ({
-    default: m.TermsOfServicePage,
-  })),
-);
-const SecurityPolicyPage = lazy(() =>
-  import("./pages/legal/SecurityPolicyPage").then((m) => ({
-    default: m.SecurityPolicyPage,
-  })),
+const AdminSettingsPage = createAsyncPage(() =>
+  import("./pages/admin/AdminSettingsPage").then((m) => m.AdminSettingsPage),
 );
 
-// Lazy-loaded Admin Panel routes (never downloaded by regular typing visitors)
-const AdminLoginPage = lazy(() =>
-  import("./pages/login/AdminLoginPage").then((m) => ({
-    default: m.AdminLoginPage,
-  })),
-);
-const AdminDashboardPage = lazy(() =>
-  import("./pages/admin/AdminDashboardPage").then((m) => ({
-    default: m.AdminDashboardPage,
-  })),
-);
-const AdminUsersPage = lazy(() =>
-  import("./pages/admin/AdminUsersPage").then((m) => ({
-    default: m.AdminUsersPage,
-  })),
-);
-const AdminUserDetailPage = lazy(() =>
-  import("./pages/admin/AdminUserDetailPage").then((m) => ({
-    default: m.AdminUserDetailPage,
-  })),
-);
-const AdminContentPage = lazy(() =>
-  import("./pages/admin/AdminContentPage").then((m) => ({
-    default: m.AdminContentPage,
-  })),
-);
-const AdminAnalyticsPage = lazy(() =>
-  import("./pages/admin/AdminAnalyticsPage").then((m) => ({
-    default: m.AdminAnalyticsPage,
-  })),
-);
-const AdminAIPage = lazy(() =>
-  import("./pages/admin/AdminAIPage").then((m) => ({ default: m.AdminAIPage })),
-);
-const AdminNotificationsPage = lazy(() =>
-  import("./pages/admin/AdminNotificationsPage").then((m) => ({
-    default: m.AdminNotificationsPage,
-  })),
-);
-const AdminAdsPage = lazy(() =>
-  import("./pages/admin/AdminAdsPage").then((m) => ({ default: m.AdminAdsPage })),
-);
-const AdminGamesPage = lazy(() =>
-  import("./pages/admin/AdminGamesPage").then((m) => ({
-    default: m.AdminGamesPage,
-  })),
-);
-const AdminCodePage = lazy(() =>
-  import("./pages/admin/AdminCodePage").then((m) => ({
-    default: m.AdminCodePage,
-  })),
-);
-const AdminCertificatesPage = lazy(() =>
-  import("./pages/admin/AdminCertificatesPage").then((m) => ({
-    default: m.AdminCertificatesPage,
-  })),
-);
-const AdminSettingsPage = lazy(() =>
-  import("./pages/admin/AdminSettingsPage").then((m) => ({
-    default: m.AdminSettingsPage,
-  })),
-);
-
-function RouteSkeleton(): JSXElement {
-  return (
-    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 animate-pulse">
-      <div class="h-10 w-56 rounded-2xl bg-sub-alt/70"></div>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div class="h-36 rounded-2xl bg-sub-alt/60"></div>
-        <div class="h-36 rounded-2xl bg-sub-alt/75"></div>
-        <div class="h-36 rounded-2xl bg-sub-alt/60"></div>
-      </div>
-      <div class="h-56 w-full rounded-3xl bg-sub-alt/50"></div>
-    </div>
-  );
+function RouteGate(props: { page: string; children: JSXElement }): JSXElement {
+  return <Show when={getActivePage() === props.page}>{props.children}</Show>;
 }
 
 let prefetched = false;
-function scheduleIdlePrefetch(): void {
-  if (prefetched || typeof window === "undefined") return;
-  prefetched = true;
-
-  const run = (): void => {
-    if (window.location.pathname.startsWith("/boshqaruv-paneli-x9")) {
-      void AdminDashboardPage.preload();
-      void AdminUsersPage.preload();
-      void AdminAnalyticsPage.preload();
-      void AdminAdsPage.preload();
-      void AdminGamesPage.preload();
-      void AdminCodePage.preload();
-      void AdminCertificatesPage.preload();
-      void AdminContentPage.preload();
-      void AdminNotificationsPage.preload();
-      void AdminSettingsPage.preload();
-      return;
-    }
-    void LandingPage.preload();
-    void AcademyPage.preload();
-    void CodeTypingPage.preload();
-    void LeaderboardPage.preload();
-    void CertificatesPage.preload();
-    void AboutPage.preload();
-    void GamesPage.preload();
-  };
-
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(run, { timeout: 1500 });
-  } else {
-    setTimeout(run, 900);
+function scheduleAdminPrefetch(): void {
+  if (
+    prefetched ||
+    typeof window === "undefined" ||
+    !window.location.pathname.startsWith("/boshqaruv-paneli-x9")
+  ) {
+    return;
   }
-}
-
-function LazyRoute(props: { page: string; children: JSXElement }): JSXElement {
-  return (
-    <Show when={getActivePage() === props.page}>
-      <Suspense fallback={<RouteSkeleton />}>{props.children}</Suspense>
-    </Show>
-  );
+  prefetched = true;
+  const run = (): void => {
+    AdminDashboardPage.preload();
+    AdminUsersPage.preload();
+    AdminAnalyticsPage.preload();
+    AdminAdsPage.preload();
+    AdminGamesPage.preload();
+    AdminCodePage.preload();
+    AdminCertificatesPage.preload();
+    AdminContentPage.preload();
+    AdminNotificationsPage.preload();
+    AdminSettingsPage.preload();
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(run, { timeout: 1200 });
+  } else {
+    setTimeout(run, 600);
+  }
 }
 
 const components: Record<string, () => JSXElement> = {
   admindashboardpage: () => (
-    <LazyRoute page="adminDashboard">
+    <RouteGate page="adminDashboard">
       <AdminDashboardPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminuserspage: () => (
-    <LazyRoute page="adminUsers">
+    <RouteGate page="adminUsers">
       <AdminUsersPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminuserdetailpage: () => (
-    <LazyRoute page="adminUserDetail">
+    <RouteGate page="adminUserDetail">
       {(() => {
         const match = location.pathname.match(
           /\/boshqaruv-paneli-x9\/users\/([^/]+)/,
         );
         return <AdminUserDetailPage uid={match?.[1] ?? ""} />;
       })()}
-    </LazyRoute>
+    </RouteGate>
   ),
   admincontentpage: () => (
-    <LazyRoute page="adminContent">
+    <RouteGate page="adminContent">
       <AdminContentPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminanalyticspage: () => (
-    <LazyRoute page="adminAnalytics">
+    <RouteGate page="adminAnalytics">
       <AdminAnalyticsPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminalipage: () => (
-    <LazyRoute page="adminAi">
+    <RouteGate page="adminAi">
       <AdminAIPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminnotificationspage: () => (
-    <LazyRoute page="adminNotifications">
+    <RouteGate page="adminNotifications">
       <AdminNotificationsPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminadspage: () => (
-    <LazyRoute page="adminAds">
+    <RouteGate page="adminAds">
       <AdminAdsPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   admingamespage: () => (
-    <LazyRoute page="adminGames">
+    <RouteGate page="adminGames">
       <AdminGamesPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   admincodepage: () => (
-    <LazyRoute page="adminCode">
+    <RouteGate page="adminCode">
       <AdminCodePage />
-    </LazyRoute>
+    </RouteGate>
   ),
   admincertificatespage: () => (
-    <LazyRoute page="adminCertificates">
+    <RouteGate page="adminCertificates">
       <AdminCertificatesPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminsettingspage: () => (
-    <LazyRoute page="adminSettings">
+    <RouteGate page="adminSettings">
       <AdminSettingsPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   adminloginpage: () => (
-    <LazyRoute page="adminLogin">
+    <RouteGate page="adminLogin">
       <AdminLoginPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   landingpage: () => (
-    <LazyRoute page="landing">
+    <RouteGate page="landing">
       <LandingPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   footer: () => <Footer />,
   academypage: () => (
-    <LazyRoute page="academy">
+    <RouteGate page="academy">
       <AcademyPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   codepage: () => (
-    <LazyRoute page="code">
+    <RouteGate page="code">
       <CodeTypingPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   gamespage: () => (
-    <LazyRoute page="games">
+    <RouteGate page="games">
       <GamesPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   certificatespage: () => (
-    <LazyRoute page="certificates">
+    <RouteGate page="certificates">
       <CertificatesPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   verifycertificatepage: () => (
-    <LazyRoute page="verifyCert">
+    <RouteGate page="verifyCert">
       <VerifyCertificatePage />
-    </LazyRoute>
+    </RouteGate>
   ),
   aboutpage: () => (
-    <LazyRoute page="about">
+    <RouteGate page="about">
       <AboutPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   seopage: () => (
-    <LazyRoute page="seo">
+    <RouteGate page="seo">
       <SeoPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   accountpage: () => (
-    <LazyRoute page="account">
+    <RouteGate page="account">
       <AccountPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   loginpage: () => (
-    <LazyRoute page="login">
+    <RouteGate page="login">
       <LoginPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   leaderboardpage: () => (
-    <LazyRoute page="leaderboards">
+    <RouteGate page="leaderboards">
       <LeaderboardPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   notificationspage: () => (
-    <LazyRoute page="notifications">
+    <RouteGate page="notifications">
       <NotificationsPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   profilepage: () => (
-    <LazyRoute page="profile">
+    <RouteGate page="profile">
       <ProfilePage />
-    </LazyRoute>
+    </RouteGate>
   ),
   myprofile: () => (
-    <LazyRoute page="account">
+    <RouteGate page="account">
       <MyProfile />
-    </LazyRoute>
+    </RouteGate>
   ),
   modals: () => <Modals />,
   popups: () => <Popups />,
@@ -368,31 +314,31 @@ const components: Record<string, () => JSXElement> = {
   commandlinehotkey: () => <CommandlineHotkey />,
   testmodesnotice: () => <TestModesNotice />,
   notfoundpage: () => (
-    <LazyRoute page="404">
+    <RouteGate page="404">
       <NotFoundPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   keymap: () => <Keymap />,
   monkey: () => <Monkey />,
   onboardingpage: () => (
-    <LazyRoute page="onboarding">
+    <RouteGate page="onboarding">
       <OnboardingPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   privacypolicypage: () => (
-    <LazyRoute page="privacy">
+    <RouteGate page="privacy">
       <PrivacyPolicyPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   termsofservicepage: () => (
-    <LazyRoute page="terms">
+    <RouteGate page="terms">
       <TermsOfServicePage />
-    </LazyRoute>
+    </RouteGate>
   ),
   securitypolicypage: () => (
-    <LazyRoute page="security">
+    <RouteGate page="security">
       <SecurityPolicyPage />
-    </LazyRoute>
+    </RouteGate>
   ),
   "ad-result": () => <TypeXAdSlot slotId="ad-result" class="mt-4" />,
   "ad-test-bottom": () => <TypeXAdSlot slotId="ad-test-bottom" class="mt-4" />,
@@ -419,5 +365,5 @@ export function mountComponents(): void {
       console.error(`Failed to mount ${query}`, e);
     }
   }
-  scheduleIdlePrefetch();
+  scheduleAdminPrefetch();
 }

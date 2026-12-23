@@ -21,10 +21,10 @@ const NAV_LINKS = [
 
 const navItemClass = (page: string) =>
   cn(
-    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-bold transition-all duration-200",
+    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-bold transition-all duration-200 focus:outline-none",
     getActivePage() === page
-      ? "bg-main/15 text-main"
-      : "text-sub hover:bg-sub-alt/70 hover:text-text",
+      ? "bg-main/15 text-main!"
+      : "text-sub hover:bg-sub-alt/80 hover:text-text!",
   );
 
 export function Nav(): JSXElement {

@@ -22,7 +22,7 @@ button,
   }
 }
 
-button,
+button:where(:not([class*="rounded-"], [class*="bg-"])),
 .button,
 input[type="button"],
 input[type="reset"],
@@ -88,14 +88,20 @@ input[type="submit"] {
     outline: none;
   }
   &:focus-visible {
-    box-shadow:
-      0 0 0 0.1rem var(--bg-color),
-      0 0 0 0.2rem var(--text-color);
-    outline: none;
+    outline: 2px solid color-mix(in srgb, var(--main-color) 65%, transparent);
+    outline-offset: 2px;
   }
   &:active {
     background: var(--sub-color);
     color: var(--bg-color);
+  }
+}
+
+button {
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--main-color) 65%, transparent);
+    outline-offset: 2px;
   }
 }
 
