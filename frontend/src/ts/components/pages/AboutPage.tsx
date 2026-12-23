@@ -1,9 +1,73 @@
 import { For, JSXElement } from "solid-js";
 
+import { useSiteContentQuery } from "../../queries/site-content";
 import { Fa } from "../common/Fa";
 import { TypeXAdSlot } from "../common/TypeXAdSlot";
 
+const DEFAULT_ABOUT_CARDS = [
+  {
+    icon: "fa-language",
+    title: "Ko'p tilli qo'llab-quvvatlash",
+    text: "100 dan ortiq tillardagi matnlar. Har bir til alohida statistikaga ega.",
+  },
+  {
+    icon: "fa-tachometer-alt",
+    title: "Real vaqt WPM",
+    text: "Yozish jarayonida so'z/minut ko'rsatkichi real vaqtda yangilanadi.",
+  },
+  {
+    icon: "fa-crosshairs",
+    title: "Aniqlik tahlili",
+    text: "Har bir testdan so'ng xatolar tahlili va aniqlik foizi ko'rsatiladi.",
+  },
+  {
+    icon: "fa-trophy",
+    title: "Reyting va leaderboard",
+    text: "Barcha foydalanuvchilar orasida o'z o'rningizni ko'ring va raqobatlashing.",
+  },
+  {
+    icon: "fa-chart-line",
+    title: "Shaxsiy statistika",
+    text: "Kunlik, haftalik va oylik progressni grafik va diagrammalarda kuzating.",
+  },
+  {
+    icon: "fa-pen",
+    title: "Maxsus matn rejimi",
+    text: "O'zingizning matningizni kiriting yoki mavjud mavzulardan birini tanlang.",
+  },
+  {
+    icon: "fa-moon",
+    title: "Qorong'i va yorug' mavzu",
+    text: "Ko'zingizga qulay mavzuni tanlang — dark va light rejimlari mavjud.",
+  },
+  {
+    icon: "fa-keyboard",
+    title: "Klaviatura yorliqlari",
+    text: "Barcha asosiy amallar klaviatura orqali bajariladi — tez va qulay.",
+  },
+  {
+    icon: "fa-mobile-alt",
+    title: "Mobil qurilmalar",
+    text: "Telefon va planshetlarda ham mukammal ishlaydi. Har qanday qurilmada sinab ko'ring.",
+  },
+];
+
 export function AboutPage(): JSXElement {
+  const siteQuery = useSiteContentQuery();
+  const cards = () => {
+    const dynamic = siteQuery.data?.aboutCards;
+    if (dynamic && dynamic.length > 0) {
+      return dynamic.map((c) => ({
+        icon: c.icon || "fa-star",
+        title: c.title,
+        text: c.description,
+      }));
+    }
+    return DEFAULT_ABOUT_CARDS;
+  };
+  const telegramUrl = () =>
+    siteQuery.data?.footer?.telegram?.trim() || "https://t.me/typex_uz";
+
   return (
     <main class="mx-auto mt-16 flex max-w-7xl flex-col gap-16 px-6 pb-24">
       {/* Hero */}
@@ -137,55 +201,7 @@ export function AboutPage(): JSXElement {
           <h2 class="text-2xl font-bold text-text">Imkoniyatlar</h2>
         </div>
         <div class="mt-6 grid gap-4 sm:grid-cols-2">
-          <For
-            each={[
-              {
-                icon: "fa-language",
-                title: "Ko'p tilli qo'llab-quvvatlash",
-                text: "100 dan ortiq tillardagi matnlar. Har bir til alohida statistikaga ega.",
-              },
-              {
-                icon: "fa-tachometer-alt",
-                title: "Real vaqt WPM",
-                text: "Yozish jarayonida so'z/minut ko'rsatkichi real vaqtda yangilanadi.",
-              },
-              {
-                icon: "fa-crosshairs",
-                title: "Aniqlik tahlili",
-                text: "Har bir testdan so'ng xatolar tahlili va aniqlik foizi ko'rsatiladi.",
-              },
-              {
-                icon: "fa-trophy",
-                title: "Reyting va leaderboard",
-                text: "Barcha foydalanuvchilar orasida o'z o'rningizni ko'ring va raqobatlashing.",
-              },
-              {
-                icon: "fa-chart-line",
-                title: "Shaxsiy statistika",
-                text: "Kunlik, haftalik va oylik progressni grafik va diagrammalarda kuzating.",
-              },
-              {
-                icon: "fa-pen",
-                title: "Maxsus matn rejimi",
-                text: "O'zingizning matningizni kiriting yoki mavjud mavzulardan birini tanlang.",
-              },
-              {
-                icon: "fa-moon",
-                title: "Qorong'i va yorug' mavzu",
-                text: "Ko'zingizga qulay mavzuni tanlang — dark va light rejimlari mavjud.",
-              },
-              {
-                icon: "fa-keyboard",
-                title: "Klaviatura yorliqlari",
-                text: "Barcha asosiy amallar klaviatura orqali bajariladi — tez va qulay.",
-              },
-              {
-                icon: "fa-mobile-alt",
-                title: "Mobil qurilmalar",
-                text: "Telefon va planshetlarda ham mukammal ishlaydi. Har qanday qurilmada sinab ko'ring.",
-              },
-            ]}
-          >
+          <For each={cards()}>
             {(item) => (
               <div class="flex items-start gap-4 rounded-xl border border-sub/10 bg-bg/30 p-5 backdrop-blur-sm transition-all hover:border-main/20 hover:shadow-sm hover:shadow-main/5">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-main/10 text-base text-main">
@@ -342,7 +358,7 @@ export function AboutPage(): JSXElement {
             <Fa icon="fa-arrow-right" class="text-sm" />
           </a>
           <a
-            href="https://t.me/typex_uz"
+            href={telegramUrl()}
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-2 rounded-xl border border-bg/35 bg-bg/10 px-6 py-3 font-semibold text-bg transition-transform hover:scale-105 hover:bg-bg/20"

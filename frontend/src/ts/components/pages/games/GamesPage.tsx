@@ -33,6 +33,7 @@ import {
 } from "../../../utils/typing-sfx";
 import { Fa } from "../../common/Fa";
 import { Page } from "../../common/Page";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 import { BossDefenseScene } from "./BossDefenseScene";
 import { CyberRaceScene } from "./CyberRaceScene";
 import {
@@ -906,6 +907,8 @@ export function GamesPage(): JSXElement {
               }}
             </For>
           </div>
+
+          <TypeXAdSlot slotId="ad-games" class="mt-2 w-full" />
         </div>
       </Show>
 

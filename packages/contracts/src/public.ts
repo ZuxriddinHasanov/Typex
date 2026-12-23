@@ -142,6 +142,11 @@ export const publicContract = c.router(
           features: z.array(z.object({ icon: z.string(), title: z.string(), description: z.string() })),
           aboutCards: z.array(z.object({ icon: z.string(), title: z.string(), description: z.string() })),
           footer: z.object({ brandName: z.string(), tagline: z.string(), telegram: z.string() }),
+          legal: z.object({
+            privacy: z.object({ title: z.string(), content: z.string() }),
+            terms: z.object({ title: z.string(), content: z.string() }),
+            security: z.object({ title: z.string(), content: z.string() }),
+          }).optional(),
         })),
       },
     },

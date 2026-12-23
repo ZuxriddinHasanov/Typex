@@ -1,6 +1,7 @@
 // oxlint-disable react/no-unescaped-entities
-import { For, JSXElement } from "solid-js";
+import { For, JSXElement, Show } from "solid-js";
 
+import { useSiteContentQuery } from "../../../queries/site-content";
 import { Fa } from "../../common/Fa";
 
 const sections = [
@@ -255,6 +256,9 @@ function SectionWrapper(props: { children: JSXElement }): JSXElement {
 }
 
 export function PrivacyPolicyPage(): JSXElement {
+  const siteQuery = useSiteContentQuery();
+  const adminPrivacyText = () => siteQuery.data?.legal?.privacy?.content?.trim();
+
   return (
     <div class="mx-auto mt-16 max-w-4xl px-6 pb-20">
       <header class="mb-16 space-y-4 text-center">
@@ -265,7 +269,7 @@ export function PrivacyPolicyPage(): JSXElement {
           Kuchga kirgan sana: 15-iyul, 2026 &middot; Oxirgi yangilanish:
           15-iyul, 2026
         </p>
-        <p class="mx-auto max-w-3xl text-sm leading-relaxed text-sub/70">
+        <p class="mx-auto max-w-3xl text-sm leading-relaxed text-sub">
           TypeX (keyingi o'rinlarda "TypeX", "biz", "bizni") — IT o'quv
           markazi tomonidan boshqariladigan yozuv tezligi testi platformasi.
           Xizmatlarimizga ishonch bildirganingiz uchun tashakkur! Shaxsiy
@@ -274,6 +278,16 @@ export function PrivacyPolicyPage(): JSXElement {
           tavsiflaydi va O'zbekiston Respublikasining "Shaxsiy ma'lumotlar
           to'g'risida"gi Qonuniga (O'RQ-547-son) muvofiq ishlab chiqilgan.
         </p>
+        <Show when={adminPrivacyText()}>
+          {(txt) => (
+            <div class="mx-auto mt-6 max-w-3xl rounded-2xl border border-main/25 bg-main/10 p-5 text-left text-sm leading-relaxed text-text">
+              <div class="mb-1 text-xs font-black tracking-wider text-main uppercase">
+                Rasmiy eslatma
+              </div>
+              <p class="whitespace-pre-line">{txt()}</p>
+            </div>
+          )}
+        </Show>
       </header>
 
       <div class="flex flex-col gap-12">

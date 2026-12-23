@@ -183,12 +183,21 @@ export async function getPublicAdConfig(
 
 // --- Shared site content loader (also used by admin controller) ---
 const SITE_CONTENT_KEY = "site_content";
+const LEGAL_CONTENT_KEY = "legal_content";
+
+type LegalSectionData = { title: string; content: string };
+type LegalDocData = {
+  privacy: LegalSectionData;
+  terms: LegalSectionData;
+  security: LegalSectionData;
+};
 
 type SiteContentData = {
   hero: { title: string; subtitle: string; description: string };
   features: Array<{ icon: string; title: string; description: string }>;
   aboutCards: Array<{ icon: string; title: string; description: string }>;
   footer: { brandName: string; tagline: string; telegram: string };
+  legal?: LegalDocData;
 };
 
 const defaultSiteContent: SiteContentData = {
@@ -263,20 +272,29 @@ const defaultSiteContent: SiteContentData = {
 async function loadSiteContent(): Promise<SiteContentData> {
   if (isDevEnvironment()) {
     const saved = devGet<SiteContentData>(SITE_CONTENT_KEY);
-    return saved ?? defaultSiteContent;
+    const legalSaved = devGet<LegalDocData>(LEGAL_CONTENT_KEY);
+    return { ...(saved ?? defaultSiteContent), ...(legalSaved ? { legal: legalSaved } : {}) };
   }
+  let merged: SiteContentData = defaultSiteContent;
   try {
     const row = await db.queryOne<{ data: SiteContentData }>(
       "SELECT data FROM configuration WHERE _id = $1",
       [SITE_CONTENT_KEY],
     );
     if (row?.data !== undefined && row.data !== null) {
-      return { ...defaultSiteContent, ...row.data };
+      merged = { ...defaultSiteContent, ...row.data };
+    }
+    const legalRow = await db.queryOne<{ data: LegalDocData }>(
+      "SELECT data FROM configuration WHERE _id = $1",
+      [LEGAL_CONTENT_KEY],
+    );
+    if (legalRow?.data !== undefined && legalRow.data !== null) {
+      merged = { ...merged, legal: legalRow.data };
     }
   } catch (e) {
     Logger.error(`Failed to load site content from DB: ${String(e)}`);
   }
-  return defaultSiteContent;
+  return merged;
 }
 
 export async function getSiteContent(_req: any) {

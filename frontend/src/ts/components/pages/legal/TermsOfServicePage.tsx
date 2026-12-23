@@ -1,6 +1,7 @@
 // oxlint-disable react/no-unescaped-entities
-import { For, JSXElement } from "solid-js";
+import { For, JSXElement, Show } from "solid-js";
 
+import { useSiteContentQuery } from "../../../queries/site-content";
 import { AnimatedSection } from "../../common/AnimatedSection";
 import { Fa } from "../../common/Fa";
 
@@ -174,6 +175,9 @@ function SectionWrapper(props: { children: JSXElement }): JSXElement {
 }
 
 export function TermsOfServicePage(): JSXElement {
+  const siteQuery = useSiteContentQuery();
+  const adminTermsText = () => siteQuery.data?.legal?.terms?.content?.trim();
+
   return (
     <div class="mx-auto mt-16 flex max-w-6xl flex-col gap-16 px-6 pb-24">
       <section class="text-center">
@@ -182,9 +186,19 @@ export function TermsOfServicePage(): JSXElement {
             Foydalanish <span class="text-main">shartlari</span>
           </span>
         </div>
-        <p class="mx-auto max-w-xl text-sm text-sub/70">
+        <p class="mx-auto max-w-xl text-sm text-sub">
           Ushbu foydalanish shartlari oxirgi marta 15-iyul, 2026 da yangilangan.
         </p>
+        <Show when={adminTermsText()}>
+          {(txt) => (
+            <div class="mx-auto mt-6 max-w-3xl rounded-2xl border border-main/25 bg-main/10 p-5 text-left text-sm leading-relaxed text-text">
+              <div class="mb-1 text-xs font-black tracking-wider text-main uppercase">
+                Rasmiy eslatma
+              </div>
+              <p class="whitespace-pre-line">{txt()}</p>
+            </div>
+          )}
+        </Show>
       </section>
 
       <For each={sections}>

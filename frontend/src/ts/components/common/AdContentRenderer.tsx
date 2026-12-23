@@ -9,6 +9,9 @@ export type SlotId =
   | "ad-leaderboard"
   | "ad-account-1"
   | "ad-about-1"
+  | "ad-academy"
+  | "ad-games"
+  | "ad-certificates"
   | "ad-footer";
 
 export type AdRenderItem = {

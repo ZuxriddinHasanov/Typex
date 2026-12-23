@@ -4,15 +4,17 @@ import {
   JSXElement,
   onMount,
   createSignal,
-  createResource,
   createEffect,
   For,
   Show,
 } from "solid-js";
-import { envConfig } from "virtual:env-config";
 
 import type { FaSolidIcon } from "../../../types/font-awesome";
 
+import {
+  SiteContentPayload,
+  useSiteContentQuery,
+} from "../../../queries/site-content";
 import { cn } from "../../../utils/cn";
 import { AnimatedSection } from "../../common/AnimatedSection";
 import { Fa } from "../../common/Fa";
@@ -236,31 +238,14 @@ function TypingHeroAnimation() {
 export function LandingPage(): JSXElement {
   const [heroVisible, setHeroVisible] = createSignal(false);
 
-  const [siteContent] = createResource(
-    () => "fetch",
-    async () => {
-      try {
-        const res = await fetch(`${envConfig.backendUrl}/public/site-content`);
-        if (!res.ok) return null;
-        const json = (await res.json()) as { data: unknown };
-        return json.data as {
-          hero: { title: string; subtitle: string; description: string };
-          features: Array<{ icon: string; title: string; description: string }>;
-          aboutCards: Array<{
-            icon: string;
-            title: string;
-            description: string;
-          }>;
-          footer: { brandName: string; tagline: string; telegram: string };
-        };
-      } catch {
-        return null;
-      }
-    },
-  );
+  const siteContentQuery = useSiteContentQuery();
+  const siteContent = () => siteContentQuery.data;
 
   const hero = () => siteContent()?.hero;
-  const features = () => siteContent()?.features;
+  const features = (): SiteContentPayload["features"] | undefined => {
+    const list = siteContent()?.features;
+    return list !== undefined && list.length > 0 ? list : undefined;
+  };
 
   onMount(() => {
     setTimeout(() => setHeroVisible(true), 100);
@@ -286,10 +271,10 @@ export function LandingPage(): JSXElement {
               )}
               style={{ "line-height": "1.15" }}
             >
-              {hero()?.title?.split(" ")[0] ?? "Tez yozishni"}
+              {hero()?.title?.trim() || "Tez yozishni"}
               <br />
               <span class="text-main drop-shadow-sm">
-                {hero()?.subtitle ?? "o'rganing"}
+                {hero()?.subtitle?.trim() || "o'rganing"}
               </span>
             </h1>
 

@@ -27,6 +27,7 @@ import {
 import { Fa } from "../../common/Fa";
 import { LaptopKeyboard } from "../../common/LaptopKeyboard";
 import { Page } from "../../common/Page";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 
 type LessonRecord = {
   bestWpm: number;
@@ -689,6 +690,8 @@ export function AcademyPage(): JSXElement {
               );
             }}
           </Show>
+
+          <TypeXAdSlot slotId="ad-academy" class="mt-2 w-full" />
         </div>
       </Show>
 

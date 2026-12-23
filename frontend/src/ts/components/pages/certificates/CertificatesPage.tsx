@@ -32,6 +32,7 @@ import {
 } from "../../../utils/typing-sfx";
 import { Fa } from "../../common/Fa";
 import { Page } from "../../common/Page";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 import {
   CertificateCard,
   downloadCertificatePng,
@@ -652,6 +653,8 @@ export function CertificatesPage(): JSXElement {
                 <span>2 Bosqichli Rasmiy Imtihonni Boshlash (60s)</span>
               </button>
             </form>
+
+            <TypeXAdSlot slotId="ad-certificates" class="mt-2 w-full" />
           </Show>
 
           {/* TAB 2: MY CERTIFICATES */}

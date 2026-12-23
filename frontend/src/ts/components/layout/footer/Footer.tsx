@@ -3,6 +3,7 @@ import { JSXElement, Show, createMemo } from "solid-js";
 import { getActivePage, getIsScreenshotting } from "../../../states/core";
 import { isTestActive as getIsTestActive } from "../../../states/test";
 import { getTheme } from "../../../states/theme";
+import { useSiteContentQuery } from "../../../queries/site-content";
 import { cn } from "../../../utils/cn";
 import { isColorDark } from "../../../utils/colors";
 import { Fa } from "../../common/Fa";
@@ -10,6 +11,8 @@ import { TypeXAdSlot } from "../../common/TypeXAdSlot";
 
 export function Footer(): JSXElement {
   const isDark = createMemo(() => isColorDark(getTheme().bg));
+  const siteQuery = useSiteContentQuery();
+  const footerMeta = () => siteQuery.data?.footer;
   const showFooter = () =>
     !getActivePage().startsWith("admin") &&
     getActivePage() !== "login" &&
@@ -42,9 +45,8 @@ export function Footer(): JSXElement {
                   />
                 </a>
                 <p class="max-w-xs text-sm leading-relaxed text-sub">
-                  O&apos;zbekistonning birinchi raqamli yozuv tezligi testi
-                  platformasi. AI tahlil orqali natijalaringizni kuzating va
-                  reytingda yuksaling.
+                  {footerMeta()?.tagline?.trim() ||
+                    "O'zbekistonning birinchi raqamli yozuv tezligi testi platformasi. AI tahlil orqali natijalaringizni kuzating va reytingda yuksaling."}
                 </p>
               </div>
 
@@ -160,7 +162,7 @@ export function Footer(): JSXElement {
                 </h2>
                 <div class="flex flex-col gap-3">
                   <a
-                    href="https://t.me/typex_uz"
+                    href={footerMeta()?.telegram?.trim() || "https://t.me/typex_uz"}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="group flex w-fit items-center gap-2 text-sm font-medium text-sub transition-all hover:text-main"
@@ -188,7 +190,8 @@ export function Footer(): JSXElement {
 
             <div class="flex flex-col items-center justify-between gap-4 border-t border-sub/10 pt-8 sm:flex-row">
               <p class="text-sm font-medium text-sub">
-                &copy; {new Date().getFullYear()} TypeX.uz. Barcha huquqlar
+                &copy; {new Date().getFullYear()}{" "}
+                {footerMeta()?.brandName?.trim() || "TypeX.uz"}. Barcha huquqlar
                 himoyalangan.
               </p>
               <div class="flex items-center gap-4 text-sm text-sub">
