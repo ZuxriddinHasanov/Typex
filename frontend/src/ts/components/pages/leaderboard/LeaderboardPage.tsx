@@ -406,24 +406,29 @@ export function LeaderboardPage(): JSXElement {
                 </Show>
 
                 <Show when={podium().length > 0}>
-                  <div class="mt-6 mb-10 flex flex-col items-center justify-center rounded-3xl border border-sub/15 bg-sub-alt/25 p-5 sm:p-8 w-full max-w-4xl mx-auto">
-                    {/* Header Pill */}
-                    <div class="mb-14 inline-flex items-center gap-2 rounded-full border-2 border-sub/25 bg-bg px-6 py-2 text-xs font-black text-text shadow-sm backdrop-blur-md uppercase tracking-wider">
-                      <i class="fas fa-trophy text-main"></i>
-                      <span>
-                        {activeTab() === "weekly"
-                          ? "Haftalik tajriba peshqadamlari"
-                          : activeTab() === "all"
-                            ? "Umumiy reyting peshqadamlari"
-                            : activeTab() === "words"
-                              ? "So'zlar bo'yicha peshqadamlar"
-                              : "Vaqt bo'yicha peshqadamlar"}
-                      </span>
+                  <div class="relative mt-4 mb-8 w-full overflow-hidden rounded-3xl border border-sub/20 bg-sub-alt/35 p-5 sm:p-8 shadow-sm">
+                    {/* Subtle Ambient Champion Spotlight */}
+                    <div class="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-main/15 blur-3xl"></div>
+
+                    {/* Stage Header */}
+                    <div class="relative mb-8 flex flex-col items-center justify-center gap-2 text-center">
+                      <div class="inline-flex items-center gap-2 rounded-full border border-main/30 bg-bg px-5 py-1.5 text-xs font-black tracking-widest text-text uppercase shadow-xs">
+                        <i class="fas fa-trophy text-main"></i>
+                        <span>
+                          {activeTab() === "weekly"
+                            ? "Haftalik tajriba peshqadamlari"
+                            : activeTab() === "all"
+                              ? "Umumiy reyting peshqadamlari"
+                              : activeTab() === "words"
+                                ? "So'zlar bo'yicha peshqadamlar"
+                                : "Vaqt bo'yicha peshqadamlar"}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Top 3 Podium Columns */}
-                    <div class="flex flex-row items-end justify-center gap-3 sm:gap-6 w-full max-w-3xl px-1">
-                      <For each={[1, 0, 2]}>
+                    {/* Top 3 Championship Podium Stage */}
+                    <div class="relative grid w-full grid-cols-1 items-end gap-4 sm:gap-5 md:grid-cols-3">
+                      <For each={[0, 1, 2]}>
                         {(pos) => {
                           const entry = () =>
                             podium()[pos] as
@@ -439,60 +444,134 @@ export function LeaderboardPage(): JSXElement {
                                   mode2?: string;
                                   language?: string;
                                   totalXp?: number;
+                                  level?: number;
+                                  xp?: number;
                                 }
                               | undefined;
                           const badgeText = () => {
                             const item = entry();
                             return item ? formatEntryBadge(item) : null;
                           };
-                          const rankTitle = () => (pos === 0 ? "1-o'rin" : pos === 1 ? "2-o'rin" : "3-o'rin");
-                          const hasImage = () => !!(entry()?.avatar ?? entry()?.discordAvatar);
+                          const isFirst = () => pos === 0;
+                          const isSecond = () => pos === 1;
+                          const orderClass = () =>
+                            isFirst()
+                              ? "order-1 md:order-2"
+                              : isSecond()
+                                ? "order-2 md:order-1"
+                                : "order-3 md:order-3";
+                          const tierLabel = () =>
+                            isFirst()
+                              ? "CHEMPION"
+                              : isSecond()
+                                ? "KUMUSH"
+                                : "BRONZA";
+                          const levelNum = () => {
+                            const item = entry();
+                            return item ? getUserLevel(item) : 1;
+                          };
+                          const accDisplay = () => {
+                            const a = entry()?.acc;
+                            return typeof a === "number" ? `${a.toFixed(1)}%` : null;
+                          };
+                          const scoreMain = () => {
+                            const item = entry();
+                            if (!item) return "0";
+                            if ("totalXp" in item && typeof item.totalXp === "number") {
+                              return `${Math.round(item.totalXp)}`;
+                            }
+                            return `${item.wpm ?? 0}`;
+                          };
+                          const scoreUnit = () =>
+                            entry() && "totalXp" in (entry() as object) ? "XP" : "WPM";
+
                           return (
                             <Show when={entry()}>
                               <a
-                                href={entry()?.name ? `/profile/${entry()?.name}` : entry()?.uid ? `/profile/${entry()?.uid}` : "#"}
+                                href={
+                                  entry()?.name
+                                    ? `/profile/${entry()?.name}`
+                                    : entry()?.uid
+                                      ? `/profile/${entry()?.uid}`
+                                      : "#"
+                                }
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class={cn(
-                                  "flex flex-col items-center justify-between rounded-3xl border-2 transition-all duration-300 hover:scale-105 hover:shadow-xl cursor-pointer group",
-                                  pos === 0
-                                    ? "flex-[1.2] min-h-[22rem] sm:min-h-[26rem] border-main bg-gradient-to-b from-main/15 via-main/5 to-bg p-4 sm:p-5 shadow-lg -mt-5 z-10"
-                                    : pos === 1
-                                      ? "flex-1 min-h-[18rem] sm:min-h-[20rem] border-sub bg-gradient-to-b from-sub/30 via-sub/10 to-bg p-3 sm:p-4 shadow-sm"
-                                      : "flex-1 min-h-[16rem] sm:min-h-[18rem] border-amber-600 bg-gradient-to-b from-amber-700/30 via-amber-600/10 to-bg p-3 sm:p-4 shadow-sm"
+                                  "group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 bg-bg transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl",
+                                  orderClass(),
+                                  isFirst()
+                                    ? "md:min-h-[372px] border-main shadow-lg shadow-main/10 z-10"
+                                    : isSecond()
+                                      ? "md:min-h-[330px] border-slate-400/50 shadow-md"
+                                      : "md:min-h-[310px] border-amber-600/45 shadow-md",
                                 )}
                               >
-                                {/* Top Avatar & Identity */}
-                                <div class="flex flex-col items-center w-full relative pt-4">
-                                  {/* Avatar Container */}
-                                  <div class="relative flex items-center justify-center mb-3">
-                                    {/* Crown for #1 */}
-                                    <Show when={pos === 0}>
-                                      <div class="absolute -top-10 sm:-top-12 text-3xl sm:text-5xl text-main animate-bounce z-50 filter drop-shadow-md">
-                                        <i class="fas fa-crown"></i>
-                                      </div>
-                                    </Show>
+                                {/* Subtle Top Tint Bar */}
+                                <div
+                                  class={cn(
+                                    "h-1.5 w-full",
+                                    isFirst()
+                                      ? "bg-main"
+                                      : isSecond()
+                                        ? "bg-slate-400"
+                                        : "bg-amber-600",
+                                  )}
+                                ></div>
 
+                                {/* Card Body */}
+                                <div class="flex flex-1 flex-col items-center px-5 pt-5 pb-4 text-center">
+                                  {/* Rank Badge */}
+                                  <div
+                                    class={cn(
+                                      "mb-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-black tracking-wider uppercase",
+                                      isFirst()
+                                        ? "bg-main text-bg shadow-sm shadow-main/25"
+                                        : isSecond()
+                                          ? "bg-slate-500/15 text-text border border-slate-400/35"
+                                          : "bg-amber-600/15 text-amber-600 border border-amber-600/30",
+                                    )}
+                                  >
+                                    <i
+                                      class={cn(
+                                        "fas",
+                                        isFirst()
+                                          ? "fa-crown"
+                                          : isSecond()
+                                            ? "fa-medal"
+                                            : "fa-award",
+                                      )}
+                                    ></i>
+                                    <span>
+                                      #{pos + 1} · {tierLabel()}
+                                    </span>
+                                  </div>
+
+                                  {/* Polished Avatar + Level Pill */}
+                                  <div class="relative mb-3">
                                     <div
                                       class={cn(
-                                        "relative flex items-center justify-center rounded-full p-0.5 shadow-sm overflow-hidden transition-transform group-hover:scale-105",
-                                        pos === 0
-                                          ? hasImage()
-                                            ? "h-40 w-40 sm:h-52 sm:w-52 ring-4 ring-main bg-bg z-10"
-                                            : "h-28 w-28 sm:h-36 sm:w-36 ring-4 ring-main bg-bg z-10"
-                                          : pos === 1
-                                            ? hasImage()
-                                              ? "h-32 w-32 sm:h-44 sm:w-44 ring-4 ring-sub bg-bg"
-                                              : "h-24 w-24 sm:h-32 sm:w-32 ring-4 ring-sub bg-bg"
-                                            : hasImage()
-                                              ? "h-28 w-28 sm:h-36 sm:w-36 ring-4 ring-amber-600 bg-bg"
-                                              : "h-20 w-20 sm:h-28 sm:w-28 ring-4 ring-amber-600 bg-bg"
+                                        "relative flex items-center justify-center overflow-hidden rounded-full border-4 bg-sub-alt transition-transform duration-300 group-hover:scale-105",
+                                        isFirst()
+                                          ? "h-24 w-24 sm:h-28 sm:w-28 border-main shadow-md shadow-main/20"
+                                          : "h-20 w-20 sm:h-24 sm:w-24",
+                                        isSecond() ? "border-slate-400" : "",
+                                        !isFirst() && !isSecond() ? "border-amber-600" : "",
                                       )}
                                     >
                                       <Show
                                         when={entry()?.avatar ?? entry()?.discordAvatar}
                                         fallback={
-                                          <div class="flex h-full w-full items-center justify-center bg-sub-alt text-text font-bold text-2xl sm:text-4xl uppercase select-none">
+                                          <div
+                                            class={cn(
+                                              "flex h-full w-full items-center justify-center font-black uppercase select-none",
+                                              isFirst()
+                                                ? "bg-gradient-to-br from-main to-amber-500 text-bg text-3xl sm:text-4xl"
+                                                : isSecond()
+                                                  ? "bg-gradient-to-br from-slate-500 to-slate-700 text-white text-2xl sm:text-3xl"
+                                                  : "bg-gradient-to-br from-amber-600 to-orange-800 text-white text-2xl sm:text-3xl",
+                                            )}
+                                          >
                                             {(entry()?.name ?? "U")[0]}
                                           </div>
                                         }
@@ -502,68 +581,81 @@ export function LeaderboardPage(): JSXElement {
                                           discordAvatar={entry()?.discordAvatar}
                                           avatar={entry()?.avatar}
                                           size={256}
-                                          class={cn(
-                                            "h-full w-full rounded-full object-cover",
-                                            pos === 0 ? "text-[4.5rem] sm:text-[6rem]" :
-                                            pos === 1 ? "text-[3.5rem] sm:text-[5rem]" :
-                                            "text-[2.5rem] sm:text-[3.5rem]"
-                                          )}
+                                          class="h-full w-full rounded-full object-cover"
                                         />
                                       </Show>
                                     </div>
+
+                                    <span
+                                      class={cn(
+                                        "absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-bg px-2.5 py-0.5 text-[10px] font-black shadow-xs",
+                                        isFirst()
+                                          ? "bg-main text-bg"
+                                          : "bg-text text-bg",
+                                      )}
+                                    >
+                                      Lv {levelNum()}
+                                    </span>
                                   </div>
 
-                                  {/* User Name */}
-                                  <span
+                                  {/* Player Name */}
+                                  <div
                                     class={cn(
-                                      "font-black text-text truncate max-w-full text-center mt-2 px-1 transition-colors group-hover:text-main",
-                                      pos === 0
-                                        ? "text-lg sm:text-xl"
-                                        : pos === 1
-                                          ? "text-base sm:text-lg"
-                                          : "text-sm sm:text-base"
+                                      "mt-2 max-w-full truncate font-black text-text transition-colors group-hover:text-main",
+                                      isFirst() ? "text-xl" : "text-lg",
                                     )}
                                   >
                                     {entry()?.name ?? "Foydalanuvchi"}
-                                  </span>
+                                  </div>
 
-                                  {/* Score / WPM Display */}
-                                  <div class="mt-3 flex flex-col items-center gap-1">
+                                  {/* Hero Speed Display */}
+                                  <div class="mt-3 flex items-baseline justify-center gap-1.5 font-mono tabular-nums">
                                     <span
                                       class={cn(
-                                        "font-black tracking-tighter drop-shadow-sm",
-                                        pos === 0
-                                          ? "text-4xl text-main"
-                                          : pos === 1
+                                        "font-black tracking-tight",
+                                        isFirst()
+                                          ? "text-4xl sm:text-[42px] text-main"
+                                          : isSecond()
                                             ? "text-3xl text-text"
-                                            : "text-2xl text-amber-600"
+                                            : "text-3xl text-amber-600",
                                       )}
                                     >
-                                      {entry() && "totalXp" in (entry() as object)
-                                        ? `${(entry() as { totalXp: number }).totalXp}`
-                                        : `${(entry() as { wpm: number })?.wpm} WPM`}
+                                      {scoreMain()}
                                     </span>
+                                    <span class="text-xs font-extrabold text-sub uppercase">
+                                      {scoreUnit()}
+                                    </span>
+                                  </div>
+
+                                  {/* Telemetry Pills (Accuracy & Mode) */}
+                                  <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
+                                    <Show when={accDisplay()}>
+                                      <span class="rounded-lg bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-500">
+                                        {accDisplay()} aniqlik
+                                      </span>
+                                    </Show>
                                     <Show when={badgeText()}>
-                                      <span class="rounded-full bg-sub-alt/60 px-2.5 py-0.5 text-[10px] font-bold text-sub">
+                                      <span class="rounded-lg bg-sub-alt border border-sub/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sub">
                                         {badgeText()}
                                       </span>
                                     </Show>
                                   </div>
                                 </div>
 
-                                {/* Pillar Base Label */}
-                                <div class="mt-auto pt-3 pb-1 flex flex-col items-center justify-center gap-1">
-                                  <span
-                                    class={cn(
-                                      "font-black tracking-wider uppercase",
-                                      pos === 0
-                                        ? "text-lg sm:text-xl md:text-2xl text-main"
-                                        : pos === 1
-                                          ? "text-base sm:text-lg md:text-xl text-text"
-                                          : "text-base sm:text-lg md:text-xl text-amber-600"
-                                    )}
-                                  >
-                                    {rankTitle()}
+                                {/* Architectural Podium Step Footer */}
+                                <div
+                                  class={cn(
+                                    "flex items-center justify-between border-t px-5 py-2.5 text-xs font-black uppercase tracking-wider",
+                                    isFirst()
+                                      ? "border-main/25 bg-main/12 text-main"
+                                      : isSecond()
+                                        ? "border-sub/20 bg-sub-alt/70 text-text"
+                                        : "border-amber-600/20 bg-amber-600/10 text-amber-600",
+                                  )}
+                                >
+                                  <span>{pos + 1}-o&apos;rin</span>
+                                  <span class="font-mono opacity-80">
+                                    {isFirst() ? "TOP #1" : isSecond() ? "TOP #2" : "TOP #3"}
                                   </span>
                                 </div>
                               </a>
