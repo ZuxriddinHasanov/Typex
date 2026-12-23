@@ -18,6 +18,7 @@ import { languageHashes } from "./vite-plugins/language-hashes";
 import { minifyJson } from "./vite-plugins/minify-json";
 import { versionFile } from "./vite-plugins/version-file";
 import { injectPreload } from "./vite-plugins/inject-preload";
+import { seoPrerender } from "./vite-plugins/seo-prerender";
 import Inspect from "vite-plugin-inspect";
 import { ViteMinifyPlugin } from "vite-plugin-minify";
 import { VitePWA } from "vite-plugin-pwa";
@@ -184,6 +185,7 @@ function getPlugins({
       : null,
     injectPreload(),
     minifyJson(),
+    seoPrerender(),
   ];
 
   return [...plugins, ...(isDevelopment ? devPlugins : prodPlugins)].filter(

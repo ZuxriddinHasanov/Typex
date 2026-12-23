@@ -2,10 +2,44 @@
   "buildCommand": "pnpm build-fe",
   "outputDirectory": "frontend/dist",
   "framework": null,
-  "rewrites": [
+  "headers": [
     {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "source": "/(js|css|webfonts)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/(images|languages|quotes|sounds|layouts)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(index\\.html|version\\.json|sitemap\\.xml|robots\\.txt)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
+  ],
+  "rewrites": [
+    { "source": "/landing", "destination": "/landing.html" },
+    { "source": "/test", "destination": "/test.html" },
+    { "source": "/academy", "destination": "/academy.html" },
+    { "source": "/games", "destination": "/games.html" },
+    { "source": "/certificates", "destination": "/certificates.html" },
+    { "source": "/code", "destination": "/code.html" },
+    { "source": "/leaderboards", "destination": "/leaderboards.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

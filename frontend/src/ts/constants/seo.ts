@@ -52,24 +52,13 @@ export const seoConfig: Record<string, SeoConfig> = {
         "@context": "https://schema.org",
         "@type": "BreadcrumbList",
         itemListElement: [
-          {
-            "@type": "ListItem",
-            position: 1,
-            name: "Bosh sahifa",
-            item: u("/"),
-          },
-          {
-            "@type": "ListItem",
-            position: 2,
-            name: "Yozuv tezligi testi",
-            item: u("/test"),
-          },
-          {
-            "@type": "ListItem",
-            position: 3,
-            name: "Reyting",
-            item: u("/leaderboards"),
-          },
+          { "@type": "ListItem", position: 1, name: "Bosh sahifa", item: u("/") },
+          { "@type": "ListItem", position: 2, name: "Yozuv tezligi testi", item: u("/test") },
+          { "@type": "ListItem", position: 3, name: "10 Barmoq Darslari", item: u("/academy") },
+          { "@type": "ListItem", position: 4, name: "Kod Yozish (12 til)", item: u("/code") },
+          { "@type": "ListItem", position: 5, name: "3D Yozuv O'yinlari", item: u("/games") },
+          { "@type": "ListItem", position: 6, name: "WPM Sertifikatlar", item: u("/certificates") },
+          { "@type": "ListItem", position: 7, name: "Reyting", item: u("/leaderboards") },
         ],
       },
       {
@@ -128,17 +117,42 @@ export const seoConfig: Record<string, SeoConfig> = {
   },
 
   academy: {
-    title: "TypeX — 10 barmoq darslari (Akademiya)",
+    title: "TypeX — 10 Barmoq Darslari va Ko'r-Ko'rona Yozish Akademiyasi",
     description:
-      "O'zbek, ingliz va rus tillarida ko'r-ko'rona 10 barmoqda tez yozish darslari. Vizual klaviatura va barmoq yo'riqnomasi bilan bepul o'rganing.",
+      "O'zbek, ingliz va rus tillarida bepul 10 barmoqda tez yozish darslari. Interaktiv noutbuk klaviaturasi, barmoq rang ko'rsatkichi va ovozli mashqlar bilan tez yozishni o'rganing.",
     canonical: u("/academy"),
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: "TypeX 10 Barmoq Yozish Akademiyasi",
+        description:
+          "Klaviaturaga qaramasdan 10 barmoqda tez va xatosiz yozishni o'rgatuvchi bepul interaktiv kurs.",
+        provider: { "@type": "Organization", name: "TypeX.uz", url: BASE_URL },
+        isAccessibleForFree: true,
+        inLanguage: ["uz", "en", "ru"],
+      },
+    ],
   },
 
   games: {
-    title: "TypeX — 3D Yozuv O'yinlari & Kiber Poyga",
+    title: "TypeX — 3D Yozuv O'yinlari: Cyber Drift Poyga, Yovuz Matn va Meteorit 3D",
     description:
-      "Three.js 3D Kiber Poyga va Yovuz Matn Hujumi (yurakchalar bilan omon qolish) o'yinlari orqali yozish tezligingizni oshiring.",
+      "Three.js asosidagi real 3D poyga, kosmik Boss bilan jang va Meteorit Yomg'iri 3D o'yinlari orqali yozish tezligingizni o'ynab oshiring.",
     canonical: u("/games"),
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        name: "TypeX 3D Yozuv O'yinlari",
+        description:
+          "Cyber Drift 3D Poyga, Yovuz Matn 3D Qamal va Meteorit Yomg'iri 3D yozuv tezligi o'yinlari.",
+        genre: ["Educational", "Racing", "Arcade"],
+        gamePlatform: "Web Browser",
+        applicationCategory: "Game",
+        offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      },
+    ],
   },
 
   code: {
@@ -160,10 +174,21 @@ export const seoConfig: Record<string, SeoConfig> = {
   },
 
   certificates: {
-    title: "TypeX — Tasdiqlangan WPM Sertifikatlar",
+    title: "TypeX — Rasmiy QR-kodli WPM Sertifikat Imtihoni",
     description:
-      "IT kompaniyalar va HR uchun QR-kodli rasmiy WPM tezlik sertifikatini yarating va yuklab oling.",
+      "2 bosqichli rasmiy typing imtihonidan o'ting (30+ WPM, 900+ ball) va HR hamda IT kompaniyalar uchun QR-kod bilan tasdiqlangan rasmiy WPM sertifikatini bepul oling.",
     canonical: u("/certificates"),
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "EducationalOccupationalCredential",
+        name: "TypeX Rasmiy WPM Tezlik Sertifikati",
+        description:
+          "Klaviaturada tez va aniq yozish ko'nikmasini tasdiqlovchi QR-kodli va tekshiriladigan rasmiy raqamli sertifikat.",
+        credentialCategory: "certificate",
+        recognizedBy: { "@type": "Organization", name: "TypeX.uz", url: BASE_URL },
+      },
+    ],
   },
 
   verifyCert: {
