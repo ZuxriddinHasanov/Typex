@@ -22,6 +22,7 @@ import {
   getLanguageMeta,
 } from "../../../constants/code-snippets";
 import { getSnapshot } from "../../../db";
+import { getConfig } from "../../../config/store";
 import { getActivePage } from "../../../states/core";
 import { cn } from "../../../utils/cn";
 import {
@@ -90,9 +91,11 @@ export function CodeTypingPage(): JSXElement {
   const [smartIndent, setSmartIndent] = createSignal(true);
   const [soundEnabled, setSoundEnabled] = createSignal(true);
   const [showLivePreview, setShowLivePreview] = createSignal(true);
-  const [previewMode, setPreviewMode] = createSignal<"target" | "typed">(
-    "typed",
+  const [previewMode, setPreviewMode] = createSignal<"auto" | "target" | "typed">(
+    "auto",
   );
+  const isDarkTheme = createMemo(() => getConfig.theme !== "typeuz_light");
+  let hiddenInputRef: HTMLInputElement | undefined = undefined;
 
   // Typing Runtime State
   const [typedText, setTypedText] = createSignal("");
@@ -264,22 +267,35 @@ export function CodeTypingPage(): JSXElement {
       .slice(0, 5),
   );
 
-  // Live HTML & CSS Preview srcDoc
+  const nextExpectedHint = createMemo(() => {
+    const ch = targetCode()[typedText().length];
+    if (ch === undefined) return "Yakunlandi";
+    if (ch === "\n") return "Enter ↵";
+    if (ch === " ") return "Bo'sh joy (Space)";
+    if (ch === "\t") return "Tab →";
+    return ch;
+  });
+
+  // Live HTML & CSS Preview srcDoc (never leaves user staring at an empty black box)
   const previewSrcDoc = createMemo(() => {
     const snip = selectedSnippet();
     if (snip.language !== "html" && snip.language !== "css") return "";
-    const activeSource =
-      previewMode() === "target" || typedText().length === 0
-        ? snip.code
-        : typedText();
+    const typed = typedText();
+    const useTarget =
+      previewMode() === "target" ||
+      (previewMode() === "auto" && typed.length < 35);
+    const activeSource = useTarget ? snip.code : typed;
+    const dark = isDarkTheme();
+    const canvasBg = dark ? "#111827" : "#f8fafc";
+    const canvasFg = dark ? "#f8fafc" : "#0f172a";
 
     if (snip.language === "html") {
-      return `<!doctype html><html><head><style>body{margin:0;padding:14px;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif}${snip.previewCss ?? ""}</style></head><body>${activeSource}</body></html>`;
+      return `<!doctype html><html><head><style>body{margin:0;padding:16px;background:${canvasBg};color:${canvasFg};font-family:system-ui,sans-serif}${snip.previewCss ?? ""}</style></head><body>${activeSource}</body></html>`;
     }
     const sampleBody =
       snip.previewHtml ??
-      `<div class="card"><b>TypeX CSS Preview</b></div>`;
-    return `<!doctype html><html><head><style>body{margin:0;padding:14px;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif}${activeSource}</style></head><body>${sampleBody}</body></html>`;
+      `<div class="card"><b>TypeX CSS Preview</b><span>Jonli uslub ko'rinishi</span></div>`;
+    return `<!doctype html><html><head><style>body{margin:0;padding:16px;background:${canvasBg};color:${canvasFg};font-family:system-ui,sans-serif}${activeSource}</style></head><body>${sampleBody}</body></html>`;
   });
 
   const resetSession = (): void => {
@@ -361,6 +377,7 @@ export function CodeTypingPage(): JSXElement {
       const targetEl = e.target as HTMLElement | null;
       if (
         targetEl &&
+        targetEl !== hiddenInputRef &&
         (targetEl.tagName === "INPUT" ||
           targetEl.tagName === "TEXTAREA" ||
           targetEl.tagName === "SELECT")
@@ -731,24 +748,47 @@ export function CodeTypingPage(): JSXElement {
         {/* PHASE 2: ACTIVE IDE TYPING WORKSPACE */}
         <Show when={phase() === "typing"}>
           <div class="flex flex-col gap-4">
+            {/* Quick 1-Click Language Switcher Strip */}
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
+              <For each={availableLanguages()}>
+                {(lang) => {
+                  const isCurrent = () =>
+                    selectedSnippet().language === lang.id;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const first = allSnippets().find(
+                          (s) => s.language === lang.id,
+                        );
+                        if (first) startSnippet(first);
+                      }}
+                      class={cn(
+                        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1.5 text-xs font-bold transition-all shrink-0",
+                        isCurrent()
+                          ? "bg-main! text-bg! border-main shadow-sm"
+                          : "bg-sub-alt! text-sub border-sub/20 hover:border-main/50 hover:text-text",
+                      )}
+                    >
+                      <span>{lang.shortLabel}</span>
+                    </button>
+                  );
+                }}
+              </For>
+            </div>
+
             {/* Compact Workspace Header */}
-            <div class="rounded-2xl border border-sub/20 bg-sub-alt px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="rounded-2xl border border-main/25 bg-sub-alt px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setPhase("select")}
-                  class="inline-flex items-center gap-1.5 rounded-xl bg-transparent! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main transition-colors"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-bg! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main transition-colors"
                 >
-                  <span>&larr; Tillar</span>
+                  <span>&larr; Bosh sahifa</span>
                 </button>
 
-                <span
-                  class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold"
-                  style={{
-                    "background-color": `${activeLanguageMeta().accent}22`,
-                    color: activeLanguageMeta().accent,
-                  }}
-                >
+                <span class="inline-flex items-center gap-1.5 rounded-xl bg-main/15 border border-main/30 px-3 py-1.5 text-xs font-extrabold text-main">
                   <Fa
                     variant={activeLanguageMeta().icon.variant}
                     icon={activeLanguageMeta().icon.icon as never}
@@ -756,7 +796,7 @@ export function CodeTypingPage(): JSXElement {
                   <span>{activeLanguageMeta().name}</span>
                 </span>
 
-                <span class="hidden sm:inline text-xs font-mono text-sub">
+                <span class="hidden sm:inline text-xs font-mono font-semibold text-sub">
                   {selectedSnippet().filename}
                 </span>
               </div>
@@ -776,15 +816,13 @@ export function CodeTypingPage(): JSXElement {
                   <span class="text-[11px] font-bold text-sub">CPM</span>
                 </div>
                 <div class="flex items-baseline gap-1">
-                  <span class="text-lg font-black font-mono text-emerald-500">
+                  <span class="text-lg font-black font-mono text-emerald-600">
                     {liveAccuracy()}%
                   </span>
                   <span class="text-[11px] font-bold text-sub">ANIQLIK</span>
                 </div>
-                <div class="flex items-baseline gap-1">
-                  <span class="text-sm font-bold font-mono text-text">
-                    {progressPct()}%
-                  </span>
+                <div class="inline-flex items-center gap-1 rounded-lg bg-main/15 px-2.5 py-0.5 text-xs font-black font-mono text-main">
+                  {progressPct()}%
                 </div>
               </div>
 
@@ -797,7 +835,7 @@ export function CodeTypingPage(): JSXElement {
                     class={cn(
                       "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
                       showLivePreview()
-                        ? "bg-main/15 border-main/40 text-main"
+                        ? "bg-main! text-bg! border-main"
                         : "bg-transparent! border-sub/25 text-sub hover:text-text",
                     )}
                   >
@@ -832,7 +870,7 @@ export function CodeTypingPage(): JSXElement {
                 <button
                   type="button"
                   onClick={() => resetSession()}
-                  class="inline-flex items-center gap-1.5 rounded-xl bg-transparent! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-bg! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main"
                 >
                   <Fa icon="fa-redo" />
                   <span class="hidden sm:inline">Qayta</span>
@@ -849,35 +887,73 @@ export function CodeTypingPage(): JSXElement {
                   : "",
               )}
             >
-              {/* IDE Code Panel */}
+              {/* Theme-Synced Crisp IDE Code Panel */}
               <div
+                onClick={() => hiddenInputRef?.focus()}
                 class={cn(
-                  "rounded-2xl border bg-[#0d1117] text-[#e6edf3] shadow-xl overflow-hidden flex flex-col transition-transform",
+                  "cursor-text rounded-2xl border-2 bg-bg shadow-lg overflow-hidden flex flex-col transition-transform",
                   lastErrorShake()
                     ? "border-error translate-x-0.5"
-                    : "border-sub/25",
+                    : "border-main/30",
                   activeLanguageMeta().supportsPreview && showLivePreview()
                     ? "lg:col-span-7"
                     : "w-full",
                 )}
               >
-                {/* IDE Tab Bar */}
-                <div class="flex items-center justify-between border-b border-white/10 bg-[#161b22] px-4 py-2.5">
+                {/* Hidden input for touch/mobile typing fallback */}
+                <input
+                  ref={(el) => {
+                    hiddenInputRef = el;
+                  }}
+                  type="text"
+                  aria-label="Kod yozish maydoni"
+                  class="sr-only"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck={false}
+                  onInput={(e) => {
+                    const val = e.currentTarget.value;
+                    e.currentTarget.value = "";
+                    if (!val) return;
+                    for (const ch of val) {
+                      const target = targetCode();
+                      const typed = typedText();
+                      const idx = typed.length;
+                      if (idx >= target.length) break;
+                      setTotalKeystrokes((n) => n + 1);
+                      if (ch === target[idx]) {
+                        if (soundEnabled()) playMechanicalClick();
+                      } else {
+                        setErrorCount((c) => c + 1);
+                        if (soundEnabled()) playTypingErrorSound();
+                      }
+                      handleCharacterAdvance(typed + ch);
+                    }
+                  }}
+                />
+
+                {/* IDE Tab Bar with Next Key Helper */}
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sub/20 bg-sub-alt px-4 py-2.5">
                   <div class="flex items-center gap-2">
-                    <span class="h-3 w-3 rounded-full bg-rose-500/80"></span>
-                    <span class="h-3 w-3 rounded-full bg-amber-400/80"></span>
-                    <span class="h-3 w-3 rounded-full bg-emerald-500/80"></span>
-                    <span class="ml-2 font-mono text-xs font-semibold text-slate-300">
+                    <span class="h-2.5 w-2.5 rounded-full bg-main"></span>
+                    <span class="font-mono text-xs font-extrabold text-text">
                       {selectedSnippet().filename}
                     </span>
+                    <span class="hidden sm:inline rounded-md bg-bg px-2 py-0.5 text-[10px] font-bold text-sub border border-sub/20">
+                      Tab = indent · Enter = yangi qator
+                    </span>
                   </div>
-                  <div class="text-[11px] font-mono text-slate-400">
-                    Tab = indent · Enter = yangi qator · Esc = qayta
+
+                  <div class="inline-flex items-center gap-1.5 rounded-xl bg-main/15 border border-main/35 px-3 py-1 text-xs font-bold text-main">
+                    <span class="text-[11px] opacity-85">Keyingi:</span>
+                    <kbd class="rounded bg-main px-1.5 py-0.5 font-mono text-xs font-black text-bg">
+                      {nextExpectedHint()}
+                    </kbd>
                   </div>
                 </div>
 
-                {/* Progress Thin Bar */}
-                <div class="h-1 w-full bg-white/5">
+                {/* Progress Thin Orange Bar */}
+                <div class="h-1.5 w-full bg-sub/15">
                   <div
                     class="h-full bg-main transition-all duration-150"
                     style={{ width: `${progressPct()}%` }}
@@ -885,7 +961,7 @@ export function CodeTypingPage(): JSXElement {
                 </div>
 
                 {/* Code Lines Canvas */}
-                <div class="p-4 sm:p-5 font-mono text-[14px] sm:text-[15px] leading-7 overflow-x-auto select-none">
+                <div class="p-4 sm:p-5 font-mono text-[15px] sm:text-[16px] leading-8 overflow-x-auto select-none">
                   <For each={codeLines()}>
                     {(line) => {
                       const isActiveLine = () =>
@@ -898,11 +974,18 @@ export function CodeTypingPage(): JSXElement {
                       return (
                         <div
                           class={cn(
-                            "flex items-start rounded-md px-1.5 -mx-1.5 transition-colors",
-                            isActiveLine() ? "bg-white/[0.04]" : "",
+                            "flex items-start rounded-lg px-2 -mx-1 transition-colors",
+                            isActiveLine()
+                              ? "bg-main/10 ring-1 ring-main/25"
+                              : "",
                           )}
                         >
-                          <span class="w-8 shrink-0 select-none text-right pr-3 text-xs leading-7 text-slate-500 font-mono">
+                          <span
+                            class={cn(
+                              "w-8 shrink-0 select-none text-right pr-3 text-xs leading-8 font-mono font-bold",
+                              isActiveLine() ? "text-main" : "text-sub/60",
+                            )}
+                          >
                             {line.lineNumber}
                           </span>
                           <div class="whitespace-pre flex-1">
@@ -931,24 +1014,30 @@ export function CodeTypingPage(): JSXElement {
                                 return (
                                   <span
                                     class={cn(
-                                      "relative inline-block rounded-[2px] transition-colors",
+                                      "relative inline-block rounded-[3px] transition-colors",
                                       isUntyped()
                                         ? cn(
-                                            tokenColorClass(kind(), true),
-                                            "opacity-45",
+                                            tokenColorClass(
+                                              kind(),
+                                              isDarkTheme(),
+                                            ),
+                                            "opacity-75",
                                           )
                                         : state() === "correct"
-                                          ? tokenColorClass(kind(), true)
-                                          : isWrong()
-                                            ? "bg-rose-500/35 text-rose-200 underline decoration-rose-400"
-                                            : cn(
-                                                "bg-main/30 text-white ring-1 ring-main",
-                                                tokenColorClass(kind(), true),
+                                          ? cn(
+                                              tokenColorClass(
+                                                kind(),
+                                                isDarkTheme(),
                                               ),
+                                              "font-semibold",
+                                            )
+                                          : isWrong()
+                                            ? "bg-rose-500/25 text-rose-600 underline decoration-2 decoration-rose-500 font-bold"
+                                            : "bg-main text-bg font-black ring-2 ring-main/50 shadow-xs",
                                     )}
                                   >
                                     <Show when={isCursor()}>
-                                      <span class="pointer-events-none absolute -left-[1px] top-0.5 bottom-0.5 w-[2px] bg-main animate-pulse"></span>
+                                      <span class="pointer-events-none"></span>
                                     </Show>
                                     {displayChar}
                                   </span>
@@ -960,12 +1049,12 @@ export function CodeTypingPage(): JSXElement {
                             <Show when={newlineIndex < target.length}>
                               <span
                                 class={cn(
-                                  "inline-block rounded px-0.5 text-xs align-middle",
+                                  "inline-block rounded px-1 text-xs align-middle ml-0.5",
                                   typed().length === newlineIndex
-                                    ? "bg-main text-bg font-bold animate-pulse"
+                                    ? "bg-main text-bg font-black animate-pulse"
                                     : typed().length > newlineIndex
-                                      ? "text-emerald-500/60"
-                                      : "text-slate-600",
+                                      ? "text-main font-bold"
+                                      : "text-sub/50",
                                 )}
                               >
                                 ↵
@@ -981,22 +1070,34 @@ export function CodeTypingPage(): JSXElement {
 
               {/* HTML/CSS Live Visual Preview Frame */}
               <Show when={activeLanguageMeta().supportsPreview && showLivePreview()}>
-                <div class="lg:col-span-5 rounded-2xl border border-sub/25 bg-[#0d1117] overflow-hidden flex flex-col">
-                  <div class="flex items-center justify-between border-b border-white/10 bg-[#161b22] px-4 py-2">
-                    <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
-                      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                      <span>HTML / CSS Jonli Ko&apos;rinish</span>
+                <div class="lg:col-span-5 rounded-2xl border-2 border-main/25 bg-bg shadow-lg overflow-hidden flex flex-col">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-sub/20 bg-sub-alt px-4 py-2.5">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-text">
+                      <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                      <span>HTML / CSS Jonli Natija</span>
                     </div>
 
-                    <div class="flex gap-1 rounded-lg bg-[#0d1117] p-0.5 border border-white/10">
+                    <div class="flex gap-1 rounded-xl bg-bg p-0.5 border border-sub/20">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode("auto")}
+                        class={cn(
+                          "rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors",
+                          previewMode() === "auto"
+                            ? "bg-main! text-bg!"
+                            : "bg-transparent! text-sub hover:text-text",
+                        )}
+                      >
+                        Aqlli
+                      </button>
                       <button
                         type="button"
                         onClick={() => setPreviewMode("typed")}
                         class={cn(
-                          "rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors",
+                          "rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors",
                           previewMode() === "typed"
                             ? "bg-main! text-bg!"
-                            : "bg-transparent! text-slate-400 hover:text-white",
+                            : "bg-transparent! text-sub hover:text-text",
                         )}
                       >
                         Siz yozgan
@@ -1005,10 +1106,10 @@ export function CodeTypingPage(): JSXElement {
                         type="button"
                         onClick={() => setPreviewMode("target")}
                         class={cn(
-                          "rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors",
+                          "rounded-lg px-2.5 py-0.5 text-[11px] font-bold transition-colors",
                           previewMode() === "target"
                             ? "bg-main! text-bg!"
-                            : "bg-transparent! text-slate-400 hover:text-white",
+                            : "bg-transparent! text-sub hover:text-text",
                         )}
                       >
                         Namuna
@@ -1020,7 +1121,7 @@ export function CodeTypingPage(): JSXElement {
                     title="HTML CSS Live Preview"
                     sandbox=""
                     srcdoc={previewSrcDoc()}
-                    class="w-full flex-1 min-h-[260px] border-0 bg-[#090d16]"
+                    class="w-full flex-1 min-h-[280px] border-0 bg-bg"
                   ></iframe>
                 </div>
               </Show>

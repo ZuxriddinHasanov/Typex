@@ -146,6 +146,17 @@ export const seoConfig: Record<string, SeoConfig> = {
     description:
       "HTML, CSS (jonli ko'rish bilan), JavaScript, TypeScript, Python, SQL, C++, C#, Java, Go, Rust va PHP tillarida tez kod yozishni o'rganing.",
     canonical: u("/code"),
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        name: "TypeX Code Typing Studio",
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "All",
+        url: u("/code"),
+        inLanguage: "uz",
+      },
+    ],
   },
 
   certificates: {
@@ -198,24 +209,28 @@ export const seoConfig: Record<string, SeoConfig> = {
     description:
       "TypeX ga kirish yoki ro'yxatdan o'tish. Natijalaringizni saqlang, reytingda qatnashing va shaxsiy profilingizni boshqaring.",
     canonical: u("/login"),
+    robots: "noindex, nofollow",
   },
 
   account: {
     title: "TypeX | Mening profilim",
     description: "Shaxsiy profilingiz, natijalaringiz va statistika.",
     canonical: u("/account"),
+    robots: "noindex, nofollow",
   },
 
   adminLogin: {
     title: "TypeX — Admin Panel",
     description: "Admin panelga kirish.",
-    canonical: u("/TypeX-hq"),
+    canonical: u("/boshqaruv-paneli-x9"),
+    robots: "noindex, nofollow",
   },
 
   adminDashboard: {
     title: "TypeX | Admin panel",
     description: "Admin panel boshqaruvi.",
-    canonical: u("/TypeX-hq/dashboard"),
+    canonical: u("/boshqaruv-paneli-x9/dashboard"),
+    robots: "noindex, nofollow",
   },
 
   onboarding: {
@@ -238,13 +253,21 @@ export const seoConfig: Record<string, SeoConfig> = {
 };
 
 export function getSeoConfig(pageName: PageName): SeoConfig {
-  return (
-    seoConfig[pageName] ?? {
-      title: "TypeX | Yozuv tezligi testi",
-      description: "O'zbek tilidagi bepul yozuv tezligi testi.",
-      canonical: u("/"),
-    }
-  );
+  const found = seoConfig[pageName];
+  if (found) return found;
+  if (pageName.startsWith("admin")) {
+    return {
+      title: "TypeX | Admin Panel",
+      description: "TypeX boshqaruv paneli.",
+      canonical: u("/boshqaruv-paneli-x9"),
+      robots: "noindex, nofollow",
+    };
+  }
+  return {
+    title: "TypeX | Yozuv tezligi testi",
+    description: "O'zbek tilidagi bepul yozuv tezligi testi.",
+    canonical: u("/"),
+  };
 }
 
 export function updateSeo(
@@ -357,6 +380,12 @@ function buildKeywords(pageName: string): string {
     test: "wpm test o'zbek, yozuv tezligini o'lchash, typing speed test, tez yozish testi online, so'z/minut hisoblash",
     about:
       "TypeX haqida, loyiha, it o'quv markazi, yozuv tezligi platformasi, o'zbek typing sayti",
+    code: "code typing, kod yozish testi, html css tez yozish, python javascript typing, dasturchilar uchun klaviatura",
+    academy:
+      "10 barmoq darslari, ko'r-ko'rona yozish, klaviatura darsi, o'zbekcha tez yozish akademiyasi",
+    games: "3D yozuv o'yinlari, typing games, tez yozish poyga o'yini",
+    certificates:
+      "WPM sertifikat, typing sertifikati, rasmiy tezlik testi sertifikati",
     leaderboards:
       "reyting, eng tez yozuvchilar, leaderboard, typing reytingi, eng yaxshi natijalar",
   };

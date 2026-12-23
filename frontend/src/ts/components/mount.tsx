@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/solid-query";
-import { JSXElement, Show } from "solid-js";
+import { JSXElement, Show, Suspense, lazy } from "solid-js";
 import { render } from "solid-js/web";
 
 import { queryClient } from "../queries";
@@ -12,38 +12,6 @@ import { Footer } from "./layout/footer/Footer";
 import { Header } from "./layout/header/Header";
 import { Overlays } from "./layout/overlays/Overlays";
 import { Modals } from "./modals/Modals";
-import { NotFoundPage } from "./pages/404Page";
-import { AboutPage } from "./pages/AboutPage";
-import { AcademyPage } from "./pages/academy/AcademyPage";
-import { CodeTypingPage } from "./pages/code/CodeTypingPage";
-import { CertificatesPage } from "./pages/certificates/CertificatesPage";
-import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
-import { GamesPage } from "./pages/games/GamesPage";
-import { SeoPage } from "./pages/seo/SeoPage";
-import { AccountPage } from "./pages/account/AccountPage";
-import { MyProfile } from "./pages/account/MyProfile";
-import { AdminAdsPage } from "./pages/admin/AdminAdsPage";
-import { AdminCodePage } from "./pages/admin/AdminCodePage";
-import { AdminAIPage } from "./pages/admin/AdminAIPage";
-import { AdminAnalyticsPage } from "./pages/admin/AdminAnalyticsPage";
-import { AdminCertificatesPage } from "./pages/admin/AdminCertificatesPage";
-import { AdminContentPage } from "./pages/admin/AdminContentPage";
-import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
-import { AdminGamesPage } from "./pages/admin/AdminGamesPage";
-import { AdminNotificationsPage } from "./pages/admin/AdminNotificationsPage";
-import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
-import { AdminUserDetailPage } from "./pages/admin/AdminUserDetailPage";
-import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
-import { LandingPage } from "./pages/landing/LandingPage";
-import { LeaderboardPage } from "./pages/leaderboard/LeaderboardPage";
-import { NotificationsPage } from "./pages/notifications/NotificationsPage";
-import { PrivacyPolicyPage } from "./pages/legal/PrivacyPolicyPage";
-import { SecurityPolicyPage } from "./pages/legal/SecurityPolicyPage";
-import { TermsOfServicePage } from "./pages/legal/TermsOfServicePage";
-import { AdminLoginPage } from "./pages/login/AdminLoginPage";
-import { LoginPage } from "./pages/login/LoginPage";
-import { OnboardingPage } from "./pages/onboarding/OnboardingPage";
-import { ProfilePage } from "./pages/profile/ProfilePage";
 import { Keymap } from "./pages/test/Keymap";
 import { LiveStatsBar } from "./pages/test/LiveStatsBar";
 import { TestModesNotice } from "./pages/test/modes-notice/TestModesNotice";
@@ -51,112 +19,305 @@ import { Monkey } from "./pages/test/Monkey";
 import { TestConfig } from "./pages/test/TestConfig";
 import { Popups } from "./popups/Popups";
 
+// Code-split secondary pages & Admin Panel so initial page load stays ultra-fast
+const LandingPage = lazy(() =>
+  import("./pages/landing/LandingPage").then((m) => ({ default: m.LandingPage })),
+);
+const AboutPage = lazy(() =>
+  import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })),
+);
+const AcademyPage = lazy(() =>
+  import("./pages/academy/AcademyPage").then((m) => ({ default: m.AcademyPage })),
+);
+const CodeTypingPage = lazy(() =>
+  import("./pages/code/CodeTypingPage").then((m) => ({
+    default: m.CodeTypingPage,
+  })),
+);
+const GamesPage = lazy(() =>
+  import("./pages/games/GamesPage").then((m) => ({ default: m.GamesPage })),
+);
+const CertificatesPage = lazy(() =>
+  import("./pages/certificates/CertificatesPage").then((m) => ({
+    default: m.CertificatesPage,
+  })),
+);
+const VerifyCertificatePage = lazy(() =>
+  import("./pages/certificates/VerifyCertificatePage").then((m) => ({
+    default: m.VerifyCertificatePage,
+  })),
+);
+const LeaderboardPage = lazy(() =>
+  import("./pages/leaderboard/LeaderboardPage").then((m) => ({
+    default: m.LeaderboardPage,
+  })),
+);
+const SeoPage = lazy(() =>
+  import("./pages/seo/SeoPage").then((m) => ({ default: m.SeoPage })),
+);
+const AccountPage = lazy(() =>
+  import("./pages/account/AccountPage").then((m) => ({ default: m.AccountPage })),
+);
+const MyProfile = lazy(() =>
+  import("./pages/account/MyProfile").then((m) => ({ default: m.MyProfile })),
+);
+const LoginPage = lazy(() =>
+  import("./pages/login/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const OnboardingPage = lazy(() =>
+  import("./pages/onboarding/OnboardingPage").then((m) => ({
+    default: m.OnboardingPage,
+  })),
+);
+const NotificationsPage = lazy(() =>
+  import("./pages/notifications/NotificationsPage").then((m) => ({
+    default: m.NotificationsPage,
+  })),
+);
+const ProfilePage = lazy(() =>
+  import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })),
+);
+const NotFoundPage = lazy(() =>
+  import("./pages/404Page").then((m) => ({ default: m.NotFoundPage })),
+);
+const PrivacyPolicyPage = lazy(() =>
+  import("./pages/legal/PrivacyPolicyPage").then((m) => ({
+    default: m.PrivacyPolicyPage,
+  })),
+);
+const TermsOfServicePage = lazy(() =>
+  import("./pages/legal/TermsOfServicePage").then((m) => ({
+    default: m.TermsOfServicePage,
+  })),
+);
+const SecurityPolicyPage = lazy(() =>
+  import("./pages/legal/SecurityPolicyPage").then((m) => ({
+    default: m.SecurityPolicyPage,
+  })),
+);
+
+// Lazy-loaded Admin Panel routes (never downloaded by regular typing visitors)
+const AdminLoginPage = lazy(() =>
+  import("./pages/login/AdminLoginPage").then((m) => ({
+    default: m.AdminLoginPage,
+  })),
+);
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage").then((m) => ({
+    default: m.AdminDashboardPage,
+  })),
+);
+const AdminUsersPage = lazy(() =>
+  import("./pages/admin/AdminUsersPage").then((m) => ({
+    default: m.AdminUsersPage,
+  })),
+);
+const AdminUserDetailPage = lazy(() =>
+  import("./pages/admin/AdminUserDetailPage").then((m) => ({
+    default: m.AdminUserDetailPage,
+  })),
+);
+const AdminContentPage = lazy(() =>
+  import("./pages/admin/AdminContentPage").then((m) => ({
+    default: m.AdminContentPage,
+  })),
+);
+const AdminAnalyticsPage = lazy(() =>
+  import("./pages/admin/AdminAnalyticsPage").then((m) => ({
+    default: m.AdminAnalyticsPage,
+  })),
+);
+const AdminAIPage = lazy(() =>
+  import("./pages/admin/AdminAIPage").then((m) => ({ default: m.AdminAIPage })),
+);
+const AdminNotificationsPage = lazy(() =>
+  import("./pages/admin/AdminNotificationsPage").then((m) => ({
+    default: m.AdminNotificationsPage,
+  })),
+);
+const AdminAdsPage = lazy(() =>
+  import("./pages/admin/AdminAdsPage").then((m) => ({ default: m.AdminAdsPage })),
+);
+const AdminGamesPage = lazy(() =>
+  import("./pages/admin/AdminGamesPage").then((m) => ({
+    default: m.AdminGamesPage,
+  })),
+);
+const AdminCodePage = lazy(() =>
+  import("./pages/admin/AdminCodePage").then((m) => ({
+    default: m.AdminCodePage,
+  })),
+);
+const AdminCertificatesPage = lazy(() =>
+  import("./pages/admin/AdminCertificatesPage").then((m) => ({
+    default: m.AdminCertificatesPage,
+  })),
+);
+const AdminSettingsPage = lazy(() =>
+  import("./pages/admin/AdminSettingsPage").then((m) => ({
+    default: m.AdminSettingsPage,
+  })),
+);
+
+function RouteSkeleton(): JSXElement {
+  return (
+    <div class="mx-auto my-12 flex max-w-md items-center justify-center gap-3 rounded-2xl border border-sub/20 bg-sub-alt/40 px-5 py-4 text-sm font-bold text-sub">
+      <span class="h-2.5 w-2.5 rounded-full bg-main animate-ping"></span>
+      <span>Yuklanmoqda...</span>
+    </div>
+  );
+}
+
+function LazyRoute(props: { page: string; children: JSXElement }): JSXElement {
+  return (
+    <Show when={getActivePage() === props.page}>
+      <Suspense fallback={<RouteSkeleton />}>{props.children}</Suspense>
+    </Show>
+  );
+}
+
 const components: Record<string, () => JSXElement> = {
   admindashboardpage: () => (
-    <Show when={getActivePage() === "adminDashboard"}>
+    <LazyRoute page="adminDashboard">
       <AdminDashboardPage />
-    </Show>
+    </LazyRoute>
   ),
   adminuserspage: () => (
-    <Show when={getActivePage() === "adminUsers"}>
+    <LazyRoute page="adminUsers">
       <AdminUsersPage />
-    </Show>
+    </LazyRoute>
   ),
   adminuserdetailpage: () => (
-    <Show when={getActivePage() === "adminUserDetail"}>
+    <LazyRoute page="adminUserDetail">
       {(() => {
         const match = location.pathname.match(
           /\/boshqaruv-paneli-x9\/users\/([^/]+)/,
         );
         return <AdminUserDetailPage uid={match?.[1] ?? ""} />;
       })()}
-    </Show>
+    </LazyRoute>
   ),
   admincontentpage: () => (
-    <Show when={getActivePage() === "adminContent"}>
+    <LazyRoute page="adminContent">
       <AdminContentPage />
-    </Show>
+    </LazyRoute>
   ),
   adminanalyticspage: () => (
-    <Show when={getActivePage() === "adminAnalytics"}>
+    <LazyRoute page="adminAnalytics">
       <AdminAnalyticsPage />
-    </Show>
+    </LazyRoute>
   ),
   adminalipage: () => (
-    <Show when={getActivePage() === "adminAi"}>
+    <LazyRoute page="adminAi">
       <AdminAIPage />
-    </Show>
+    </LazyRoute>
   ),
   adminnotificationspage: () => (
-    <Show when={getActivePage() === "adminNotifications"}>
+    <LazyRoute page="adminNotifications">
       <AdminNotificationsPage />
-    </Show>
+    </LazyRoute>
   ),
   adminadspage: () => (
-    <Show when={getActivePage() === "adminAds"}>
+    <LazyRoute page="adminAds">
       <AdminAdsPage />
-    </Show>
+    </LazyRoute>
   ),
   admingamespage: () => (
-    <Show when={getActivePage() === "adminGames"}>
+    <LazyRoute page="adminGames">
       <AdminGamesPage />
-    </Show>
+    </LazyRoute>
   ),
   admincodepage: () => (
-    <Show when={getActivePage() === "adminCode"}>
+    <LazyRoute page="adminCode">
       <AdminCodePage />
-    </Show>
+    </LazyRoute>
   ),
   admincertificatespage: () => (
-    <Show when={getActivePage() === "adminCertificates"}>
+    <LazyRoute page="adminCertificates">
       <AdminCertificatesPage />
-    </Show>
+    </LazyRoute>
   ),
   adminsettingspage: () => (
-    <Show when={getActivePage() === "adminSettings"}>
+    <LazyRoute page="adminSettings">
       <AdminSettingsPage />
-    </Show>
+    </LazyRoute>
   ),
   adminloginpage: () => (
-    <Show when={getActivePage() === "adminLogin"}>
+    <LazyRoute page="adminLogin">
       <AdminLoginPage />
-    </Show>
+    </LazyRoute>
   ),
-  landingpage: () => <LandingPage />,
+  landingpage: () => (
+    <LazyRoute page="landing">
+      <LandingPage />
+    </LazyRoute>
+  ),
   footer: () => <Footer />,
   academypage: () => (
-    <Show when={getActivePage() === "academy"}>
+    <LazyRoute page="academy">
       <AcademyPage />
-    </Show>
+    </LazyRoute>
   ),
   codepage: () => (
-    <Show when={getActivePage() === "code"}>
+    <LazyRoute page="code">
       <CodeTypingPage />
-    </Show>
+    </LazyRoute>
   ),
   gamespage: () => (
-    <Show when={getActivePage() === "games"}>
+    <LazyRoute page="games">
       <GamesPage />
-    </Show>
+    </LazyRoute>
   ),
   certificatespage: () => (
-    <Show when={getActivePage() === "certificates"}>
+    <LazyRoute page="certificates">
       <CertificatesPage />
-    </Show>
+    </LazyRoute>
   ),
   verifycertificatepage: () => (
-    <Show when={getActivePage() === "verifyCert"}>
+    <LazyRoute page="verifyCert">
       <VerifyCertificatePage />
-    </Show>
+    </LazyRoute>
   ),
-  aboutpage: () => <AboutPage />,
-  seopage: () => <SeoPage />,
-  accountpage: () => <AccountPage />,
-  loginpage: () => <LoginPage />,
-  leaderboardpage: () => <LeaderboardPage />,
-  notificationspage: () => <NotificationsPage />,
-  profilepage: () => <ProfilePage />,
-  myprofile: () => <MyProfile />,
+  aboutpage: () => (
+    <LazyRoute page="about">
+      <AboutPage />
+    </LazyRoute>
+  ),
+  seopage: () => (
+    <LazyRoute page="seo">
+      <SeoPage />
+    </LazyRoute>
+  ),
+  accountpage: () => (
+    <LazyRoute page="account">
+      <AccountPage />
+    </LazyRoute>
+  ),
+  loginpage: () => (
+    <LazyRoute page="login">
+      <LoginPage />
+    </LazyRoute>
+  ),
+  leaderboardpage: () => (
+    <LazyRoute page="leaderboards">
+      <LeaderboardPage />
+    </LazyRoute>
+  ),
+  notificationspage: () => (
+    <LazyRoute page="notifications">
+      <NotificationsPage />
+    </LazyRoute>
+  ),
+  profilepage: () => (
+    <LazyRoute page="profile">
+      <ProfilePage />
+    </LazyRoute>
+  ),
+  myprofile: () => (
+    <LazyRoute page="account">
+      <MyProfile />
+    </LazyRoute>
+  ),
   modals: () => <Modals />,
   popups: () => <Popups />,
   overlays: () => <Overlays />,
@@ -166,13 +327,33 @@ const components: Record<string, () => JSXElement> = {
   livestatsbar: () => <LiveStatsBar />,
   commandlinehotkey: () => <CommandlineHotkey />,
   testmodesnotice: () => <TestModesNotice />,
-  notfoundpage: () => <NotFoundPage />,
+  notfoundpage: () => (
+    <LazyRoute page="404">
+      <NotFoundPage />
+    </LazyRoute>
+  ),
   keymap: () => <Keymap />,
   monkey: () => <Monkey />,
-  onboardingpage: () => <OnboardingPage />,
-  privacypolicypage: () => <PrivacyPolicyPage />,
-  termsofservicepage: () => <TermsOfServicePage />,
-  securitypolicypage: () => <SecurityPolicyPage />,
+  onboardingpage: () => (
+    <LazyRoute page="onboarding">
+      <OnboardingPage />
+    </LazyRoute>
+  ),
+  privacypolicypage: () => (
+    <LazyRoute page="privacy">
+      <PrivacyPolicyPage />
+    </LazyRoute>
+  ),
+  termsofservicepage: () => (
+    <LazyRoute page="terms">
+      <TermsOfServicePage />
+    </LazyRoute>
+  ),
+  securitypolicypage: () => (
+    <LazyRoute page="security">
+      <SecurityPolicyPage />
+    </LazyRoute>
+  ),
   "ad-result": () => <TypeXAdSlot slotId="ad-result" class="mt-4" />,
   "ad-test-bottom": () => <TypeXAdSlot slotId="ad-test-bottom" class="mt-4" />,
 };
@@ -199,4 +380,3 @@ export function mountComponents(): void {
     }
   }
 }
-
