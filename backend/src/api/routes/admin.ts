@@ -128,4 +128,16 @@ export default s.router(adminContract, {
   deleteGameConfig: {
     handler: async (r) => (callController(AdminController.deleteGameConfig) as any)(r),
   },
+  getCodeOverview: {
+    handler: async (r) => callController(AdminController.getCodeOverview)(r),
+  },
+  updateCodeLanguages: {
+    handler: async (r) => callController(AdminController.updateCodeLanguages)(r),
+  },
+  upsertCodeSnippet: {
+    handler: async (r) => callController(AdminController.upsertCodeSnippet)(r),
+  },
+  deleteCodeSnippet: {
+    handler: async (r) => (callController(AdminController.deleteCodeSnippet) as any)(r),
+  },
 });

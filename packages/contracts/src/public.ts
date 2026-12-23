@@ -78,6 +78,25 @@ export const PublicGameConfigSchema = z.object({
 });
 export type PublicGameConfig = z.infer<typeof PublicGameConfigSchema>;
 
+export const CustomCodeSnippetSchema = z.object({
+  id: z.string(),
+  language: z.string().min(1).max(30),
+  title: z.string().min(1).max(100),
+  filename: z.string().min(1).max(60),
+  difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+  description: z.string().max(240),
+  code: z.string().min(10).max(5000),
+  isEnabled: z.boolean(),
+  updatedAt: z.number().optional(),
+});
+export type CustomCodeSnippet = z.infer<typeof CustomCodeSnippetSchema>;
+
+export const PublicCodeConfigSchema = z.object({
+  disabledLanguages: z.array(z.string()),
+  customSnippets: z.array(CustomCodeSnippetSchema),
+});
+export type PublicCodeConfig = z.infer<typeof PublicCodeConfigSchema>;
+
 const c = initContract();
 export const publicContract = c.router(
   {
@@ -204,6 +223,40 @@ export const publicContract = c.router(
         won: z.boolean(),
         rankOrStage: z.string().max(60).optional(),
         language: z.string().max(20).optional(),
+      }),
+      responses: {
+        200: TypeUZResponseSchema,
+      },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
+    },
+    getCodeConfig: {
+      summary: "get public code typing configuration",
+      description: "List disabled languages and custom admin code snippets",
+      method: "GET",
+      path: "/code/config",
+      responses: {
+        200: responseWithData(PublicCodeConfigSchema),
+      },
+      metadata: meta({
+        authenticationOptions: { isPublic: true },
+      }),
+    },
+    submitCodeScore: {
+      summary: "record code typing completion score",
+      description: "Log completed code typing speed and accuracy telemetry",
+      method: "POST",
+      path: "/code/score",
+      body: z.object({
+        language: z.string().min(1).max(30),
+        snippetId: z.string().min(1).max(80),
+        snippetTitle: z.string().min(1).max(120),
+        playerName: z.string().min(1).max(80),
+        wpm: z.number().min(0).max(400),
+        cpm: z.number().min(0).max(2000),
+        acc: z.number().min(0).max(100),
+        timeMs: z.number().int().min(0),
       }),
       responses: {
         200: TypeUZResponseSchema,

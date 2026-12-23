@@ -110,6 +110,12 @@ const routes: Route[] = [
     },
   },
   {
+    path: "/code",
+    load: async (_params, options) => {
+      await PageController.change("code", options);
+    },
+  },
+  {
     path: "/games",
     load: async (_params, options) => {
       await PageController.change("games", options);
@@ -246,6 +252,12 @@ const routes: Route[] = [
     path: "/boshqaruv-paneli-x9/games",
     load: async (_params, options) => {
       await loadAdminPage("adminGames", options);
+    },
+  },
+  {
+    path: "/boshqaruv-paneli-x9/code",
+    load: async (_params, options) => {
+      await loadAdminPage("adminCode", options);
     },
   },
   {

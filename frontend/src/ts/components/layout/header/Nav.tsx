@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { page: "landing", href: "/landing", icon: "fa-home", label: "Bosh sahifa" },
   { page: "test", href: "/", icon: "fa-keyboard", label: "Test" },
   { page: "academy", href: "/academy", icon: "fa-graduation-cap", label: "Darslar" },
+  { page: "code", href: "/code", icon: "fa-code", label: "Kod yozish" },
   { page: "games", href: "/games", icon: "fa-gamepad", label: "O'yinlar" },
   { page: "leaderboards", href: "/leaderboards", icon: "fa-crown", label: "Reyting" },
   { page: "about", href: "/about", icon: "fa-info-circle", label: "Loyiha haqida" },

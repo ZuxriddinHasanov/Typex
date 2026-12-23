@@ -42,6 +42,7 @@ const pages = {
   landing: solidPage("landing"),
   test: PageTest.page,
   academy: solidPage("academy"),
+  code: solidPage("code"),
   games: solidPage("games"),
   certificates: solidPage("certificates"),
   verifyCert: solidPage("verifyCert", {
@@ -89,7 +90,7 @@ const pages = {
   adminDashboard: solidPage("adminDashboard"),
   adminUsers: solidPage("adminUsers"),
   adminUserDetail: solidPage("adminUserDetail", {
-    beforeShow: async (options) => {
+    beforeShow: async (_options) => {
       // Just pass the param
     },
   }),
@@ -99,6 +100,7 @@ const pages = {
   adminNotifications: solidPage("adminNotifications"),
   adminAds: solidPage("adminAds"),
   adminGames: solidPage("adminGames"),
+  adminCode: solidPage("adminCode"),
   adminCertificates: solidPage("adminCertificates"),
   adminSettings: solidPage("adminSettings"),
   onboarding: solidPage("onboarding"),

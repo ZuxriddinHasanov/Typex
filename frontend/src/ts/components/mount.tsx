@@ -15,6 +15,7 @@ import { Modals } from "./modals/Modals";
 import { NotFoundPage } from "./pages/404Page";
 import { AboutPage } from "./pages/AboutPage";
 import { AcademyPage } from "./pages/academy/AcademyPage";
+import { CodeTypingPage } from "./pages/code/CodeTypingPage";
 import { CertificatesPage } from "./pages/certificates/CertificatesPage";
 import { VerifyCertificatePage } from "./pages/certificates/VerifyCertificatePage";
 import { GamesPage } from "./pages/games/GamesPage";
@@ -22,6 +23,7 @@ import { SeoPage } from "./pages/seo/SeoPage";
 import { AccountPage } from "./pages/account/AccountPage";
 import { MyProfile } from "./pages/account/MyProfile";
 import { AdminAdsPage } from "./pages/admin/AdminAdsPage";
+import { AdminCodePage } from "./pages/admin/AdminCodePage";
 import { AdminAIPage } from "./pages/admin/AdminAIPage";
 import { AdminAnalyticsPage } from "./pages/admin/AdminAnalyticsPage";
 import { AdminCertificatesPage } from "./pages/admin/AdminCertificatesPage";
@@ -100,6 +102,11 @@ const components: Record<string, () => JSXElement> = {
       <AdminGamesPage />
     </Show>
   ),
+  admincodepage: () => (
+    <Show when={getActivePage() === "adminCode"}>
+      <AdminCodePage />
+    </Show>
+  ),
   admincertificatespage: () => (
     <Show when={getActivePage() === "adminCertificates"}>
       <AdminCertificatesPage />
@@ -120,6 +127,11 @@ const components: Record<string, () => JSXElement> = {
   academypage: () => (
     <Show when={getActivePage() === "academy"}>
       <AcademyPage />
+    </Show>
+  ),
+  codepage: () => (
+    <Show when={getActivePage() === "code"}>
+      <CodeTypingPage />
     </Show>
   ),
   gamespage: () => (

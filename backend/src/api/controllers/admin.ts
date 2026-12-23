@@ -2001,3 +2001,116 @@ export async function deleteGameConfig(
   return new TypeUZResponse("O'yin o'chirildi", null);
 }
 
+export async function getCodeOverview(
+  _req: TypeUZRequest,
+): Promise<
+  TypeUZResponse<{
+    disabledLanguages: string[];
+    customSnippets: Array<{
+      id: string;
+      language: string;
+      title: string;
+      filename: string;
+      difficulty: "beginner" | "intermediate" | "advanced";
+      description: string;
+      code: string;
+      isEnabled: boolean;
+      updatedAt: number;
+    }>;
+    scores: Array<{
+      id: string;
+      language: string;
+      snippetId: string;
+      snippetTitle: string;
+      playerName: string;
+      wpm: number;
+      cpm: number;
+      acc: number;
+      timeMs: number;
+      createdAt: number;
+    }>;
+  }>
+> {
+  const { getCodeConfigDoc, getCodeScoresList } = await import(
+    "../../utils/code-store.js"
+  );
+  const [doc, scores] = await Promise.all([
+    getCodeConfigDoc(),
+    getCodeScoresList(),
+  ]);
+  return new TypeUZResponse("Code overview loaded", {
+    disabledLanguages: doc.disabledLanguages,
+    customSnippets: doc.customSnippets,
+    scores,
+  });
+}
+
+export async function updateCodeLanguages(
+  req: TypeUZRequest<undefined, { disabledLanguages: string[] }>,
+): Promise<TypeUZResponse<null>> {
+  const { getCodeConfigDoc, saveCodeConfigDoc } = await import(
+    "../../utils/code-store.js"
+  );
+  const doc = await getCodeConfigDoc();
+  doc.disabledLanguages = Array.isArray(req.body.disabledLanguages)
+    ? req.body.disabledLanguages.map((l) => String(l).trim())
+    : [];
+  await saveCodeConfigDoc(doc);
+  return new TypeUZResponse("Dasturlash tillari yangilandi", null);
+}
+
+export async function upsertCodeSnippet(
+  req: TypeUZRequest<
+    undefined,
+    {
+      id: string;
+      language: string;
+      title: string;
+      filename: string;
+      difficulty: "beginner" | "intermediate" | "advanced";
+      description: string;
+      code: string;
+      isEnabled: boolean;
+    }
+  >,
+): Promise<TypeUZResponse<null>> {
+  const { getCodeConfigDoc, saveCodeConfigDoc } = await import(
+    "../../utils/code-store.js"
+  );
+  const doc = await getCodeConfigDoc();
+  const b = req.body;
+  const entry = {
+    id: b.id.trim(),
+    language: b.language.trim(),
+    title: b.title.trim(),
+    filename: b.filename.trim(),
+    difficulty: b.difficulty,
+    description: b.description.trim(),
+    code: b.code.replace(/\r\n/g, "\n"),
+    isEnabled: Boolean(b.isEnabled),
+    updatedAt: Date.now(),
+  };
+  const existingIdx = doc.customSnippets.findIndex((s) => s.id === entry.id);
+  if (existingIdx >= 0) {
+    doc.customSnippets[existingIdx] = entry;
+  } else {
+    doc.customSnippets.unshift(entry);
+  }
+  await saveCodeConfigDoc(doc);
+  return new TypeUZResponse("Kod mashqi saqlandi", null);
+}
+
+export async function deleteCodeSnippet(
+  req: TypeUZRequest<undefined, undefined, { id: string }>,
+): Promise<TypeUZResponse<null>> {
+  const id = req.params.id;
+  if (!id) throw new TypeUZError(400, "Snippet ID ko'rsatilmagan");
+  const { getCodeConfigDoc, saveCodeConfigDoc } = await import(
+    "../../utils/code-store.js"
+  );
+  const doc = await getCodeConfigDoc();
+  doc.customSnippets = doc.customSnippets.filter((s) => s.id !== id);
+  await saveCodeConfigDoc(doc);
+  return new TypeUZResponse("Kod mashqi o'chirildi", null);
+}
+

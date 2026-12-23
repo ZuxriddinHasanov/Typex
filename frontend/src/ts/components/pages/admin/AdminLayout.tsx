@@ -57,6 +57,13 @@ const navItems: NavItem[] = [
     group: "growth",
   },
   {
+    id: "code",
+    label: "Code Typing",
+    icon: "fa-code",
+    href: "/boshqaruv-paneli-x9/code",
+    group: "growth",
+  },
+  {
     id: "certificates",
     label: "Sertifikatlar",
     icon: "fa-certificate",

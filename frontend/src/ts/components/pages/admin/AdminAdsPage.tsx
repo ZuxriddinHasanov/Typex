@@ -142,6 +142,15 @@ const PREDEFINED_SLOTS: SlotDefinition[] = [
     recommendedSize: "Asl o'lchami / Leaderboard / Promo",
   },
   {
+    id: "ad-code",
+    label: "Code Typing sahifasi (Dasturchilar)",
+    pageName: "Kod Yozish Studiyasi",
+    pagePath: "/code",
+    screenshotUrl: "/images/ad-slots/ad-code.jpg",
+    positionDesc: "12 til tanlash va mashqlar bo'limi ostida (kod terish payti yashirin)",
+    recommendedSize: "Asl o'lchami / Leaderboard / IT Kurs Promo",
+  },
+  {
     id: "ad-footer",
     label: "Sayt pastki qismi (Footer)",
     pageName: "Footer (Barcha sahifalar)",

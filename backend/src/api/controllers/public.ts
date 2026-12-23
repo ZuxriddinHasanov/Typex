@@ -645,3 +645,57 @@ export async function submitGameScore(req: {
   return new TypeUZResponse("Game score saved", null);
 }
 
+export async function getCodeConfig(): Promise<
+  TypeUZResponse<{
+    disabledLanguages: string[];
+    customSnippets: Array<{
+      id: string;
+      language: string;
+      title: string;
+      filename: string;
+      difficulty: "beginner" | "intermediate" | "advanced";
+      description: string;
+      code: string;
+      isEnabled: boolean;
+      updatedAt: number;
+    }>;
+  }>
+> {
+  const { getCodeConfigDoc } = await import("../../utils/code-store.js");
+  const doc = await getCodeConfigDoc();
+  return new TypeUZResponse("Code config loaded", {
+    disabledLanguages: doc.disabledLanguages,
+    customSnippets: doc.customSnippets.filter((s) => s.isEnabled !== false),
+  });
+}
+
+export async function submitCodeScore(req: {
+  body: {
+    language: string;
+    snippetId: string;
+    snippetTitle: string;
+    playerName: string;
+    wpm: number;
+    cpm: number;
+    acc: number;
+    timeMs: number;
+  };
+}): Promise<TypeUZResponse<null>> {
+  const b = req.body;
+  const { appendCodeScore } = await import("../../utils/code-store.js");
+  const safeName = (b.playerName ?? "Mehmon").trim().slice(0, 80) || "Mehmon";
+  await appendCodeScore({
+    id: `cs_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    language: String(b.language).trim().slice(0, 30),
+    snippetId: String(b.snippetId).trim().slice(0, 80),
+    snippetTitle: String(b.snippetTitle).trim().slice(0, 120),
+    playerName: safeName,
+    wpm: Math.round(Number(b.wpm ?? 0)),
+    cpm: Math.round(Number(b.cpm ?? 0)),
+    acc: Math.round(Number(b.acc ?? 0) * 10) / 10,
+    timeMs: Math.max(0, Math.floor(Number(b.timeMs ?? 0))),
+    createdAt: Date.now(),
+  });
+  return new TypeUZResponse("Code score saved", null);
+}
+

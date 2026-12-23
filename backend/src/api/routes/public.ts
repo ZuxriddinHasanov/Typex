@@ -32,4 +32,10 @@ export default s.router(publicContract, {
   submitGameScore: {
     handler: async (r) => (callController(PublicController.submitGameScore) as any)(r),
   },
+  getCodeConfig: {
+    handler: async (r) => (callController(PublicController.getCodeConfig) as any)(r),
+  },
+  submitCodeScore: {
+    handler: async (r) => (callController(PublicController.submitCodeScore) as any)(r),
+  },
 });

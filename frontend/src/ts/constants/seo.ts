@@ -141,6 +141,13 @@ export const seoConfig: Record<string, SeoConfig> = {
     canonical: u("/games"),
   },
 
+  code: {
+    title: "TypeX — Code Typing Studio (12 ta dasturlash tili)",
+    description:
+      "HTML, CSS (jonli ko'rish bilan), JavaScript, TypeScript, Python, SQL, C++, C#, Java, Go, Rust va PHP tillarida tez kod yozishni o'rganing.",
+    canonical: u("/code"),
+  },
+
   certificates: {
     title: "TypeX — Tasdiqlangan WPM Sertifikatlar",
     description:

@@ -153,6 +153,14 @@ export function AdminDashboardPage(): JSXElement {
             <span>3D O&apos;yinlar</span>
           </a>
           <a
+            href="/boshqaruv-paneli-x9/code"
+            router-link
+            class="inline-flex items-center gap-2 rounded-xl border border-sub/25 bg-bg px-4 py-2.5 text-xs font-black text-text shadow-xs transition-colors hover:border-main hover:text-main"
+          >
+            <Fa icon="fa-code" />
+            <span>Code Typing</span>
+          </a>
+          <a
             href="/boshqaruv-paneli-x9/certificates"
             router-link
             class="inline-flex items-center gap-2 rounded-xl border border-sub/25 bg-bg px-4 py-2.5 text-xs font-black text-text shadow-xs transition-colors hover:border-main hover:text-main"

@@ -873,6 +873,77 @@ export const adminContract = c.router(
       pathParams: z.object({ id: z.string() }),
       responses: { 200: TypeUZResponseSchema },
     },
+    getCodeOverview: {
+      summary: "get code typing configuration and telemetry scores",
+      method: "GET",
+      path: "/code",
+      responses: {
+        200: responseWithData(
+          z.object({
+            disabledLanguages: z.array(z.string()),
+            customSnippets: z.array(
+              z.object({
+                id: z.string(),
+                language: z.string(),
+                title: z.string(),
+                filename: z.string(),
+                difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+                description: z.string(),
+                code: z.string(),
+                isEnabled: z.boolean(),
+                updatedAt: z.number(),
+              }),
+            ),
+            scores: z.array(
+              z.object({
+                id: z.string(),
+                language: z.string(),
+                snippetId: z.string(),
+                snippetTitle: z.string(),
+                playerName: z.string(),
+                wpm: z.number(),
+                cpm: z.number(),
+                acc: z.number(),
+                timeMs: z.number(),
+                createdAt: z.number(),
+              }),
+            ),
+          }),
+        ),
+      },
+    },
+    updateCodeLanguages: {
+      summary: "update disabled programming languages list",
+      method: "PUT",
+      path: "/code/languages",
+      body: z.object({
+        disabledLanguages: z.array(z.string()),
+      }),
+      responses: { 200: TypeUZResponseSchema },
+    },
+    upsertCodeSnippet: {
+      summary: "create or update custom code snippet",
+      method: "POST",
+      path: "/code/snippets",
+      body: z.object({
+        id: z.string().min(1).max(60),
+        language: z.string().min(1).max(30),
+        title: z.string().min(1).max(100),
+        filename: z.string().min(1).max(60),
+        difficulty: z.enum(["beginner", "intermediate", "advanced"]),
+        description: z.string().max(240),
+        code: z.string().min(10).max(5000),
+        isEnabled: z.boolean(),
+      }),
+      responses: { 200: TypeUZResponseSchema },
+    },
+    deleteCodeSnippet: {
+      summary: "delete custom code snippet",
+      method: "DELETE",
+      path: "/code/snippets/:id",
+      pathParams: z.object({ id: z.string() }),
+      responses: { 200: TypeUZResponseSchema },
+    },
   },
   {
     pathPrefix: "/_secure_panel_x9",

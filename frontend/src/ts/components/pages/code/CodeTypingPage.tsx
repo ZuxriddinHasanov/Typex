@@ -1,0 +1,1124 @@
+// oxlint-disable react/no-unknown-property
+import { createQuery } from "@tanstack/solid-query";
+import {
+  For,
+  JSXElement,
+  Show,
+  createEffect,
+  createMemo,
+  createSignal,
+  onCleanup,
+} from "solid-js";
+
+import Ape from "../../../ape";
+import {
+  CODE_LANGUAGES,
+  CODE_SNIPPETS,
+  type CodeLanguageId,
+  type CodeLanguageMeta,
+  type CodeSnippet,
+  type TokenKind,
+  classifyCodeCharacters,
+  getLanguageMeta,
+} from "../../../constants/code-snippets";
+import { getSnapshot } from "../../../db";
+import { getActivePage } from "../../../states/core";
+import { cn } from "../../../utils/cn";
+import {
+  playMechanicalClick,
+  playSuccessChime,
+  playTypingErrorSound,
+} from "../../../utils/typing-sfx";
+import { Fa } from "../../common/Fa";
+import { Page } from "../../common/Page";
+import { TypeXAdSlot } from "../../common/TypeXAdSlot";
+
+type Phase = "select" | "typing" | "result";
+type CategoryFilter = "all" | "Web & UI" | "Dasturlash" | "Tizim & Backend";
+
+const DIFFICULTY_LABELS: Record<CodeSnippet["difficulty"], string> = {
+  beginner: "Boshlang'ich",
+  intermediate: "O'rta",
+  advanced: "Murakkab",
+};
+
+const DIFFICULTY_BADGE: Record<CodeSnippet["difficulty"], string> = {
+  beginner: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
+  intermediate: "bg-amber-500/15 text-amber-500 border-amber-500/30",
+  advanced: "bg-rose-500/15 text-rose-500 border-rose-500/30",
+};
+
+function tokenColorClass(kind: TokenKind, isDark: boolean): string {
+  switch (kind) {
+    case "keyword":
+      return isDark ? "text-purple-400" : "text-purple-700";
+    case "string":
+      return isDark ? "text-emerald-400" : "text-emerald-700";
+    case "comment":
+      return "text-sub italic";
+    case "number":
+      return isDark ? "text-amber-300" : "text-amber-700";
+    case "tag":
+      return isDark ? "text-orange-400" : "text-orange-700";
+    case "attr":
+      return isDark ? "text-sky-300" : "text-sky-700";
+    case "punct":
+      return isDark ? "text-cyan-300" : "text-sky-800";
+    default:
+      return isDark ? "text-slate-100" : "text-slate-900";
+  }
+}
+
+export function CodeTypingPage(): JSXElement {
+  const [category, setCategory] = createSignal<CategoryFilter>("all");
+  const [selectedLangId, setSelectedLangId] =
+    createSignal<CodeLanguageId>("html");
+  const defaultSnippet: CodeSnippet = CODE_SNIPPETS[0] ?? {
+    id: "fallback",
+    language: "html",
+    title: "HTML5",
+    filename: "index.html",
+    difficulty: "beginner",
+    description: "",
+    code: "<div>Hello TypeX</div>",
+  };
+  const [selectedSnippet, setSelectedSnippet] =
+    createSignal<CodeSnippet>(defaultSnippet);
+  const [phase, setPhase] = createSignal<Phase>("select");
+
+  // Typing Settings
+  const [smartIndent, setSmartIndent] = createSignal(true);
+  const [soundEnabled, setSoundEnabled] = createSignal(true);
+  const [showLivePreview, setShowLivePreview] = createSignal(true);
+  const [previewMode, setPreviewMode] = createSignal<"target" | "typed">(
+    "typed",
+  );
+
+  // Typing Runtime State
+  const [typedText, setTypedText] = createSignal("");
+  const [errorCount, setErrorCount] = createSignal(0);
+  const [totalKeystrokes, setTotalKeystrokes] = createSignal(0);
+  const [missedKeys, setMissedKeys] = createSignal<Record<string, number>>({});
+  const [startedAt, setStartedAt] = createSignal<number | null>(null);
+  const [elapsedMs, setElapsedMs] = createSignal(0);
+  const [tickNow, setTickNow] = createSignal(Date.now());
+  const [lastErrorShake, setLastErrorShake] = createSignal(false);
+
+  // Admin synced public config (disabled languages + custom snippets)
+  const codeConfigQuery = createQuery(() => ({
+    queryKey: ["public", "codeConfig"],
+    queryFn: async () => {
+      try {
+        const res = await Ape.public.getCodeConfig();
+        if (res.status === 200) return res.body.data;
+      } catch {
+        // fallback gracefully to built-in catalog
+      }
+      return { disabledLanguages: [] as string[], customSnippets: [] };
+    },
+    staleTime: 60_000,
+  }));
+
+  const availableLanguages = createMemo<CodeLanguageMeta[]>(() => {
+    const disabled = new Set(codeConfigQuery.data?.disabledLanguages ?? []);
+    const active = CODE_LANGUAGES.filter((l) => !disabled.has(l.id));
+    return active.length > 0 ? active : CODE_LANGUAGES;
+  });
+
+  const filteredLanguages = createMemo<CodeLanguageMeta[]>(() => {
+    const cat = category();
+    const list = availableLanguages();
+    return cat === "all" ? list : list.filter((l) => l.category === cat);
+  });
+
+  // Ensure selectedLangId stays valid if admin disables current language
+  createEffect(() => {
+    const list = availableLanguages();
+    if (!list.some((l) => l.id === selectedLangId()) && list[0]) {
+      setSelectedLangId(list[0].id);
+    }
+  });
+
+  const allSnippets = createMemo<CodeSnippet[]>(() => {
+    const custom = (codeConfigQuery.data?.customSnippets ?? []).map(
+      (s): CodeSnippet => ({
+        id: s.id,
+        language: (CODE_LANGUAGES.some((l) => l.id === s.language)
+          ? s.language
+          : "javascript") as CodeLanguageId,
+        title: s.title,
+        filename: s.filename,
+        difficulty: s.difficulty,
+        description: s.description,
+        code: s.code,
+        isCustom: true,
+      }),
+    );
+    return [...custom, ...CODE_SNIPPETS];
+  });
+
+  const languageSnippets = createMemo<CodeSnippet[]>(() =>
+    allSnippets().filter((s) => s.language === selectedLangId()),
+  );
+
+  // Keep selectedSnippet synced with active language when browsing in lobby
+  createEffect(() => {
+    if (phase() !== "select") return;
+    const list = languageSnippets();
+    const first = list[0];
+    if (
+      first !== undefined &&
+      !list.some((s) => s.id === selectedSnippet().id)
+    ) {
+      setSelectedSnippet(first);
+    }
+  });
+
+  const activeLanguageMeta = createMemo(() =>
+    getLanguageMeta(selectedSnippet().language),
+  );
+
+  const targetCode = createMemo(() => selectedSnippet().code.replace(/\r\n/g, "\n"));
+  const tokenKinds = createMemo(() =>
+    classifyCodeCharacters(targetCode(), selectedSnippet().language),
+  );
+
+  // Build line-by-line index slices for clean IDE line numbers
+  const codeLines = createMemo(() => {
+    const code = targetCode();
+    const rawLines = code.split("\n");
+    const result: Array<{
+      lineNumber: number;
+      startIndex: number;
+      endIndex: number;
+      text: string;
+    }> = [];
+    let offset = 0;
+    for (let i = 0; i < rawLines.length; i++) {
+      const text = rawLines[i] ?? "";
+      result.push({
+        lineNumber: i + 1,
+        startIndex: offset,
+        endIndex: offset + text.length,
+        text,
+      });
+      offset += text.length + 1;
+    }
+    return result;
+  });
+
+  // Live ticker while typing
+  createEffect(() => {
+    if (phase() !== "typing" || startedAt() === null) return;
+    const id = window.setInterval(() => {
+      setTickNow(Date.now());
+    }, 200);
+    onCleanup(() => window.clearInterval(id));
+  });
+
+  const currentElapsedMs = createMemo(() => {
+    if (phase() === "result") return elapsedMs();
+    const start = startedAt();
+    if (start === null) return 0;
+    return Math.max(0, tickNow() - start);
+  });
+
+  const correctChars = createMemo(() => {
+    const target = targetCode();
+    const typed = typedText();
+    let ok = 0;
+    for (let i = 0; i < typed.length; i++) {
+      if (typed[i] === target[i]) ok++;
+    }
+    return ok;
+  });
+
+  const liveWpm = createMemo(() => {
+    const mins = Math.max(currentElapsedMs() / 60000, 1 / 60);
+    if (correctChars() === 0) return 0;
+    return Math.round(correctChars() / 5 / mins);
+  });
+
+  const liveCpm = createMemo(() => {
+    const mins = Math.max(currentElapsedMs() / 60000, 1 / 60);
+    if (correctChars() === 0) return 0;
+    return Math.round(correctChars() / mins);
+  });
+
+  const liveAccuracy = createMemo(() => {
+    const total = totalKeystrokes();
+    if (total === 0) return 100;
+    const pct = Math.round(((total - errorCount()) / total) * 1000) / 10;
+    return Math.max(0, Math.min(100, pct));
+  });
+
+  const progressPct = createMemo(() => {
+    const len = targetCode().length;
+    if (len === 0) return 0;
+    return Math.min(100, Math.round((typedText().length / len) * 100));
+  });
+
+  const topMissedSymbols = createMemo(() =>
+    Object.entries(missedKeys())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5),
+  );
+
+  // Live HTML & CSS Preview srcDoc
+  const previewSrcDoc = createMemo(() => {
+    const snip = selectedSnippet();
+    if (snip.language !== "html" && snip.language !== "css") return "";
+    const activeSource =
+      previewMode() === "target" || typedText().length === 0
+        ? snip.code
+        : typedText();
+
+    if (snip.language === "html") {
+      return `<!doctype html><html><head><style>body{margin:0;padding:14px;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif}${snip.previewCss ?? ""}</style></head><body>${activeSource}</body></html>`;
+    }
+    const sampleBody =
+      snip.previewHtml ??
+      `<div class="card"><b>TypeX CSS Preview</b></div>`;
+    return `<!doctype html><html><head><style>body{margin:0;padding:14px;background:#090d16;color:#f8fafc;font-family:system-ui,sans-serif}${activeSource}</style></head><body>${sampleBody}</body></html>`;
+  });
+
+  const resetSession = (): void => {
+    setTypedText("");
+    setErrorCount(0);
+    setTotalKeystrokes(0);
+    setMissedKeys({});
+    setStartedAt(null);
+    setElapsedMs(0);
+    setTickNow(Date.now());
+  };
+
+  const startSnippet = (snip: CodeSnippet): void => {
+    setSelectedLangId(snip.language);
+    setSelectedSnippet(snip);
+    resetSession();
+    setPhase("typing");
+  };
+
+  const finishSession = (finalDurationMs: number): void => {
+    setElapsedMs(finalDurationMs);
+    setPhase("result");
+    if (soundEnabled()) {
+      playSuccessChime();
+    }
+
+    const mins = Math.max(finalDurationMs / 60000, 1 / 60);
+    const targetLen = targetCode().length;
+    const wpm = Math.round(targetLen / 5 / mins);
+    const cpm = Math.round(targetLen / mins);
+    const total = totalKeystrokes();
+    const acc =
+      total > 0
+        ? Math.max(
+            0,
+            Math.min(
+              100,
+              Math.round(((total - errorCount()) / total) * 1000) / 10,
+            ),
+          )
+        : 100;
+
+    const snap = getSnapshot();
+    const guestName = localStorage.getItem("guest_name")?.trim();
+    const playerName =
+      snap?.name ?? (guestName && guestName.length > 0 ? guestName : "Dasturchi");
+
+    void Ape.public.submitCodeScore({
+      body: {
+        language: selectedSnippet().language,
+        snippetId: selectedSnippet().id,
+        snippetTitle: selectedSnippet().title,
+        playerName,
+        wpm,
+        cpm,
+        acc,
+        timeMs: Math.round(finalDurationMs),
+      },
+    });
+  };
+
+  const handleCharacterAdvance = (nextSlice: string): void => {
+    const start = startedAt() ?? Date.now();
+    if (startedAt() === null) {
+      setStartedAt(start);
+    }
+    setTypedText(nextSlice);
+    if (nextSlice.length >= targetCode().length) {
+      finishSession(Math.max(500, Date.now() - start));
+    }
+  };
+
+  // Global keyboard handler while typing
+  createEffect(() => {
+    if (getActivePage() !== "code" || phase() !== "typing") return;
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      const targetEl = e.target as HTMLElement | null;
+      if (
+        targetEl &&
+        (targetEl.tagName === "INPUT" ||
+          targetEl.tagName === "TEXTAREA" ||
+          targetEl.tagName === "SELECT")
+      ) {
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = targetCode();
+      const typed = typedText();
+      const idx = typed.length;
+      if (idx >= target.length) return;
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        resetSession();
+        return;
+      }
+
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        if (typed.length > 0) {
+          setTypedText(typed.slice(0, -1));
+        }
+        return;
+      }
+
+      if (e.key === "Tab") {
+        e.preventDefault();
+        let consumed = "";
+        let scan = idx;
+        while (
+          scan < target.length &&
+          (target[scan] === " " || target[scan] === "\t") &&
+          consumed.length < 4
+        ) {
+          consumed += target[scan];
+          scan++;
+        }
+        if (consumed.length > 0) {
+          setTotalKeystrokes((n) => n + consumed.length);
+          if (soundEnabled()) playMechanicalClick();
+          handleCharacterAdvance(typed + consumed);
+        }
+        return;
+      }
+
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (target[idx] === "\n") {
+          let append = "\n";
+          if (smartIndent()) {
+            let scan = idx + 1;
+            while (
+              scan < target.length &&
+              (target[scan] === " " || target[scan] === "\t")
+            ) {
+              append += target[scan];
+              scan++;
+            }
+          }
+          setTotalKeystrokes((n) => n + 1);
+          if (soundEnabled()) playMechanicalClick();
+          handleCharacterAdvance(typed + append);
+        } else {
+          setTotalKeystrokes((n) => n + 1);
+          setErrorCount((c) => c + 1);
+          if (soundEnabled()) playTypingErrorSound();
+          setLastErrorShake(true);
+          setTimeout(() => setLastErrorShake(false), 180);
+        }
+        return;
+      }
+
+      if (e.key.length === 1) {
+        e.preventDefault();
+        const expected = target[idx] ?? "";
+        setTotalKeystrokes((n) => n + 1);
+        if (e.key === expected) {
+          if (soundEnabled()) playMechanicalClick();
+        } else {
+          setErrorCount((c) => c + 1);
+          const label =
+            expected === "\n"
+              ? "Enter"
+              : expected === " "
+                ? "Space"
+                : expected;
+          setMissedKeys((prev) => ({
+            ...prev,
+            [label]: (prev[label] ?? 0) + 1,
+          }));
+          if (soundEnabled()) playTypingErrorSound();
+          setLastErrorShake(true);
+          setTimeout(() => setLastErrorShake(false), 180);
+        }
+        handleCharacterAdvance(typed + e.key);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+  });
+
+  // Determine current active line number for subtle highlighting
+  const activeLineNumber = createMemo(() => {
+    const pos = typedText().length;
+    const found = codeLines().find(
+      (l) => pos >= l.startIndex && pos <= l.endIndex,
+    );
+    return found?.lineNumber ?? 1;
+  });
+
+  const nextSnippetInLang = (): void => {
+    const list = languageSnippets();
+    if (list.length === 0) return;
+    const idx = list.findIndex((s) => s.id === selectedSnippet().id);
+    const next = list[(idx + 1) % list.length] ?? list[0];
+    if (next) startSnippet(next);
+  };
+
+  return (
+    <Page id="code">
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
+        {/* PHASE 1: LANGUAGE & SNIPPET SELECTION LOBBY */}
+        <Show when={phase() === "select"}>
+          <div class="flex flex-col gap-6">
+            {/* Hero Banner */}
+            <div class="rounded-3xl border border-sub/20 bg-sub-alt p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div class="flex flex-col gap-2 max-w-2xl">
+                <div class="inline-flex w-fit items-center gap-2 rounded-full border border-main/30 bg-main/15 px-3 py-1 text-xs font-extrabold text-main uppercase tracking-wider">
+                  <Fa icon="fa-code" />
+                  <span>Code Typing Studio · 12 ta Til</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-text">
+                  Dasturlash tillarida tez yozishni o&apos;rganing
+                </h1>
+                <p class="text-sm text-sub leading-relaxed">
+                  Boshlashdan oldin o&apos;zingiz xohlagan tilni tanlang: HTML, CSS (jonli ko&apos;rish bilan), JavaScript, TypeScript, Python, SQL, C++, C#, Java, Go, Rust yoki PHP.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSmartIndent(!smartIndent())}
+                  class={cn(
+                    "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors",
+                    smartIndent()
+                      ? "bg-main/15 border-main/40 text-main"
+                      : "bg-transparent! border-sub/25 text-sub hover:text-text",
+                  )}
+                >
+                  <Fa icon="fa-indent" />
+                  <span>Smart Indent: {smartIndent() ? "ON" : "OFF"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled(!soundEnabled())}
+                  class={cn(
+                    "inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors",
+                    soundEnabled()
+                      ? "bg-main/15 border-main/40 text-main"
+                      : "bg-transparent! border-sub/25 text-sub hover:text-text",
+                  )}
+                >
+                  <Fa icon={soundEnabled() ? "fa-volume-up" : "fa-volume-mute"} />
+                  <span>Tovush: {soundEnabled() ? "ON" : "OFF"}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Category Filter Pills */}
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex flex-wrap gap-1.5 rounded-2xl border border-sub/20 bg-sub-alt p-1.5">
+                <For
+                  each={
+                    [
+                      { id: "all", label: "Barcha tillar" },
+                      { id: "Web & UI", label: "Web & UI" },
+                      { id: "Dasturlash", label: "Dasturlash" },
+                      { id: "Tizim & Backend", label: "Tizim & Backend" },
+                    ] as const
+                  }
+                >
+                  {(cat) => (
+                    <button
+                      type="button"
+                      onClick={() => setCategory(cat.id)}
+                      class={cn(
+                        "rounded-xl px-4 py-1.5 text-xs font-bold transition-colors",
+                        category() === cat.id
+                          ? "bg-main! text-bg!"
+                          : "bg-transparent! text-sub hover:text-text",
+                      )}
+                    >
+                      {cat.label}
+                    </button>
+                  )}
+                </For>
+              </div>
+
+              <span class="text-xs font-semibold text-sub">
+                Faol tillar: {availableLanguages().length} ta
+              </span>
+            </div>
+
+            {/* Language Selector Cards */}
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              <For each={filteredLanguages()}>
+                {(lang) => {
+                  const active = () => selectedLangId() === lang.id;
+                  const count = () =>
+                    allSnippets().filter((s) => s.language === lang.id).length;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedLangId(lang.id);
+                        const first = allSnippets().find(
+                          (s) => s.language === lang.id,
+                        );
+                        if (first) setSelectedSnippet(first);
+                      }}
+                      class={cn(
+                        "group text-left rounded-2xl border p-4 transition-all flex flex-col gap-2.5",
+                        active()
+                          ? "bg-main/10! border-main shadow-md shadow-main/10"
+                          : "bg-sub-alt! border-sub/20 hover:border-main/50",
+                      )}
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span
+                          class="flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold"
+                          style={{
+                            "background-color": `${lang.accent}22`,
+                            color: lang.accent,
+                          }}
+                        >
+                          <Fa
+                            variant={lang.icon.variant}
+                            icon={lang.icon.icon as never}
+                          />
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                          <Show when={lang.supportsPreview}>
+                            <span class="rounded-md bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-500">
+                              LIVE UI
+                            </span>
+                          </Show>
+                          <span class="rounded-md bg-bg px-2 py-0.5 text-[11px] font-mono font-bold text-sub">
+                            {count()}
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-sm font-extrabold text-text group-hover:text-main transition-colors">
+                          {lang.name}
+                        </div>
+                        <div class="text-[11px] text-sub line-clamp-1 mt-0.5">
+                          {lang.tagline}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                }}
+              </For>
+            </div>
+
+            {/* Selected Language Snippets Drawer */}
+            <div class="rounded-3xl border border-sub/20 bg-sub-alt p-5 sm:p-6 flex flex-col gap-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-sub/15 pb-3">
+                <div class="flex items-center gap-3">
+                  <span
+                    class="flex h-9 w-9 items-center justify-center rounded-xl text-base"
+                    style={{
+                      "background-color": `${getLanguageMeta(selectedLangId()).accent}22`,
+                      color: getLanguageMeta(selectedLangId()).accent,
+                    }}
+                  >
+                    <Fa
+                      variant={getLanguageMeta(selectedLangId()).icon.variant}
+                      icon={getLanguageMeta(selectedLangId()).icon.icon as never}
+                    />
+                  </span>
+                  <div>
+                    <h2 class="text-base font-extrabold text-text">
+                      {getLanguageMeta(selectedLangId()).name} mashqlari
+                    </h2>
+                    <p class="text-xs text-sub">
+                      Mashqni tanlang va darhol IDE rejimida kod yozishni boshlang
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => startSnippet(selectedSnippet())}
+                  class="inline-flex items-center gap-2 rounded-xl bg-main! text-bg! px-5 py-2.5 text-sm font-black shadow-md shadow-main/20 hover:opacity-90 transition-opacity"
+                >
+                  <Fa icon="fa-play" />
+                  <span>Tanlanganni boshlash</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                <For each={languageSnippets()}>
+                  {(snip) => {
+                    const isPicked = () => selectedSnippet().id === snip.id;
+                    return (
+                      <div
+                        class={cn(
+                          "rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-all",
+                          isPicked()
+                            ? "border-main bg-bg shadow-sm"
+                            : "border-sub/20 bg-bg/50 hover:border-main/40",
+                        )}
+                      >
+                        <div class="flex flex-col gap-2">
+                          <div class="flex items-center justify-between gap-2">
+                            <span
+                              class={cn(
+                                "rounded-lg border px-2 py-0.5 text-[10px] font-bold uppercase",
+                                DIFFICULTY_BADGE[snip.difficulty],
+                              )}
+                            >
+                              {DIFFICULTY_LABELS[snip.difficulty]}
+                            </span>
+                            <span class="text-[11px] font-mono text-sub truncate">
+                              {snip.filename}
+                            </span>
+                          </div>
+                          <div class="text-sm font-bold text-text">
+                            {snip.title}
+                          </div>
+                          <p class="text-xs text-sub line-clamp-2">
+                            {snip.description}
+                          </p>
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-sub/10">
+                          <span class="text-[11px] font-mono text-sub">
+                            {snip.code.split("\n").length} qator ·{" "}
+                            {snip.code.length} belgi
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => startSnippet(snip)}
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-main! text-bg! px-3 py-1.5 text-xs font-bold hover:opacity-90"
+                          >
+                            <Fa icon="fa-play" />
+                            <span>Boshlash</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }}
+                </For>
+              </div>
+            </div>
+
+            {/* Monetization Ad Slot in Lobby */}
+            <TypeXAdSlot slotId="ad-code" class="w-full" />
+          </div>
+        </Show>
+
+        {/* PHASE 2: ACTIVE IDE TYPING WORKSPACE */}
+        <Show when={phase() === "typing"}>
+          <div class="flex flex-col gap-4">
+            {/* Compact Workspace Header */}
+            <div class="rounded-2xl border border-sub/20 bg-sub-alt px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setPhase("select")}
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-transparent! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main transition-colors"
+                >
+                  <span>&larr; Tillar</span>
+                </button>
+
+                <span
+                  class="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold"
+                  style={{
+                    "background-color": `${activeLanguageMeta().accent}22`,
+                    color: activeLanguageMeta().accent,
+                  }}
+                >
+                  <Fa
+                    variant={activeLanguageMeta().icon.variant}
+                    icon={activeLanguageMeta().icon.icon as never}
+                  />
+                  <span>{activeLanguageMeta().name}</span>
+                </span>
+
+                <span class="hidden sm:inline text-xs font-mono text-sub">
+                  {selectedSnippet().filename}
+                </span>
+              </div>
+
+              {/* Live Metrics */}
+              <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+                <div class="flex items-baseline gap-1">
+                  <span class="text-lg font-black font-mono text-main">
+                    {liveWpm()}
+                  </span>
+                  <span class="text-[11px] font-bold text-sub">WPM</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-lg font-black font-mono text-text">
+                    {liveCpm()}
+                  </span>
+                  <span class="text-[11px] font-bold text-sub">CPM</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-lg font-black font-mono text-emerald-500">
+                    {liveAccuracy()}%
+                  </span>
+                  <span class="text-[11px] font-bold text-sub">ANIQLIK</span>
+                </div>
+                <div class="flex items-baseline gap-1">
+                  <span class="text-sm font-bold font-mono text-text">
+                    {progressPct()}%
+                  </span>
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div class="flex items-center gap-1.5">
+                <Show when={activeLanguageMeta().supportsPreview}>
+                  <button
+                    type="button"
+                    onClick={() => setShowLivePreview(!showLivePreview())}
+                    class={cn(
+                      "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                      showLivePreview()
+                        ? "bg-main/15 border-main/40 text-main"
+                        : "bg-transparent! border-sub/25 text-sub hover:text-text",
+                    )}
+                  >
+                    <Fa icon="fa-eye" />
+                    <span class="hidden sm:inline">Live UI</span>
+                  </button>
+                </Show>
+
+                <button
+                  type="button"
+                  onClick={() => setSmartIndent(!smartIndent())}
+                  title="Enter bosilganda keyingi qator bo'sh joylarini avtomatik o'tkazish"
+                  class={cn(
+                    "inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors",
+                    smartIndent()
+                      ? "bg-main/15 border-main/40 text-main"
+                      : "bg-transparent! border-sub/25 text-sub",
+                  )}
+                >
+                  <Fa icon="fa-indent" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSoundEnabled(!soundEnabled())}
+                  class="inline-flex items-center justify-center rounded-xl bg-transparent! border border-sub/25 px-2.5 py-1.5 text-xs text-text hover:border-main"
+                  aria-label="Tovush"
+                >
+                  <Fa icon={soundEnabled() ? "fa-volume-up" : "fa-volume-mute"} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => resetSession()}
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-transparent! border border-sub/25 px-3 py-1.5 text-xs font-bold text-text hover:border-main hover:text-main"
+                >
+                  <Fa icon="fa-redo" />
+                  <span class="hidden sm:inline">Qayta</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Editor + Optional HTML/CSS Live Preview */}
+            <div
+              class={cn(
+                "grid grid-cols-1 gap-4 items-stretch",
+                activeLanguageMeta().supportsPreview && showLivePreview()
+                  ? "lg:grid-cols-12"
+                  : "",
+              )}
+            >
+              {/* IDE Code Panel */}
+              <div
+                class={cn(
+                  "rounded-2xl border bg-[#0d1117] text-[#e6edf3] shadow-xl overflow-hidden flex flex-col transition-transform",
+                  lastErrorShake()
+                    ? "border-error translate-x-0.5"
+                    : "border-sub/25",
+                  activeLanguageMeta().supportsPreview && showLivePreview()
+                    ? "lg:col-span-7"
+                    : "w-full",
+                )}
+              >
+                {/* IDE Tab Bar */}
+                <div class="flex items-center justify-between border-b border-white/10 bg-[#161b22] px-4 py-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="h-3 w-3 rounded-full bg-rose-500/80"></span>
+                    <span class="h-3 w-3 rounded-full bg-amber-400/80"></span>
+                    <span class="h-3 w-3 rounded-full bg-emerald-500/80"></span>
+                    <span class="ml-2 font-mono text-xs font-semibold text-slate-300">
+                      {selectedSnippet().filename}
+                    </span>
+                  </div>
+                  <div class="text-[11px] font-mono text-slate-400">
+                    Tab = indent · Enter = yangi qator · Esc = qayta
+                  </div>
+                </div>
+
+                {/* Progress Thin Bar */}
+                <div class="h-1 w-full bg-white/5">
+                  <div
+                    class="h-full bg-main transition-all duration-150"
+                    style={{ width: `${progressPct()}%` }}
+                  ></div>
+                </div>
+
+                {/* Code Lines Canvas */}
+                <div class="p-4 sm:p-5 font-mono text-[14px] sm:text-[15px] leading-7 overflow-x-auto select-none">
+                  <For each={codeLines()}>
+                    {(line) => {
+                      const isActiveLine = () =>
+                        activeLineNumber() === line.lineNumber;
+                      const chars = () => Array.from(line.text);
+                      const newlineIndex = line.endIndex;
+                      const typed = () => typedText();
+                      const target = targetCode();
+
+                      return (
+                        <div
+                          class={cn(
+                            "flex items-start rounded-md px-1.5 -mx-1.5 transition-colors",
+                            isActiveLine() ? "bg-white/[0.04]" : "",
+                          )}
+                        >
+                          <span class="w-8 shrink-0 select-none text-right pr-3 text-xs leading-7 text-slate-500 font-mono">
+                            {line.lineNumber}
+                          </span>
+                          <div class="whitespace-pre flex-1">
+                            <For each={chars()}>
+                              {(ch, colIdx) => {
+                                const globalIdx = () =>
+                                  line.startIndex + colIdx();
+                                const state = ():
+                                  | "untyped"
+                                  | "correct"
+                                  | "wrong"
+                                  | "cursor" => {
+                                  const t = typed();
+                                  const gi = globalIdx();
+                                  if (gi === t.length) return "cursor";
+                                  if (gi > t.length) return "untyped";
+                                  return t[gi] === ch ? "correct" : "wrong";
+                                };
+                                const kind = () =>
+                                  tokenKinds()[globalIdx()] ?? "plain";
+                                const isCursor = () => state() === "cursor";
+                                const isWrong = () => state() === "wrong";
+                                const isUntyped = () => state() === "untyped";
+                                const displayChar = ch === " " ? "\u00A0" : ch;
+
+                                return (
+                                  <span
+                                    class={cn(
+                                      "relative inline-block rounded-[2px] transition-colors",
+                                      isUntyped()
+                                        ? cn(
+                                            tokenColorClass(kind(), true),
+                                            "opacity-45",
+                                          )
+                                        : state() === "correct"
+                                          ? tokenColorClass(kind(), true)
+                                          : isWrong()
+                                            ? "bg-rose-500/35 text-rose-200 underline decoration-rose-400"
+                                            : cn(
+                                                "bg-main/30 text-white ring-1 ring-main",
+                                                tokenColorClass(kind(), true),
+                                              ),
+                                    )}
+                                  >
+                                    <Show when={isCursor()}>
+                                      <span class="pointer-events-none absolute -left-[1px] top-0.5 bottom-0.5 w-[2px] bg-main animate-pulse"></span>
+                                    </Show>
+                                    {displayChar}
+                                  </span>
+                                );
+                              }}
+                            </For>
+
+                            {/* End-of-line Enter symbol indicator */}
+                            <Show when={newlineIndex < target.length}>
+                              <span
+                                class={cn(
+                                  "inline-block rounded px-0.5 text-xs align-middle",
+                                  typed().length === newlineIndex
+                                    ? "bg-main text-bg font-bold animate-pulse"
+                                    : typed().length > newlineIndex
+                                      ? "text-emerald-500/60"
+                                      : "text-slate-600",
+                                )}
+                              >
+                                ↵
+                              </span>
+                            </Show>
+                          </div>
+                        </div>
+                      );
+                    }}
+                  </For>
+                </div>
+              </div>
+
+              {/* HTML/CSS Live Visual Preview Frame */}
+              <Show when={activeLanguageMeta().supportsPreview && showLivePreview()}>
+                <div class="lg:col-span-5 rounded-2xl border border-sub/25 bg-[#0d1117] overflow-hidden flex flex-col">
+                  <div class="flex items-center justify-between border-b border-white/10 bg-[#161b22] px-4 py-2">
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-200">
+                      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span>HTML / CSS Jonli Ko&apos;rinish</span>
+                    </div>
+
+                    <div class="flex gap-1 rounded-lg bg-[#0d1117] p-0.5 border border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode("typed")}
+                        class={cn(
+                          "rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors",
+                          previewMode() === "typed"
+                            ? "bg-main! text-bg!"
+                            : "bg-transparent! text-slate-400 hover:text-white",
+                        )}
+                      >
+                        Siz yozgan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewMode("target")}
+                        class={cn(
+                          "rounded-md px-2 py-0.5 text-[11px] font-bold transition-colors",
+                          previewMode() === "target"
+                            ? "bg-main! text-bg!"
+                            : "bg-transparent! text-slate-400 hover:text-white",
+                        )}
+                      >
+                        Namuna
+                      </button>
+                    </div>
+                  </div>
+
+                  <iframe
+                    title="HTML CSS Live Preview"
+                    sandbox=""
+                    srcdoc={previewSrcDoc()}
+                    class="w-full flex-1 min-h-[260px] border-0 bg-[#090d16]"
+                  ></iframe>
+                </div>
+              </Show>
+            </div>
+          </div>
+        </Show>
+
+        {/* PHASE 3: COMPLETION RESULT VIEW */}
+        <Show when={phase() === "result"}>
+          <div class="rounded-3xl border border-sub/20 bg-sub-alt p-6 sm:p-8 flex flex-col gap-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-sub/15 pb-4">
+              <div>
+                <div class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-extrabold text-emerald-500">
+                  <Fa icon="fa-check-circle" />
+                  <span>Kod mashqi yakunlandi!</span>
+                </div>
+                <h2 class="mt-2 text-2xl font-black text-text">
+                  {selectedSnippet().title} ({activeLanguageMeta().name})
+                </h2>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPhase("select")}
+                  class="rounded-xl bg-transparent! border border-sub/25 px-4 py-2 text-xs font-bold text-text hover:border-main"
+                >
+                  Tilni almashtirish
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startSnippet(selectedSnippet())}
+                  class="inline-flex items-center gap-2 rounded-xl bg-transparent! border border-main/40 px-4 py-2 text-xs font-bold text-main hover:bg-main/10!"
+                >
+                  <Fa icon="fa-redo" />
+                  <span>Qayta urinish</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => nextSnippetInLang()}
+                  class="inline-flex items-center gap-2 rounded-xl bg-main! text-bg! px-5 py-2 text-xs font-black hover:opacity-90"
+                >
+                  <Fa icon="fa-play" />
+                  <span>Keyingi mashq &rarr;</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div class="rounded-2xl border border-sub/20 bg-bg p-4">
+                <div class="text-xs font-semibold text-sub">WPM (Tezlik)</div>
+                <div class="mt-1 text-3xl font-black font-mono text-main">
+                  {liveWpm()}
+                </div>
+              </div>
+              <div class="rounded-2xl border border-sub/20 bg-bg p-4">
+                <div class="text-xs font-semibold text-sub">
+                  CPM (Belgilar / min)
+                </div>
+                <div class="mt-1 text-3xl font-black font-mono text-text">
+                  {liveCpm()}
+                </div>
+              </div>
+              <div class="rounded-2xl border border-sub/20 bg-bg p-4">
+                <div class="text-xs font-semibold text-sub">Aniqlik</div>
+                <div class="mt-1 text-3xl font-black font-mono text-emerald-500">
+                  {liveAccuracy()}%
+                </div>
+              </div>
+              <div class="rounded-2xl border border-sub/20 bg-bg p-4">
+                <div class="text-xs font-semibold text-sub">Sarflangan vaqt</div>
+                <div class="mt-1 text-3xl font-black font-mono text-text">
+                  {(currentElapsedMs() / 1000).toFixed(1)}s
+                </div>
+              </div>
+            </div>
+
+            <Show when={topMissedSymbols().length > 0}>
+              <div class="rounded-2xl border border-sub/20 bg-bg p-4 flex flex-col gap-2">
+                <div class="text-xs font-bold text-sub uppercase tracking-wider">
+                  Ko&apos;p xato qilingan belgilar / sintaksis:
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <For each={topMissedSymbols()}>
+                    {([sym, cnt]) => (
+                      <span class="inline-flex items-center gap-2 rounded-xl border border-error/30 bg-error/10 px-3 py-1 text-xs font-mono font-bold text-error">
+                        <span>{sym}</span>
+                        <span class="opacity-70">&times;{cnt}</span>
+                      </span>
+                    )}
+                  </For>
+                </div>
+              </div>
+            </Show>
+
+            <TypeXAdSlot slotId="ad-code" class="w-full" />
+          </div>
+        </Show>
+      </div>
+    </Page>
+  );
+}
