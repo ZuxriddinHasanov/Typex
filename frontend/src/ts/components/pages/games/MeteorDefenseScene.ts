@@ -435,12 +435,14 @@ export class MeteorDefenseScene {
   public startWave(
     words: string[],
     fallSpeed: number,
-    spawnIntervalMs: number,
+    spawnIntervalInput: number,
   ): void {
     this.wordQueue = [...words];
     this.fallSpeed = fallSpeed;
-    this.spawnInterval = spawnIntervalMs;
-    this.spawnTimer = spawnIntervalMs * 0.72;
+    // GamesPage passes seconds (e.g. 1.8); handle both seconds & ms safely
+    this.spawnInterval =
+      spawnIntervalInput > 20 ? spawnIntervalInput : spawnIntervalInput * 1000;
+    this.spawnTimer = 0;
     this.active = true;
     this.cataclysmActive = false;
     this.shieldHitCount = 0;
