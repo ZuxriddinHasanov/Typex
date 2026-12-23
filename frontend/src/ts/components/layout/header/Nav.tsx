@@ -12,19 +12,34 @@ import { Fa } from "../../common/Fa";
 const NAV_LINKS = [
   { page: "landing", href: "/landing", icon: "fa-home", label: "Bosh sahifa" },
   { page: "test", href: "/", icon: "fa-keyboard", label: "Test" },
-  { page: "academy", href: "/academy", icon: "fa-graduation-cap", label: "Darslar" },
+  {
+    page: "academy",
+    href: "/academy",
+    icon: "fa-graduation-cap",
+    label: "Darslar",
+  },
   { page: "code", href: "/code", icon: "fa-code", label: "Kod yozish" },
   { page: "games", href: "/games", icon: "fa-gamepad", label: "O'yinlar" },
-  { page: "leaderboards", href: "/leaderboards", icon: "fa-crown", label: "Reyting" },
-  { page: "about", href: "/about", icon: "fa-info-circle", label: "Loyiha haqida" },
+  {
+    page: "leaderboards",
+    href: "/leaderboards",
+    icon: "fa-crown",
+    label: "Reyting",
+  },
+  {
+    page: "about",
+    href: "/about",
+    icon: "fa-info-circle",
+    label: "Loyiha haqida",
+  },
 ] as const;
 
 const navItemClass = (page: string) =>
   cn(
-    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] xl:text-[13px] font-bold transition-all duration-200 focus:outline-none",
+    "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[12px] font-bold whitespace-nowrap transition-all duration-200 focus:outline-none xl:px-3.5 xl:py-2 xl:text-[13px]",
     getActivePage() === page
-      ? "bg-main text-bg! shadow-sm shadow-main/25"
-      : "text-sub hover:bg-bg hover:text-text! hover:shadow-xs",
+      ? "border-main bg-main text-bg! shadow-md shadow-main/25"
+      : "border-sub/15 bg-sub-alt/45 text-sub hover:-translate-y-0.5 hover:border-main/40 hover:bg-bg hover:text-text! hover:shadow-sm",
   );
 
 export function Nav(): JSXElement {
@@ -56,24 +71,22 @@ export function Nav(): JSXElement {
   return (
     <div class="relative flex items-center">
       {/* Desktop Navigation */}
-      <nav class="hidden items-center gap-2 lg:flex">
-        <div class="flex items-center gap-0.5 rounded-full border border-sub/15 bg-sub-alt/55 p-1">
-          <For each={NAV_LINKS}>
-            {(item) => (
-              <a
-                href={item.href}
-                class={navItemClass(item.page)}
-                router-link
-                data-nav-item={item.page}
-              >
-                <Fa icon={item.icon} />
-                <span>{item.label}</span>
-              </a>
-            )}
-          </For>
-        </div>
+      <nav class="hidden items-center gap-1 lg:flex xl:gap-2">
+        <For each={NAV_LINKS}>
+          {(item) => (
+            <a
+              href={item.href}
+              class={navItemClass(item.page)}
+              router-link
+              data-nav-item={item.page}
+            >
+              <Fa icon={item.icon} />
+              <span>{item.label}</span>
+            </a>
+          )}
+        </For>
 
-        <div class="mx-1 h-6 w-[1px] bg-sub/20"></div>
+        <div class="mx-1.5 h-6 w-[1px] bg-sub/20"></div>
 
         <button
           type="button"
@@ -186,7 +199,7 @@ export function Nav(): JSXElement {
 
       {/* Mobile Dropdown Drawer */}
       <Show when={mobileMenuOpen()}>
-        <div class="fixed inset-x-3 top-16 z-[120] flex flex-col gap-1.5 rounded-2xl border border-sub/25 bg-bg p-3 shadow-2xl lg:hidden">
+        <div class="fixed inset-x-3 top-[72px] z-[120] flex flex-col gap-1.5 rounded-2xl border border-sub/25 bg-bg p-3 shadow-2xl lg:hidden">
           <For each={NAV_LINKS}>
             {(item) => (
               <a
