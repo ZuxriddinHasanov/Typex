@@ -548,21 +548,21 @@ export function AcademyPage(): JSXElement {
 
   return (
     <Page id="academy">
-      {/* SPACIOUS THEME-SYNCED ACADEMY STUDIO (LIGHT/DARK COHESIVE + ORANGE ACCENT) */}
+      {/* SPACIOUS THEME-SYNCED ACADEMY STUDIO (FITS CLEANLY ABOVE THE FOLD) */}
       <Show when={!activeLesson()}>
-        <div class="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-          {/* Clean Top Strip (Zero dark slab clash in light mode) */}
-          <div class="flex flex-col justify-between gap-4 rounded-3xl border border-sub/15 bg-bg p-6 shadow-sm sm:flex-row sm:items-center sm:p-7">
+        <div class="mx-auto flex w-full max-w-6xl flex-col gap-3.5 pb-10">
+          {/* Compact Theme-Synced Header */}
+          <div class="flex flex-col justify-between gap-3 rounded-2xl border border-sub/15 bg-bg px-5 py-4 shadow-sm sm:flex-row sm:items-center">
             <div>
-              <span class="text-[11px] font-black tracking-wider text-main uppercase">
+              <span class="text-[10px] font-black tracking-wider text-main uppercase">
                 10 Barmoq Akademiyasi
               </span>
-              <h1 class="mt-0.5 text-2xl font-black tracking-tight text-text sm:text-3xl">
+              <h1 class="text-xl font-black tracking-tight text-text sm:text-2xl">
                 {selectedLesson().order}-dars · {selectedLesson().title}
               </h1>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
               {/* Language Switch */}
               <div class="inline-flex rounded-xl border border-sub/20 bg-sub-alt/30 p-1 text-xs font-bold">
                 <For
@@ -577,7 +577,7 @@ export function AcademyPage(): JSXElement {
                       type="button"
                       onClick={() => setLang(t.id)}
                       class={cn(
-                        "rounded-lg px-3 py-1.5 transition-all",
+                        "rounded-lg px-3 py-1 transition-all",
                         lang() === t.id
                           ? "bg-main font-black text-bg shadow-xs"
                           : "bg-transparent! text-sub hover:text-text",
@@ -589,7 +589,7 @@ export function AcademyPage(): JSXElement {
                 </For>
               </div>
 
-              <div class="rounded-xl border border-sub/15 bg-sub-alt/25 px-3.5 py-2 text-xs font-bold tabular-nums text-text">
+              <div class="rounded-xl border border-sub/15 bg-sub-alt/25 px-3 py-1.5 text-xs font-bold tabular-nums text-text">
                 {langCompletedCount()}/{langLessons().length} dars ·{" "}
                 <span class="text-main">{avgBestWpm() || 0} WPM</span> ·{" "}
                 <span class="text-amber-500">{totalStarsEarned()}★</span>
@@ -597,8 +597,8 @@ export function AcademyPage(): JSXElement {
             </div>
           </div>
 
-          {/* Horizontal Lesson Number Rail (Clean & Airy) */}
-          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Horizontal Lesson Number Rail */}
+          <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
             <For each={langLessons()}>
               {(lesson) => {
                 const rec = () => progress()[lesson.id];
@@ -608,9 +608,9 @@ export function AcademyPage(): JSXElement {
                     type="button"
                     onClick={() => setSelectedLessonId(lesson.id)}
                     class={cn(
-                      "flex shrink-0 items-center gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-bold transition-all",
+                      "flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-all",
                       isSel()
-                        ? "border-main bg-main text-bg shadow-md shadow-main/25"
+                        ? "border-main bg-main text-bg shadow-sm"
                         : rec()
                           ? "border-emerald-500/35 bg-emerald-500/10 text-text hover:border-emerald-500"
                           : "border-sub/20 bg-bg text-sub hover:border-main/40 hover:text-text",
@@ -626,13 +626,13 @@ export function AcademyPage(): JSXElement {
             </For>
           </div>
 
-          {/* Spacious Launchpad + Theme-Adaptive Laptop Keyboard */}
+          {/* Compact Launchpad + Full Laptop Keyboard Preview */}
           <Show when={selectedLesson()}>
             {(lesson) => {
               const rec = () => progress()[lesson().id];
               return (
-                <div class="flex flex-col gap-6 rounded-3xl border border-sub/15 bg-bg p-6 shadow-sm sm:p-8">
-                  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div class="flex flex-col gap-4 rounded-3xl border border-sub/15 bg-bg p-5 shadow-sm sm:p-6">
+                  <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                     <div class="flex flex-wrap items-center gap-2 text-xs font-bold">
                       <span class="rounded-lg bg-main/15 px-3 py-1 font-black text-main">
                         Maqsad: {lesson().targetWpm}+ WPM · {lesson().targetAcc}%
@@ -646,25 +646,25 @@ export function AcademyPage(): JSXElement {
                       </Show>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex flex-wrap items-center gap-2">
                       <a
                         href="/games"
                         router-link
-                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
+                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
                       >
                         3D O&apos;yinlar
                       </a>
                       <a
                         href="/certificates"
                         router-link
-                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-4 py-2.5 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
+                        class="rounded-xl border border-sub/20 bg-sub-alt/30 px-3.5 py-2 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
                       >
                         Sertifikat
                       </a>
                       <button
                         type="button"
                         onClick={() => startLesson(lesson())}
-                        class="inline-flex items-center gap-2.5 rounded-2xl bg-main px-7 py-3 text-sm font-black text-bg shadow-lg shadow-main/25 transition-all hover:opacity-90"
+                        class="inline-flex items-center gap-2 rounded-xl bg-main px-6 py-2.5 text-xs font-black text-bg shadow-md shadow-main/20 transition-opacity hover:opacity-90 sm:text-sm"
                       >
                         <Fa icon="fa-play" />
                         <span>
@@ -675,15 +675,15 @@ export function AcademyPage(): JSXElement {
                   </div>
 
                   {/* Clean Practice Text Preview */}
-                  <div class="rounded-2xl border border-sub/15 bg-sub-alt/25 px-6 py-5 font-mono text-lg tracking-wide text-text sm:text-xl">
+                  <div class="rounded-2xl border border-sub/15 bg-sub-alt/25 px-5 py-3.5 font-mono text-base tracking-wide text-text sm:text-lg">
                     {lesson().text}
                   </div>
 
-                  {/* Theme-Synced Default Laptop Keyboard */}
+                  {/* Complete Unibody Keyboard (Fits 100% without bottom cropping) */}
                   <LaptopKeyboard
                     language={lesson().language}
                     highlightKeys={lesson().keys}
-                    size="md"
+                    size="sm"
                   />
                 </div>
               );
@@ -721,7 +721,7 @@ export function AcademyPage(): JSXElement {
                     <button
                       type="button"
                       onClick={closeLesson}
-                      class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-bold text-text transition-colors hover:border-indigo-500 hover:text-indigo-500"
+                      class="inline-flex items-center gap-2 rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-bold text-text transition-colors hover:border-main hover:text-main"
                     >
                       <Fa icon="fa-arrow-left" />
                       <span>Akademiya</span>
@@ -736,7 +736,7 @@ export function AcademyPage(): JSXElement {
                         );
                         if (found) resetLessonState(found);
                       }}
-                      class="max-w-[210px] rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-black text-text outline-none focus:border-indigo-500 sm:max-w-xs"
+                      class="max-w-[210px] rounded-xl border border-sub/20 bg-sub-alt/40 px-3 py-2 text-xs font-black text-text outline-none focus:border-main sm:max-w-xs"
                     >
                       <For each={langLessons()}>
                         {(item) => (
@@ -748,11 +748,11 @@ export function AcademyPage(): JSXElement {
                     </select>
                   </div>
 
-                  {/* Center: Multi-Color Live Telemetry */}
+                  {/* Center: Theme-Harmonized Live Telemetry */}
                   <div class="flex items-center gap-2 tabular-nums">
-                    <div class="rounded-xl border border-indigo-500/25 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold">
+                    <div class="rounded-xl border border-main/30 bg-main/10 px-3 py-1.5 text-xs font-bold">
                       <span class="text-sub">WPM </span>
-                      <span class="text-sm font-black text-indigo-500">
+                      <span class="text-sm font-black text-main">
                         {liveWpm()}
                       </span>
                     </div>
@@ -761,13 +761,13 @@ export function AcademyPage(): JSXElement {
                         "rounded-xl border px-3 py-1.5 text-xs font-bold",
                         liveAcc() < 90
                           ? "border-rose-500/40 bg-rose-500/10 text-rose-500"
-                          : "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                          : "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
                       )}
                     >
                       <span class="text-sub">Aniqlik </span>
                       <span class="text-sm font-black">{liveAcc()}%</span>
                     </div>
-                    <div class="rounded-xl border border-cyan-500/25 bg-cyan-500/10 px-3 py-1.5 text-xs font-black text-cyan-600 dark:text-cyan-400">
+                    <div class="rounded-xl border border-sub/20 bg-sub-alt/30 px-3 py-1.5 text-xs font-black text-text">
                       {pct()}%
                     </div>
                   </div>
@@ -799,7 +799,7 @@ export function AcademyPage(): JSXElement {
                           "grid h-7 w-7 place-items-center rounded-lg text-xs transition-colors",
                           muted()
                             ? "bg-rose-500/15 text-rose-500"
-                            : "bg-indigo-500/15 text-indigo-500",
+                            : "bg-main/15 text-main",
                         )}
                       >
                         <Fa
@@ -823,7 +823,7 @@ export function AcademyPage(): JSXElement {
                           setVolume(v);
                           if (v > 0 && muted()) setMuted(false);
                         }}
-                        class="h-1.5 w-16 cursor-pointer accent-indigo-500 sm:w-20"
+                        class="h-1.5 w-16 cursor-pointer accent-main sm:w-20"
                       />
                     </div>
 
@@ -843,8 +843,8 @@ export function AcademyPage(): JSXElement {
                             class={cn(
                               "rounded-lg px-2.5 py-1 transition-all",
                               studioSize() === sz.id
-                                ? "bg-indigo-600 text-white shadow-xs"
-                                : "text-sub hover:text-text",
+                                ? "bg-main text-bg shadow-xs"
+                                : "bg-transparent! text-sub hover:text-text",
                             )}
                           >
                             {sz.label}
@@ -857,7 +857,7 @@ export function AcademyPage(): JSXElement {
                       aria-label="Qayta boshlash"
                       type="button"
                       onClick={() => resetLessonState(lesson())}
-                      class="grid h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-indigo-500 hover:text-text"
+                      class="grid h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-main hover:text-text"
                     >
                       <Fa icon="fa-redo" />
                     </button>
@@ -866,7 +866,7 @@ export function AcademyPage(): JSXElement {
                       aria-label="To'liq ekran"
                       type="button"
                       onClick={() => void toggleFullscreen()}
-                      class="hidden h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-indigo-500 hover:text-text sm:grid"
+                      class="hidden h-9 w-9 place-items-center rounded-xl border border-sub/15 bg-sub-alt/30 text-sub hover:border-main hover:text-text sm:grid"
                     >
                       <Fa
                         icon={isBrowserFullscreen() ? "fa-compress" : "fa-expand"}
@@ -876,10 +876,10 @@ export function AcademyPage(): JSXElement {
                 </div>
               </header>
 
-              {/* Rainbow Progress Bar */}
-              <div class="h-1.5 w-full bg-sub/15">
+              {/* TypeX Orange Progress Bar */}
+              <div class="h-1 w-full bg-sub/15">
                 <div
-                  class="h-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-150"
+                  class="h-full bg-main transition-all duration-150"
                   style={{ width: `${pct()}%` }}
                 ></div>
               </div>
@@ -887,7 +887,7 @@ export function AcademyPage(): JSXElement {
               {/* Studio Typing & Laptop Keyboard Workspace */}
               <div
                 class={cn(
-                  "mx-auto flex w-full flex-1 flex-col justify-center gap-4 px-4 py-5 sm:px-6",
+                  "mx-auto flex w-full flex-1 flex-col justify-center gap-4 px-4 py-4 sm:px-6",
                   maxStudioWidthClass(),
                 )}
               >
@@ -899,11 +899,11 @@ export function AcademyPage(): JSXElement {
                       <div
                         onClick={() => hiddenInputRef?.focus()}
                         class={cn(
-                          "relative cursor-text rounded-3xl border-2 bg-sub-alt/20 p-6 sm:p-7 shadow-sm transition-colors",
+                          "relative cursor-text rounded-3xl border bg-sub-alt/20 p-5 sm:p-6 shadow-sm transition-colors",
                           shakeActive()
                             ? "typex-error-shake border-rose-500 bg-rose-500/10 shadow-lg shadow-rose-500/20"
                             : inputFocused()
-                              ? "border-indigo-500/60 shadow-md shadow-indigo-500/10"
+                              ? "border-main/60 shadow-md shadow-main/10"
                               : "border-sub/20",
                         )}
                       >
@@ -927,7 +927,7 @@ export function AcademyPage(): JSXElement {
                         />
 
                         <Show when={!inputFocused()}>
-                          <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-indigo-600 px-3.5 py-1 text-xs font-black text-white shadow-sm">
+                          <div class="mb-3 inline-flex items-center gap-2 rounded-full bg-main px-3.5 py-1 text-xs font-black text-bg shadow-xs">
                             <Fa icon="fa-keyboard" />
                             <span>
                               Yozishni boshlash uchun bosing va klaviaturada tering
@@ -956,12 +956,12 @@ export function AcademyPage(): JSXElement {
                               return (
                                 <span
                                   class={cn(
-                                    "rounded px-[1.5px] transition-colors",
+                                    "relative rounded px-[1.5px] transition-colors",
                                     state() === "correct" && "text-emerald-600 dark:text-emerald-400",
                                     state() === "wrong" &&
                                       "bg-rose-600 font-bold text-white",
                                     state() === "current" &&
-                                      "bg-cyan-500/20 font-bold text-indigo-600 underline decoration-cyan-500 decoration-2 dark:text-cyan-300",
+                                      "border-l-2 border-main bg-main/15 font-bold text-main",
                                     state() === "pending" && "text-sub/45",
                                   )}
                                 >
@@ -997,7 +997,7 @@ export function AcademyPage(): JSXElement {
                   }
                 >
                   {(res) => (
-                    <div class="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 rounded-3xl border border-indigo-500/30 bg-gradient-to-b from-indigo-950/15 via-bg to-bg p-8 text-center shadow-2xl">
+                    <div class="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 rounded-3xl border border-main/30 bg-bg p-8 text-center shadow-2xl">
                       <div class="flex items-center gap-2 text-3xl text-amber-400">
                         <For each={[1, 2, 3]}>
                           {(s) => (
@@ -1026,11 +1026,11 @@ export function AcademyPage(): JSXElement {
                       </div>
 
                       <div class="grid w-full grid-cols-2 gap-4">
-                        <div class="rounded-2xl border border-indigo-500/20 bg-indigo-500/10 p-5">
+                        <div class="rounded-2xl border border-main/25 bg-main/10 p-5">
                           <div class="text-xs font-bold text-sub uppercase">
                             Tezlik
                           </div>
-                          <div class="mt-1 text-4xl font-black text-indigo-500 tabular-nums">
+                          <div class="mt-1 text-4xl font-black text-main tabular-nums">
                             {res().wpm}
                           </div>
                           <div class="mt-1 text-[11px] text-sub">
@@ -1051,7 +1051,7 @@ export function AcademyPage(): JSXElement {
                       </div>
 
                       <Show when={autoCountdown() !== null}>
-                        <div class="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-4 py-1.5 text-xs font-bold text-cyan-600 dark:text-cyan-300">
+                        <div class="rounded-full border border-main/30 bg-main/10 px-4 py-1.5 text-xs font-bold text-main">
                           Keyingi dars {autoCountdown()} soniyadan keyin avtomatik
                           boshlanadi...
                         </div>
@@ -1061,14 +1061,14 @@ export function AcademyPage(): JSXElement {
                         <button
                           type="button"
                           onClick={nextLesson}
-                          class="rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-500 px-6 py-3 text-sm font-black text-white shadow-lg shadow-indigo-500/25 transition-opacity hover:opacity-90"
+                          class="rounded-xl bg-main px-6 py-3 text-sm font-black text-bg shadow-lg shadow-main/20 transition-opacity hover:opacity-90"
                         >
                           Keyingi darsga o&apos;tish →
                         </button>
                         <button
                           type="button"
                           onClick={() => resetLessonState(lesson())}
-                          class="rounded-xl border border-sub/20 bg-sub-alt/40 px-5 py-3 text-sm font-bold text-text hover:border-indigo-500/40"
+                          class="rounded-xl border border-sub/20 bg-sub-alt/40 px-5 py-3 text-sm font-bold text-text hover:border-main/40"
                         >
                           Qayta mashq qilish
                         </button>

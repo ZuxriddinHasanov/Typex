@@ -34,9 +34,9 @@ export function LaptopKeyboard(props: LaptopKeyboardProps): JSXElement {
   });
 
   const keyHeightClass = () => {
-    if (props.size === "sm") return "h-8 sm:h-9 text-[10px] sm:text-[11px]";
-    if (props.size === "lg") return "h-12 sm:h-14 text-xs sm:text-sm";
-    return "h-10 sm:h-12 text-[11px] sm:text-xs";
+    if (props.size === "sm") return "h-7 sm:h-8 text-[10px] sm:text-[11px]";
+    if (props.size === "lg") return "h-11 sm:h-13 text-xs sm:text-sm";
+    return "h-9 sm:h-10 text-[11px] sm:text-xs";
   };
 
   const highlightSet = () =>
@@ -143,7 +143,9 @@ export function LaptopKeyboard(props: LaptopKeyboardProps): JSXElement {
                 "rounded-md px-2.5 py-1 transition-colors",
                 deckStyle() === "silver"
                   ? "bg-main text-bg"
-                  : "bg-transparent! text-slate-400 hover:text-white",
+                  : deckStyle() === "dark"
+                    ? "bg-transparent! text-slate-300 hover:text-white"
+                    : "bg-transparent! text-slate-600 hover:text-slate-900",
               )}
             >
               Light
@@ -155,7 +157,9 @@ export function LaptopKeyboard(props: LaptopKeyboardProps): JSXElement {
                 "rounded-md px-2.5 py-1 transition-colors",
                 deckStyle() === "dark"
                   ? "bg-main text-bg"
-                  : "bg-transparent! text-slate-600 hover:text-slate-900",
+                  : deckStyle() === "silver"
+                    ? "bg-transparent! text-slate-600 hover:text-slate-900"
+                    : "bg-transparent! text-slate-300 hover:text-white",
               )}
             >
               Dark

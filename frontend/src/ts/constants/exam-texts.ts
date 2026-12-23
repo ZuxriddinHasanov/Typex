@@ -1,5 +1,20 @@
 import type { AcademyLanguage } from "./academy-lessons";
 
+export const STAGE_1_PASSAGES: Record<AcademyLanguage, string[]> = {
+  uzbek: [
+    "tezlik aniqlik ritm matn harf qator barmoq mashq bilim maqsad natija muvaffaqiyat tartib diqqat e'tibor kuch quvvat g'alaba yozuv klaviatura ekran tizim dastur tarmoq loyiha jamoa rahbar mutaxassis ustoz shogird kitob sahifa so'z fikr g'oya reja muddat sifat tez aniq ravon to'g'ri izchil barqaror xatosiz yengil chaqqon mohir ustun ilhom samara imkoniyat kelajak taraqqiyot madaniyat yuksalish",
+    "ertalab quyosh nuri derazadan tushdi yangi kun yangi imkoniyatlar bilan boshlandi har bir inson o'z oldiga aniq maqsad qo'yib intilsa albatta yaxshi natijaga erishadi kompyuter qarshisida to'g'ri o'tirish va barmoqlarni asosiy qatorda tutish tez yozishning eng muhim siri hisoblanadi muntazam mashg'ulotlar orqali barmoqlar harakati avtomatik ravishda tezlashadi va xatolar kamayadi",
+  ],
+  english: [
+    "speed focus rhythm word letter row finger drill skill goal result success order calm care force energy win typing keyboard screen system code project team lead expert mentor book page idea plan scope quality fast clean clear smooth exact steady bright agile sharp peak drive impact chance future growth craft",
+    "morning light fills the quiet room as a fresh day begins with clear focus and steady effort every person who sets a clear target and practices daily soon discovers lasting progress good posture and relaxed hands on the home row build reliable speed without strain",
+  ],
+  russian: [
+    "скорость точность ритм текст буква строка палец тренировка знание цель итог успех порядок внимание сила энергия победа печать клавиатура экран система код проект команда лидер эксперт книга лист слово мысль идея план срок качество быстро чисто плавно точно стабильно уверенно легко смело",
+    "утренний свет наполняет тихую комнату и открывает новый день с новыми задачами каждый человек который ставит ясную цель и занимается каждый день уверенно достигает высоких результатов правильная посадка и спокойные руки на основной позиции рождают настоящую скорость",
+  ],
+};
+
 export const CERTIFICATION_EXAM_PASSAGES: Record<AcademyLanguage, string[]> = {
   uzbek: [
     "Zamonaviy raqamli dunyoda klaviaturada tez va xatosiz yozish har bir mutaxassis uchun asosiy ko'nikmalardan biriga aylandi. Dasturchilar, jurnalistlar, tahlilchilar hamda ofis xodimlari kundalik ish faoliyatida minglab so'zlarni teradilar. Ko'r-ko'rona o'n barmoq texnikasini egallagan inson fikrini kompyuter ekraniga bir zumda ko'chira oladi va vaqtini sezilarli darajada tejaydi. Aniqlik esa tezlikdan ham muhimroq mezon sanaladi, chunki har bir xato qo'shimcha tuzatish va e'tiborni talab qiladi. Har kuni muntazam mashq qilish, barmoqlarni asosiy qatorga to'g'ri joylashtirish va ekrandan ko'z uzmasdan ishlash yuqori natijalarga olib keladi. Bugungi mehnat bozorida yuqori yozuv madaniyati professional ustunlik beradi.",
@@ -15,8 +30,14 @@ export const CERTIFICATION_EXAM_PASSAGES: Record<AcademyLanguage, string[]> = {
   ],
 };
 
-export function pickExamText(language: AcademyLanguage): string {
-  const list = CERTIFICATION_EXAM_PASSAGES[language];
-  const idx = Math.floor(Math.random() * list.length);
-  return list[idx] ?? list[0] ?? "";
+export function pickExamText(
+  language: AcademyLanguage,
+  stage: 1 | 2 = 2,
+): string {
+  const bank =
+    stage === 1
+      ? STAGE_1_PASSAGES[language]
+      : CERTIFICATION_EXAM_PASSAGES[language];
+  const idx = Math.floor(Math.random() * bank.length);
+  return bank[idx] ?? bank[0] ?? "";
 }
