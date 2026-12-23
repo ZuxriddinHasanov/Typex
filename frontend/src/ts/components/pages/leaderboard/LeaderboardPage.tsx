@@ -19,7 +19,6 @@ import {
 import { cn } from "../../../utils/cn";
 import AsyncContent from "../../common/AsyncContent";
 import { Page } from "../../common/Page";
-import { User } from "../../common/User";
 import { DiscordAvatar } from "../../common/DiscordAvatar";
 import { getLevelFromTotalXp } from "../../../utils/levels";
 import { TypeXAdSlot } from "../../common/TypeXAdSlot";
@@ -34,6 +33,36 @@ function getUserLevel(entry: unknown): number {
   if (typeof e["xp"] === "number") return Math.max(1, getLevelFromTotalXp(e["xp"]));
   if (typeof e["wpm"] === "number") return Math.max(1, Math.floor(e["wpm"] / 15) + 1);
   return 1;
+}
+
+function isRealImageUrl(url: unknown): url is string {
+  return (
+    typeof url === "string" &&
+    (url.startsWith("http://") ||
+      url.startsWith("https://") ||
+      url.startsWith("data:image/") ||
+      url.startsWith("/images/"))
+  );
+}
+
+const AVATAR_GRADIENTS = [
+  "from-orange-500 to-amber-500",
+  "from-indigo-500 to-purple-600",
+  "from-emerald-500 to-teal-600",
+  "from-rose-500 to-pink-600",
+  "from-sky-500 to-blue-600",
+  "from-violet-500 to-fuchsia-600",
+];
+
+function getAvatarGradient(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return (
+    AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length] ??
+    "from-orange-500 to-amber-500"
+  );
 }
 
 const durationOptions = ["all", "10", "15", "30", "60", "120"] as const;
@@ -406,28 +435,28 @@ export function LeaderboardPage(): JSXElement {
                 </Show>
 
                 <Show when={podium().length > 0}>
-                  <div class="relative mt-4 mb-8 w-full overflow-hidden rounded-3xl border border-sub/20 bg-sub-alt/35 p-5 sm:p-8 shadow-sm">
-                    {/* Subtle Ambient Champion Spotlight */}
-                    <div class="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-main/15 blur-3xl"></div>
-
-                    {/* Stage Header */}
-                    <div class="relative mb-8 flex flex-col items-center justify-center gap-2 text-center">
-                      <div class="inline-flex items-center gap-2 rounded-full border border-main/30 bg-bg px-5 py-1.5 text-xs font-black tracking-widest text-text uppercase shadow-xs">
-                        <i class="fas fa-trophy text-main"></i>
+                  <div class="mt-2 mb-6 flex w-full flex-col gap-5">
+                    {/* Podium Section Label */}
+                    <div class="flex items-center justify-between px-1">
+                      <div class="inline-flex items-center gap-2 text-xs font-black tracking-widest text-sub uppercase">
+                        <i class="fas fa-crown text-main"></i>
                         <span>
                           {activeTab() === "weekly"
-                            ? "Haftalik tajriba peshqadamlari"
+                            ? "Haftalik Top-3 Peshqadamlar"
                             : activeTab() === "all"
-                              ? "Umumiy reyting peshqadamlari"
+                              ? "Umumiy Reyting Top-3 Peshqadamlari"
                               : activeTab() === "words"
-                                ? "So'zlar bo'yicha peshqadamlar"
-                                : "Vaqt bo'yicha peshqadamlar"}
+                                ? "So'zlar Bo'yicha Top-3"
+                                : "Vaqt Bo'yicha Top-3"}
                         </span>
                       </div>
+                      <span class="text-xs font-semibold text-sub">
+                        Jonli natijalar
+                      </span>
                     </div>
 
-                    {/* Top 3 Championship Podium Stage */}
-                    <div class="relative grid w-full grid-cols-1 items-end gap-4 sm:gap-5 md:grid-cols-3">
+                    {/* Top 3 Sleek Metallic Trophy Cards (No outer box clutter) */}
+                    <div class="grid w-full grid-cols-1 items-end gap-4 sm:gap-5 md:grid-cols-3">
                       <For each={[0, 1, 2]}>
                         {(pos) => {
                           const entry = () =>
@@ -484,6 +513,10 @@ export function LeaderboardPage(): JSXElement {
                           };
                           const scoreUnit = () =>
                             entry() && "totalXp" in (entry() as object) ? "XP" : "WPM";
+                          const playerName = () => entry()?.name ?? "Foydalanuvchi";
+                          const hasCustomPhoto = () =>
+                            isRealImageUrl(entry()?.avatar) ||
+                            Boolean(entry()?.discordId && entry()?.discordAvatar);
 
                           return (
                             <Show when={entry()}>
@@ -498,164 +531,165 @@ export function LeaderboardPage(): JSXElement {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 class={cn(
-                                  "group relative flex flex-col justify-between overflow-hidden rounded-3xl border-2 bg-bg transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl",
+                                  "group relative flex flex-col justify-between overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1.5",
                                   orderClass(),
                                   isFirst()
-                                    ? "md:min-h-[372px] border-main shadow-lg shadow-main/10 z-10"
+                                    ? "md:min-h-[348px] bg-gradient-to-b from-[#1e1b18] via-[#151821] to-[#0e1117] border-2 border-[#ff5a1f] shadow-[0_20px_50px_-15px_rgba(255,90,31,0.45)] z-10"
                                     : isSecond()
-                                      ? "md:min-h-[330px] border-slate-400/50 shadow-md"
-                                      : "md:min-h-[310px] border-amber-600/45 shadow-md",
+                                      ? "md:min-h-[306px] bg-gradient-to-b from-[#1c202a] to-[#0f1219] border border-slate-400/45 shadow-lg"
+                                      : "md:min-h-[290px] bg-gradient-to-b from-[#211b17] to-[#101218] border border-amber-500/40 shadow-lg",
                                 )}
                               >
-                                {/* Subtle Top Tint Bar */}
+                                {/* Radial Top Glow */}
+                                <div
+                                  class={cn(
+                                    "pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full blur-2xl opacity-60",
+                                    isFirst()
+                                      ? "bg-[#ff5a1f]/35"
+                                      : isSecond()
+                                        ? "bg-slate-300/15"
+                                        : "bg-amber-500/20",
+                                  )}
+                                ></div>
+
+                                {/* Top Metallic Bar */}
                                 <div
                                   class={cn(
                                     "h-1.5 w-full",
                                     isFirst()
-                                      ? "bg-main"
+                                      ? "bg-gradient-to-r from-amber-400 via-[#ff5a1f] to-amber-400"
                                       : isSecond()
-                                        ? "bg-slate-400"
-                                        : "bg-amber-600",
+                                        ? "bg-gradient-to-r from-slate-500 via-slate-200 to-slate-500"
+                                        : "bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700",
                                   )}
                                 ></div>
 
-                                {/* Card Body */}
-                                <div class="flex flex-1 flex-col items-center px-5 pt-5 pb-4 text-center">
-                                  {/* Rank Badge */}
-                                  <div
-                                    class={cn(
-                                      "mb-4 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[11px] font-black tracking-wider uppercase",
-                                      isFirst()
-                                        ? "bg-main text-bg shadow-sm shadow-main/25"
-                                        : isSecond()
-                                          ? "bg-slate-500/15 text-text border border-slate-400/35"
-                                          : "bg-amber-600/15 text-amber-600 border border-amber-600/30",
-                                    )}
-                                  >
-                                    <i
+                                {/* Card Inner Content */}
+                                <div class="relative flex flex-1 flex-col items-center px-5 pt-5 pb-4 text-center">
+                                  {/* Top Row: Rank Badge + Level */}
+                                  <div class="mb-4 flex w-full items-center justify-between gap-2">
+                                    <span
                                       class={cn(
-                                        "fas",
+                                        "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black tracking-wider uppercase",
                                         isFirst()
-                                          ? "fa-crown"
+                                          ? "bg-[#ff5a1f] text-white shadow-sm shadow-[#ff5a1f]/40"
                                           : isSecond()
-                                            ? "fa-medal"
-                                            : "fa-award",
+                                            ? "bg-slate-300/15 text-slate-200 border border-slate-300/25"
+                                            : "bg-amber-500/15 text-amber-300 border border-amber-500/25",
                                       )}
-                                    ></i>
-                                    <span>
-                                      #{pos + 1} · {tierLabel()}
+                                    >
+                                      <i
+                                        class={cn(
+                                          "fas",
+                                          isFirst()
+                                            ? "fa-crown"
+                                            : isSecond()
+                                              ? "fa-medal"
+                                              : "fa-award",
+                                        )}
+                                      ></i>
+                                      <span>#{pos + 1} · {tierLabel()}</span>
+                                    </span>
+
+                                    <span class="rounded-lg bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-200">
+                                      Lv {levelNum()}
                                     </span>
                                   </div>
 
-                                  {/* Polished Avatar + Level Pill */}
-                                  <div class="relative mb-3">
-                                    <div
-                                      class={cn(
-                                        "relative flex items-center justify-center overflow-hidden rounded-full border-4 bg-sub-alt transition-transform duration-300 group-hover:scale-105",
-                                        isFirst()
-                                          ? "h-24 w-24 sm:h-28 sm:w-28 border-main shadow-md shadow-main/20"
-                                          : "h-20 w-20 sm:h-24 sm:w-24",
-                                        isSecond() ? "border-slate-400" : "",
-                                        !isFirst() && !isSecond() ? "border-amber-600" : "",
-                                      )}
+                                  {/* Avatar Circle */}
+                                  <div
+                                    class={cn(
+                                      "relative mb-3 flex items-center justify-center overflow-hidden rounded-full ring-4 transition-transform duration-300 group-hover:scale-105",
+                                      isFirst()
+                                        ? "h-24 w-24 ring-[#ff5a1f] shadow-[0_0_25px_rgba(255,90,31,0.4)]"
+                                        : isSecond()
+                                          ? "h-20 w-20 ring-slate-300/70"
+                                          : "h-20 w-20 ring-amber-400/70",
+                                    )}
+                                  >
+                                    <Show
+                                      when={hasCustomPhoto()}
+                                      fallback={
+                                        <div
+                                          class={cn(
+                                            "flex h-full w-full items-center justify-center bg-gradient-to-br font-black text-white uppercase select-none",
+                                            isFirst()
+                                              ? "from-[#ff5a1f] to-amber-500 text-3xl"
+                                              : `${getAvatarGradient(playerName())} text-2xl`,
+                                          )}
+                                        >
+                                          {playerName()[0] ?? "U"}
+                                        </div>
+                                      }
                                     >
-                                      <Show
-                                        when={entry()?.avatar ?? entry()?.discordAvatar}
-                                        fallback={
-                                          <div
-                                            class={cn(
-                                              "flex h-full w-full items-center justify-center font-black uppercase select-none",
-                                              isFirst()
-                                                ? "bg-gradient-to-br from-main to-amber-500 text-bg text-3xl sm:text-4xl"
-                                                : isSecond()
-                                                  ? "bg-gradient-to-br from-slate-500 to-slate-700 text-white text-2xl sm:text-3xl"
-                                                  : "bg-gradient-to-br from-amber-600 to-orange-800 text-white text-2xl sm:text-3xl",
-                                            )}
-                                          >
-                                            {(entry()?.name ?? "U")[0]}
-                                          </div>
-                                        }
-                                      >
-                                        <DiscordAvatar
-                                          discordId={entry()?.discordId}
-                                          discordAvatar={entry()?.discordAvatar}
-                                          avatar={entry()?.avatar}
-                                          size={256}
-                                          class="h-full w-full rounded-full object-cover"
-                                        />
-                                      </Show>
-                                    </div>
-
-                                    <span
-                                      class={cn(
-                                        "absolute -bottom-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-bg px-2.5 py-0.5 text-[10px] font-black shadow-xs",
-                                        isFirst()
-                                          ? "bg-main text-bg"
-                                          : "bg-text text-bg",
-                                      )}
-                                    >
-                                      Lv {levelNum()}
-                                    </span>
+                                      <DiscordAvatar
+                                        discordId={entry()?.discordId}
+                                        discordAvatar={entry()?.discordAvatar}
+                                        avatar={entry()?.avatar}
+                                        size={256}
+                                        class="h-full w-full rounded-full object-cover"
+                                      />
+                                    </Show>
                                   </div>
 
                                   {/* Player Name */}
                                   <div
                                     class={cn(
-                                      "mt-2 max-w-full truncate font-black text-text transition-colors group-hover:text-main",
+                                      "max-w-full truncate font-black text-white transition-colors group-hover:text-[#ff7b47]",
                                       isFirst() ? "text-xl" : "text-lg",
                                     )}
                                   >
-                                    {entry()?.name ?? "Foydalanuvchi"}
+                                    {playerName()}
                                   </div>
 
-                                  {/* Hero Speed Display */}
-                                  <div class="mt-3 flex items-baseline justify-center gap-1.5 font-mono tabular-nums">
+                                  {/* Speed Stat */}
+                                  <div class="mt-2.5 flex items-baseline justify-center gap-1.5 font-mono tabular-nums">
                                     <span
                                       class={cn(
                                         "font-black tracking-tight",
                                         isFirst()
-                                          ? "text-4xl sm:text-[42px] text-main"
+                                          ? "text-4xl sm:text-[44px] text-[#ff5a1f]"
                                           : isSecond()
-                                            ? "text-3xl text-text"
-                                            : "text-3xl text-amber-600",
+                                            ? "text-3xl sm:text-4xl text-slate-100"
+                                            : "text-3xl sm:text-4xl text-amber-300",
                                       )}
                                     >
                                       {scoreMain()}
                                     </span>
-                                    <span class="text-xs font-extrabold text-sub uppercase">
+                                    <span class="text-xs font-extrabold text-slate-400 uppercase">
                                       {scoreUnit()}
                                     </span>
                                   </div>
 
-                                  {/* Telemetry Pills (Accuracy & Mode) */}
+                                  {/* Clean Metadata Chips */}
                                   <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
                                     <Show when={accDisplay()}>
-                                      <span class="rounded-lg bg-emerald-500/12 border border-emerald-500/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-500">
-                                        {accDisplay()} aniqlik
+                                      <span class="rounded-lg bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                                        {accDisplay()}
                                       </span>
                                     </Show>
                                     <Show when={badgeText()}>
-                                      <span class="rounded-lg bg-sub-alt border border-sub/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sub">
+                                      <span class="rounded-lg bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-300">
                                         {badgeText()}
                                       </span>
                                     </Show>
                                   </div>
                                 </div>
 
-                                {/* Architectural Podium Step Footer */}
+                                {/* Sleek Championship Base Pedestal */}
                                 <div
                                   class={cn(
-                                    "flex items-center justify-between border-t px-5 py-2.5 text-xs font-black uppercase tracking-wider",
+                                    "flex items-center justify-between border-t px-5 py-2.5 text-[11px] font-black tracking-widest uppercase",
                                     isFirst()
-                                      ? "border-main/25 bg-main/12 text-main"
+                                      ? "border-[#ff5a1f]/30 bg-[#ff5a1f]/15 text-[#ff7b47]"
                                       : isSecond()
-                                        ? "border-sub/20 bg-sub-alt/70 text-text"
-                                        : "border-amber-600/20 bg-amber-600/10 text-amber-600",
+                                        ? "border-white/10 bg-white/[0.04] text-slate-300"
+                                        : "border-white/10 bg-amber-500/[0.06] text-amber-300",
                                   )}
                                 >
-                                  <span>{pos + 1}-o&apos;rin</span>
+                                  <span>{pos + 1}-O&apos;RIN</span>
                                   <span class="font-mono opacity-80">
-                                    {isFirst() ? "TOP #1" : isSecond() ? "TOP #2" : "TOP #3"}
+                                    {isFirst() ? "GRAND CHAMPION" : isSecond() ? "SILVER TIER" : "BRONZE TIER"}
                                   </span>
                                 </div>
                               </a>
@@ -667,129 +701,132 @@ export function LeaderboardPage(): JSXElement {
                   </div>
                 </Show>
 
-                <div class="flex flex-col gap-3">
-                  <For each={rest()}>
-                    {(entry, i) => {
-                      const e = entry as {
-                        name: string;
-                        uid: string;
-                        wpm?: number;
-                        totalXp?: number;
-                        acc?: number;
-                        mode?: string;
-                        mode2?: string;
-                        language?: string;
-                        avatar?: string | null;
-                        discordId?: string;
-                        discordAvatar?: string;
-                      };
-                      const rowBadge = formatEntryBadge(e);
-                      const isMe = () => e.uid === getUserId();
-                      const idx = () =>
-                        "rank" in e
-                          ? (e as unknown as { rank: number }).rank
-                          : page() === 0
-                            ? i() + 3 + 1
-                            : page() * 50 + i() + 1;
-                      return (
-                        <a
-                          href={e.name ? `/profile/${e.name}` : e.uid ? `/profile/${e.uid}` : "#"}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class={cn(
-                            "animate-in fade-in slide-in-from-bottom-4 fill-mode-both flex flex-row items-center gap-4 rounded-2xl px-6 py-4 transition-all duration-300 hover:scale-[1.01] hover:-translate-y-0.5",
-                            isMe()
-                              ? "border-2 border-main bg-gradient-to-r from-main/20 to-main/5 shadow-[0_0_20px_-5px_rgba(255,90,31,0.3)]"
-                              : "border border-sub-alt bg-sub-alt/25 hover:border-sub hover:bg-sub-alt/40 hover:shadow-md cursor-pointer",
-                          )}
-                          style={{ "animation-delay": `${(i() % 10) * 50}ms` }}
-                        >
-                          <div class="flex w-12 items-center justify-center">
-                            <span
+                {/* Unified Modern Ranking Table (#4+) */}
+                <Show when={rest().length > 0}>
+                  <div class="overflow-hidden rounded-2xl border border-sub/20 bg-bg shadow-xs">
+                    <div class="hidden sm:grid grid-cols-12 items-center border-b border-sub/15 bg-sub-alt/50 px-5 py-3 text-[11px] font-black tracking-wider text-sub uppercase">
+                      <div class="col-span-1">O&apos;rin</div>
+                      <div class="col-span-5">Ishtirokchi</div>
+                      <div class="col-span-2 text-center">Rejim / Til</div>
+                      <div class="col-span-2 text-right">Aniqlik</div>
+                      <div class="col-span-2 text-right">
+                        {"totalXp" in (rest()[0] as object) ? "Tajriba" : "Tezlik"}
+                      </div>
+                    </div>
+
+                    <div class="divide-y divide-sub/10">
+                      <For each={rest()}>
+                        {(entry, i) => {
+                          const e = entry as {
+                            name: string;
+                            uid: string;
+                            wpm?: number;
+                            totalXp?: number;
+                            acc?: number;
+                            mode?: string;
+                            mode2?: string;
+                            language?: string;
+                            avatar?: string | null;
+                            discordId?: string;
+                            discordAvatar?: string;
+                          };
+                          const rowBadge = formatEntryBadge(e);
+                          const isMe = () => e.uid === getUserId();
+                          const idx = () =>
+                            "rank" in e
+                              ? (e as unknown as { rank: number }).rank
+                              : page() === 0
+                                ? i() + 4
+                                : page() * 50 + i() + 1;
+                          const rowHasPhoto = () =>
+                            isRealImageUrl(e.avatar) ||
+                            Boolean(e.discordId && e.discordAvatar);
+
+                          return (
+                            <a
+                              href={e.name ? `/profile/${e.name}` : e.uid ? `/profile/${e.uid}` : "#"}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               class={cn(
-                                "text-xl font-black italic tracking-tighter",
-                                isMe() ? "text-main" : "text-sub",
+                                "grid grid-cols-12 items-center gap-2 px-4 sm:px-5 py-3.5 transition-colors hover:bg-main/[0.04]",
+                                isMe() ? "bg-main/10" : "",
                               )}
                             >
-                              #{idx()}
-                            </span>
-                          </div>
-                          
-                          <div class="flex flex-1 items-center gap-3">
-                            <div class="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-full bg-sub-alt flex items-center justify-center overflow-hidden border border-sub-alt/60">
-                              <Show
-                                when={e.avatar ?? e.discordAvatar}
-                                fallback={
-                                  <span class="text-xs font-black text-text uppercase select-none">
-                                    {e.name?.[0] ?? "U"}
-                                  </span>
-                                }
-                              >
-                                <DiscordAvatar
-                                  discordId={e.discordId}
-                                  discordAvatar={e.discordAvatar}
-                                  avatar={e.avatar}
-                                  size={64}
-                                  class="h-full w-full object-cover text-3xl sm:text-4xl"
-                                />
-                              </Show>
-                            </div>
-                            <User
-                              user={e as unknown as Parameters<typeof User>[0]["user"]}
-                              avatarFallback="user-circle"
-                              avatarColor={isMe() ? "text" : "sub"}
-                              flagsColor="sub"
-                              class="text-base font-bold"
-                              linkToProfile={false}
-                              showAvatar={false}
-                            />
-                            <div class="flex items-center gap-1 rounded-full bg-sub-alt/50 border border-sub-alt/80 px-2 py-0.5 text-[11px] font-black text-sub">
-                              <i class="fas fa-shield-alt text-[9px] text-sub"></i>
-                              <span>Lv {getUserLevel(e)}</span>
-                            </div>
-                            <Show when={isMe()}>
-                              <span class="rounded-lg bg-main/20 px-2.5 py-0.5 text-[10px] font-black text-main uppercase tracking-widest">
-                                Siz
-                              </span>
-                            </Show>
-                          </div>
-                          
-                          <div class="flex items-center justify-end gap-6 sm:gap-12">
-                            <Show when={rowBadge}>
-                              <span class="hidden md:inline-flex rounded-full bg-sub-alt/50 border border-sub-alt/80 px-2.5 py-1 text-[11px] font-bold text-sub">
-                                {rowBadge}
-                              </span>
-                            </Show>
-                            <Show when={e.acc}>
-                              <div class="hidden sm:flex flex-col items-end">
-                                <span class="text-xs font-semibold text-sub uppercase tracking-wider">Aniqlik</span>
-                                <span class="text-sm font-bold text-text">{e.acc}%</span>
+                              <div class="col-span-2 sm:col-span-1 font-mono text-sm sm:text-base font-black text-sub">
+                                <span class={isMe() ? "text-main" : ""}>#{idx()}</span>
                               </div>
-                            </Show>
-                            <div class="flex flex-col items-end">
-                              <span class="text-xs font-semibold text-sub uppercase tracking-wider">
-                                {"totalXp" in entry ? "Tajriba" : "Tezlik"}
-                              </span>
-                              <div class="flex items-center gap-1.5">
-                                <i class="fas fa-star text-amber-400 text-sm"></i>
-                                <span
-                                  class={cn(
-                                    "text-xl sm:text-2xl font-black tracking-tight",
-                                    isMe() ? "text-main drop-shadow-md" : "text-text",
-                                  )}
-                                >
+
+                              <div class="col-span-6 sm:col-span-5 flex items-center gap-3 min-w-0">
+                                <div class="h-10 w-10 shrink-0 rounded-full overflow-hidden border border-sub/20">
+                                  <Show
+                                    when={rowHasPhoto()}
+                                    fallback={
+                                      <div
+                                        class={cn(
+                                          "flex h-full w-full items-center justify-center bg-gradient-to-br text-sm font-black text-white uppercase",
+                                          getAvatarGradient(e.name ?? "U"),
+                                        )}
+                                      >
+                                        {(e.name ?? "U")[0]}
+                                      </div>
+                                    }
+                                  >
+                                    <DiscordAvatar
+                                      discordId={e.discordId}
+                                      discordAvatar={e.discordAvatar}
+                                      avatar={e.avatar}
+                                      size={64}
+                                      class="h-full w-full object-cover"
+                                    />
+                                  </Show>
+                                </div>
+
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+                                  <span class="truncate text-sm font-bold text-text">
+                                    {e.name ?? "Foydalanuvchi"}
+                                  </span>
+                                  <div class="flex items-center gap-1.5">
+                                    <span class="rounded-md bg-sub-alt px-2 py-0.5 font-mono text-[10px] font-bold text-sub">
+                                      Lv {getUserLevel(e)}
+                                    </span>
+                                    <Show when={isMe()}>
+                                      <span class="rounded-md bg-main px-2 py-0.5 text-[10px] font-black text-bg uppercase">
+                                        Siz
+                                      </span>
+                                    </Show>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div class="hidden sm:flex col-span-2 justify-center">
+                                <Show when={rowBadge} fallback={<span class="text-xs text-sub">—</span>}>
+                                  <span class="rounded-lg bg-sub-alt border border-sub/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-sub">
+                                    {rowBadge}
+                                  </span>
+                                </Show>
+                              </div>
+
+                              <div class="hidden sm:block col-span-2 text-right font-mono text-sm font-bold text-text">
+                                {typeof e.acc === "number" ? `${e.acc}%` : "—"}
+                              </div>
+
+                              <div class="col-span-4 sm:col-span-2 text-right font-mono tabular-nums">
+                                <span class="text-base sm:text-lg font-black text-text">
                                   {"totalXp" in entry
-                                    ? `${(entry as { totalXp: number }).totalXp} XP`
-                                    : `${(entry as { wpm: number }).wpm} WPM`}
+                                    ? `${(entry as { totalXp: number }).totalXp}`
+                                    : `${(entry as { wpm: number }).wpm}`}
+                                </span>
+                                <span class="ml-1 text-[11px] font-bold text-main">
+                                  {"totalXp" in entry ? "XP" : "WPM"}
                                 </span>
                               </div>
-                            </div>
-                          </div>
-                        </a>
-                      );
-                    }}
-                  </For>
-                </div>
+                            </a>
+                          );
+                        }}
+                      </For>
+                    </div>
+                  </div>
+                </Show>
 
                 {/* Current user fixed card at bottom if not in current page list */}
                 <Show
