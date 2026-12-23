@@ -161,11 +161,51 @@ const AdminSettingsPage = lazy(() =>
 
 function RouteSkeleton(): JSXElement {
   return (
-    <div class="mx-auto my-12 flex max-w-md items-center justify-center gap-3 rounded-2xl border border-sub/20 bg-sub-alt/40 px-5 py-4 text-sm font-bold text-sub">
-      <span class="h-2.5 w-2.5 rounded-full bg-main animate-ping"></span>
-      <span>Yuklanmoqda...</span>
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-8 animate-pulse">
+      <div class="h-10 w-56 rounded-2xl bg-sub-alt/70"></div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="h-36 rounded-2xl bg-sub-alt/60"></div>
+        <div class="h-36 rounded-2xl bg-sub-alt/75"></div>
+        <div class="h-36 rounded-2xl bg-sub-alt/60"></div>
+      </div>
+      <div class="h-56 w-full rounded-3xl bg-sub-alt/50"></div>
     </div>
   );
+}
+
+let prefetched = false;
+function scheduleIdlePrefetch(): void {
+  if (prefetched || typeof window === "undefined") return;
+  prefetched = true;
+
+  const run = (): void => {
+    if (window.location.pathname.startsWith("/boshqaruv-paneli-x9")) {
+      void AdminDashboardPage.preload();
+      void AdminUsersPage.preload();
+      void AdminAnalyticsPage.preload();
+      void AdminAdsPage.preload();
+      void AdminGamesPage.preload();
+      void AdminCodePage.preload();
+      void AdminCertificatesPage.preload();
+      void AdminContentPage.preload();
+      void AdminNotificationsPage.preload();
+      void AdminSettingsPage.preload();
+      return;
+    }
+    void LandingPage.preload();
+    void AcademyPage.preload();
+    void CodeTypingPage.preload();
+    void LeaderboardPage.preload();
+    void CertificatesPage.preload();
+    void AboutPage.preload();
+    void GamesPage.preload();
+  };
+
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(run, { timeout: 1500 });
+  } else {
+    setTimeout(run, 900);
+  }
 }
 
 function LazyRoute(props: { page: string; children: JSXElement }): JSXElement {
@@ -379,4 +419,5 @@ export function mountComponents(): void {
       console.error(`Failed to mount ${query}`, e);
     }
   }
+  scheduleIdlePrefetch();
 }
