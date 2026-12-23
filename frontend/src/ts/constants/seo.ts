@@ -12,7 +12,7 @@ export type SeoConfig = {
   jsonLd?: Record<string, unknown>[];
 };
 
-const BASE_URL = "https://typex.uz";
+const BASE_URL = "https://www.typex.uz";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/images/TypeXsocial.png`;
 
 function u(path: string): string {
@@ -365,8 +365,6 @@ function setCanonical(href: string): void {
 function setHreflang(canonical: string): void {
   const langs = [
     { hreflang: "uz", href: canonical },
-    { hreflang: "en", href: canonical.replace("typex.uz", "en.typex.uz") },
-    { hreflang: "ru", href: canonical.replace("typex.uz", "ru.typex.uz") },
     { hreflang: "x-default", href: canonical },
   ];
   for (const link of qsa('link[rel="alternate"][hreflang]')) {

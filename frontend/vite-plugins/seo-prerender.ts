@@ -15,7 +15,7 @@ type RouteMeta = {
 const ROUTES: RouteMeta[] = [
   {
     file: "landing.html",
-    url: "https://typex.uz/landing",
+    url: "https://www.typex.uz/landing",
     title: "TypeX.uz — Yozuv tezligi testi, 10 barmoq darslari, 3D o'yinlar va sertifikatlar",
     description:
       "O'zbek tilidagi eng zamonaviy yozuv tezligi platformasi: bepul WPM testi, 10 barmoq akademiyasi, 3D o'yinlar, 12 tilda kod yozish va QR-kodli WPM sertifikatlar.",
@@ -25,12 +25,12 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "TypeX.uz",
-      url: "https://typex.uz/",
+      url: "https://www.typex.uz/",
     },
   },
   {
     file: "test.html",
-    url: "https://typex.uz/test",
+    url: "https://www.typex.uz/test",
     title: "TypeX — Yozuv Tezligi Testi (WPM va Aniqlik)",
     description:
       "Bepul onlayn yozuv tezligi testi. O'zbek, ingliz va rus tillarida WPM va aniqlikni o'lchang, reytingga qo'shiling.",
@@ -40,14 +40,14 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "WebApplication",
       name: "TypeX Yozuv Tezligi Testi",
-      url: "https://typex.uz/test",
+      url: "https://www.typex.uz/test",
       applicationCategory: "EducationalApplication",
       operatingSystem: "All",
     },
   },
   {
     file: "academy.html",
-    url: "https://typex.uz/academy",
+    url: "https://www.typex.uz/academy",
     title: "TypeX — 10 Barmoq Darslari va Ko'r-Ko'rona Yozish Akademiyasi",
     description:
       "O'zbek, ingliz va rus tillarida bepul 10 barmoqda tez yozish darslari. Vizual klaviatura va barmoq rang ko'rsatkichlari bilan ko'r-ko'rona yozishni o'rganing.",
@@ -58,13 +58,13 @@ const ROUTES: RouteMeta[] = [
       "@type": "Course",
       name: "TypeX 10 Barmoq Yozish Akademiyasi",
       description: "Bepul 10 barmoq ko'r-ko'rona yozish kursi (O'zbek, Ingliz, Rus).",
-      provider: { "@type": "Organization", name: "TypeX.uz", url: "https://typex.uz" },
+      provider: { "@type": "Organization", name: "TypeX.uz", url: "https://www.typex.uz" },
       isAccessibleForFree: true,
     },
   },
   {
     file: "games.html",
-    url: "https://typex.uz/games",
+    url: "https://www.typex.uz/games",
     title: "TypeX — 3D Yozuv O'yinlari: Cyber Drift Poyga, Yovuz Matn va Meteorit 3D",
     description:
       "Three.js asosidagi 3D superkarlar poygasi, Yovuz Matn kosmik Boss jangi va Meteorit Yomg'iri 3D o'yinlari bilan yozish tezligingizni oshiring.",
@@ -74,14 +74,14 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "VideoGame",
       name: "TypeX 3D Yozuv O'yinlari",
-      url: "https://typex.uz/games",
+      url: "https://www.typex.uz/games",
       genre: ["Educational", "Racing", "Arcade"],
       gamePlatform: "Web Browser",
     },
   },
   {
     file: "certificates.html",
-    url: "https://typex.uz/certificates",
+    url: "https://www.typex.uz/certificates",
     title: "TypeX — Rasmiy QR-kodli WPM Sertifikat Imtihoni",
     description:
       "2 bosqichli rasmiy typing imtihonini topshiring (30+ WPM, 900+ ball) va HR hamda ish beruvchilar tekshira oladigan QR-kodli rasmiy WPM sertifikatini yuklab oling.",
@@ -92,12 +92,12 @@ const ROUTES: RouteMeta[] = [
       "@type": "EducationalOccupationalCredential",
       name: "TypeX Rasmiy WPM Tezlik Sertifikati",
       credentialCategory: "certificate",
-      recognizedBy: { "@type": "Organization", name: "TypeX.uz", url: "https://typex.uz" },
+      recognizedBy: { "@type": "Organization", name: "TypeX.uz", url: "https://www.typex.uz" },
     },
   },
   {
     file: "code.html",
-    url: "https://typex.uz/code",
+    url: "https://www.typex.uz/code",
     title: "TypeX — Code Typing Studio (HTML, CSS, JS, TS, Python, SQL... 12 ta til)",
     description:
       "Dasturchilar uchun kod yozish trenajori: HTML5 va CSS3 (jonli natija bilan), JavaScript, TypeScript, Python, SQL, C++, C#, Java, Go, Rust va PHP.",
@@ -107,14 +107,14 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "TypeX Code Typing Studio",
-      url: "https://typex.uz/code",
+      url: "https://www.typex.uz/code",
       applicationCategory: "DeveloperApplication",
       operatingSystem: "All",
     },
   },
   {
     file: "leaderboards.html",
-    url: "https://typex.uz/leaderboards",
+    url: "https://www.typex.uz/leaderboards",
     title: "TypeX — O'zbekiston Umumiy WPM Reytingi (Leaderboard)",
     description:
       "O'zbekiston bo'ylab eng tez yozuvchilar jadvali. Natijangizni solishtiring va TOP-10 talikka kiring.",
@@ -124,12 +124,12 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "CollectionPage",
       name: "TypeX WPM Reytingi",
-      url: "https://typex.uz/leaderboards",
+      url: "https://www.typex.uz/leaderboards",
     },
   },
   {
     file: "about.html",
-    url: "https://typex.uz/about",
+    url: "https://www.typex.uz/about",
     title: "TypeX — Loyiha Haqida va Imkoniyatlar",
     description:
       "TypeX.uz — O'zbekistondagi birinchi raqamli yozuv tezligi, 10 barmoq darslari, 3D o'yinlar va sertifikat platformasi haqida.",
@@ -139,7 +139,7 @@ const ROUTES: RouteMeta[] = [
       "@context": "https://schema.org",
       "@type": "AboutPage",
       name: "TypeX.uz Haqida",
-      url: "https://typex.uz/about",
+      url: "https://www.typex.uz/about",
     },
   },
 ];

@@ -6,4 +6,4 @@ Disallow: /boshqaruv-paneli-x9
 Disallow: /profile
 Disallow: /onboarding
 
-Sitemap: https://typex.uz/sitemap.xml
+Sitemap: https://www.typex.uz/sitemap.xml
