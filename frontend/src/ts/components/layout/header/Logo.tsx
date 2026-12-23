@@ -12,7 +12,7 @@ export function Logo(): JSXElement {
     <a
       href="/"
       aria-label="TypeX Home"
-      class="group flex items-center transition-transform duration-300 hover:scale-[1.02]"
+      class="group flex shrink-0 items-center transition-transform duration-200 hover:scale-[1.03] focus:outline-none"
       router-link
       data-ui-element="logo"
       onClick={() => {
@@ -21,10 +21,11 @@ export function Logo(): JSXElement {
     >
       <img
         src={isDark() ? "/images/logo2.png" : "/images/logo.png"}
-        alt="TypeX Logo" width="400" height="105"
-        class="h-12 w-auto object-contain sm:h-16 md:h-20"
+        alt="TypeX Logo"
+        width="400"
+        height="105"
+        class="h-10 w-auto shrink-0 object-contain sm:h-12 md:h-14"
       />
     </a>
   );
 }
-

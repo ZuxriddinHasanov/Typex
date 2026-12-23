@@ -11,13 +11,13 @@ export function Header(): JSXElement {
     <Show when={!getActivePage().startsWith("admin")}>
       <div
         class={cn(
-          "sticky top-0 z-50 w-full border-b border-sub/10 bg-bg/90 backdrop-blur-xl transition-all duration-300",
+          "w-full border-b border-sub/15 bg-bg/85 backdrop-blur-xl shadow-xs transition-all duration-300",
           getIsTestActive() || getIsScreenshotting()
             ? "pointer-events-none -translate-y-full opacity-0"
             : "opacity-100",
         )}
       >
-        <header class="mx-auto flex w-full max-w-[1300px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 sm:py-3">
+        <header class="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3">
           <Logo />
           <Nav />
         </header>

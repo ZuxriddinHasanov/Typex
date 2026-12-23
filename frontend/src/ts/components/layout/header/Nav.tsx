@@ -21,10 +21,10 @@ const NAV_LINKS = [
 
 const navItemClass = (page: string) =>
   cn(
-    "whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-bold transition-all duration-200 focus:outline-none",
+    "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12.5px] xl:text-[13px] font-bold transition-all duration-200 focus:outline-none",
     getActivePage() === page
-      ? "bg-main/15 text-main!"
-      : "text-sub hover:bg-sub-alt/80 hover:text-text!",
+      ? "bg-main text-bg! shadow-sm shadow-main/25"
+      : "text-sub hover:bg-bg hover:text-text! hover:shadow-xs",
   );
 
 export function Nav(): JSXElement {
@@ -56,25 +56,29 @@ export function Nav(): JSXElement {
   return (
     <div class="relative flex items-center">
       {/* Desktop Navigation */}
-      <nav class="hidden items-center gap-1 lg:flex">
-        <For each={NAV_LINKS}>
-          {(item) => (
-            <a
-              href={item.href}
-              class={navItemClass(item.page)}
-              router-link
-              data-nav-item={item.page}
-            >
-              <Fa icon={item.icon} class="mr-2" />
-              {item.label}
-            </a>
-          )}
-        </For>
+      <nav class="hidden items-center gap-2 lg:flex">
+        <div class="flex items-center gap-0.5 rounded-full border border-sub/15 bg-sub-alt/55 p-1">
+          <For each={NAV_LINKS}>
+            {(item) => (
+              <a
+                href={item.href}
+                class={navItemClass(item.page)}
+                router-link
+                data-nav-item={item.page}
+              >
+                <Fa icon={item.icon} />
+                <span>{item.label}</span>
+              </a>
+            )}
+          </For>
+        </div>
+
+        <div class="mx-1 h-6 w-[1px] bg-sub/20"></div>
 
         <button
           type="button"
           onClick={toggleTheme}
-          class="ml-1.5 flex h-9 w-9 items-center justify-center rounded-full bg-transparent! text-sub transition-colors hover:bg-sub-alt! hover:text-text!"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-sub/15 bg-sub-alt/50 text-sub transition-all hover:border-main/40 hover:bg-main/10 hover:text-main"
           aria-label="Mavzuni o'zgartirish"
         >
           <Fa icon={getConfig.theme === "typeuz" ? "fa-sun" : "fa-moon"} />
@@ -83,7 +87,7 @@ export function Nav(): JSXElement {
         <button
           type="button"
           onClick={() => showModal("GlobalFeedback")}
-          class="flex h-9 w-9 items-center justify-center rounded-full bg-transparent! text-sub transition-colors hover:bg-sub-alt! hover:text-text!"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-sub/15 bg-sub-alt/50 text-sub transition-all hover:border-main/40 hover:bg-main/10 hover:text-main"
           aria-label="Fikr bildirish"
           title="Fikr bildirish / Shikoyat"
         >
@@ -93,7 +97,7 @@ export function Nav(): JSXElement {
         <button
           type="button"
           onClick={cycleLanguage}
-          class="flex h-9 items-center justify-center rounded-full bg-transparent! px-3 text-xs font-extrabold text-sub uppercase transition-colors hover:bg-sub-alt! hover:text-text!"
+          class="flex h-9 items-center justify-center rounded-full border border-sub/15 bg-sub-alt/50 px-3 text-xs font-extrabold text-text uppercase transition-all hover:border-main/40 hover:bg-main/10 hover:text-main"
           aria-label="Test tilini o'zgartirish"
         >
           {langCode()}
@@ -104,7 +108,7 @@ export function Nav(): JSXElement {
           fallback={
             <a
               href="/login"
-              class="ml-2 rounded-full bg-main px-5 py-2 text-sm font-bold text-bg shadow-sm transition-all hover:opacity-90"
+              class="ml-1 rounded-full bg-main px-5 py-2 text-sm font-black text-bg! shadow-md shadow-main/20 transition-all hover:-translate-y-0.5 hover:opacity-95"
               router-link
               data-nav-item="login"
             >
@@ -115,10 +119,10 @@ export function Nav(): JSXElement {
           <a
             href="/account"
             class={cn(
-              "ml-2 flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold transition-all",
+              "ml-1 flex items-center gap-2 rounded-full px-5 py-2 text-sm font-black transition-all hover:-translate-y-0.5",
               getActivePage() === "account"
-                ? "bg-main text-bg shadow-sm"
-                : "bg-sub-alt text-text hover:bg-main/15 hover:text-main",
+                ? "bg-main text-bg! shadow-md shadow-main/20"
+                : "border border-sub/20 bg-sub-alt text-text! hover:border-main/50 hover:bg-main/10 hover:text-main!",
             )}
             router-link
           >
