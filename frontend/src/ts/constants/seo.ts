@@ -176,7 +176,7 @@ export const seoConfig: Record<string, SeoConfig> = {
   certificates: {
     title: "TypeX — Rasmiy QR-kodli WPM Sertifikat Imtihoni",
     description:
-      "2 bosqichli rasmiy typing imtihonidan o'ting (30+ WPM, 900+ ball) va HR hamda IT kompaniyalar uchun QR-kod bilan tasdiqlangan rasmiy WPM sertifikatini bepul oling.",
+      "2 bosqichli rasmiy typing imtihonidan o'ting (55+ WPM, 940+ ball) va HR hamda IT kompaniyalar uchun QR-kod bilan tasdiqlangan rasmiy WPM sertifikatini oling.",
     canonical: u("/certificates"),
     jsonLd: [
       {

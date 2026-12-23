@@ -84,7 +84,7 @@ const ROUTES: RouteMeta[] = [
     url: "https://www.typex.uz/certificates",
     title: "TypeX — Rasmiy QR-kodli WPM Sertifikat Imtihoni",
     description:
-      "2 bosqichli rasmiy typing imtihonini topshiring (30+ WPM, 900+ ball) va HR hamda ish beruvchilar tekshira oladigan QR-kodli rasmiy WPM sertifikatini yuklab oling.",
+      "2 bosqichli rasmiy typing imtihonini topshiring (55+ WPM, 940+ ball) va HR hamda ish beruvchilar tekshira oladigan QR-kodli rasmiy WPM sertifikatini yuklab oling.",
     keywords: "wpm sertifikat, tez yozish sertifikati, typing certificate uzbek, qr sertifikat",
     noscriptHtml: `<h1>Rasmiy QR-kodli WPM Sertifikatlar — TypeX</h1><p>2 bosqichli imtihondan o'ting va typex.uz/verify orqali haqiqiyligi tekshiriladigan rasmiy WPM sertifikatiga ega bo'ling.</p>`,
     jsonLd: {

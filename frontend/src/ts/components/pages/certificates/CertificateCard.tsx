@@ -38,8 +38,8 @@ function formatModeLabel(mode: string, mode2: string): string {
 export function computeTierLabel(wpm: number): string {
   if (wpm >= 110) return "Grandmaster";
   if (wpm >= 85) return "Professional";
-  if (wpm >= 60) return "Advanced";
-  if (wpm >= 40) return "Intermediate";
+  if (wpm >= 70) return "Advanced";
+  if (wpm >= 55) return "Certified";
   return "Standard";
 }
 
@@ -546,37 +546,29 @@ export async function downloadCertificatePng(
   // Center Gold Scalloped Seal
   drawScallopedSeal(ctx, width / 2 - 40, 1142, darkLogo);
 
-  // Right: Cursive Handwritten Signature + Vertical Divider + Orange Framed QR
+  // Right: Official Digital Verification Seal (no fake handwritten signature) + Vertical Divider + Orange Framed QR
   ctx.save();
-  ctx.strokeStyle = "#0f172a";
-  ctx.lineWidth = 4;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
+  ctx.fillStyle = "#ecfdf5";
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(1235, 1120);
-  ctx.bezierCurveTo(1250, 1040, 1345, 1020, 1320, 1090);
-  ctx.bezierCurveTo(1295, 1150, 1245, 1125, 1315, 1080);
-  ctx.bezierCurveTo(1360, 1055, 1365, 1095, 1345, 1110);
-  ctx.bezierCurveTo(1375, 1070, 1405, 1085, 1390, 1110);
-  ctx.bezierCurveTo(1415, 1060, 1445, 1025, 1430, 1120);
-  ctx.bezierCurveTo(1405, 1160, 1465, 1080, 1490, 1085);
+  ctx.roundRect(1206, 1054, 304, 66, 14);
+  ctx.fill();
   ctx.stroke();
 
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(1210, 1138);
-  ctx.lineTo(1505, 1138);
-  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#047857";
+  ctx.font = "900 20px system-ui, -apple-system, sans-serif";
+  ctx.fillText("✓ RAQAMLI TASDIQLANGAN", 1358, 1094);
   ctx.restore();
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#0f172a";
   ctx.font = "900 24px system-ui, -apple-system, sans-serif";
-  ctx.fillText("TypeX Akademiyasi", 1358, 1176);
+  ctx.fillText("TypeX.uz Akademiyasi", 1358, 1166);
   ctx.fillStyle = "#64748b";
-  ctx.font = "600 20px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Bosh menejer", 1358, 1208);
+  ctx.font = "600 19px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Rasmiy attestatsiya kengashi", 1358, 1198);
 
   // Orange vertical separator
   ctx.strokeStyle = "rgba(249, 115, 22, 0.45)";
@@ -918,24 +910,25 @@ export function CertificateCard(props: { cert: CertificateInfo }): JSXElement {
             </div>
           </div>
 
-          {/* Right: Signature + Orange Divider + QR */}
+          {/* Right: Official Digital Seal (no fake signature) + Orange Divider + QR */}
           <div class="flex items-center gap-5">
             <div class="flex flex-col items-center text-center">
-              <svg viewBox="0 0 180 56" class="h-11 w-36 text-slate-900">
-                <path
-                  d="M 16 44 C 24 12 68 8 56 34 C 44 54 22 46 58 28 C 82 18 82 36 70 42 C 88 24 102 30 94 42 C 108 20 124 8 118 46 C 110 56 138 24 156 26"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.4"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-              <div class="w-36 border-t border-slate-500 pt-1.5 text-xs font-black text-slate-900">
-                TypeX Akademiyasi
+              <div
+                class="inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-[11px] font-black tracking-wide uppercase"
+                style={{
+                  "border-color": "#10b981",
+                  "background-color": "#ecfdf5",
+                  color: "#047857",
+                }}
+              >
+                <span>✓</span>
+                <span>Raqamli tasdiqlangan</span>
+              </div>
+              <div class="mt-2.5 text-xs font-black text-slate-900">
+                TypeX.uz Akademiyasi
               </div>
               <div class="text-[11px] font-semibold text-slate-500">
-                Bosh menejer
+                Rasmiy attestatsiya kengashi
               </div>
             </div>
 

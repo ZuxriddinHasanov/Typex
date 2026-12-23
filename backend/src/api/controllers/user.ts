@@ -1987,8 +1987,8 @@ type CertificateRow = {
 function getCertificateTier(wpm: number): string {
   if (wpm >= 110) return "Grandmaster";
   if (wpm >= 85) return "Professional";
-  if (wpm >= 60) return "Advanced";
-  if (wpm >= 40) return "Intermediate";
+  if (wpm >= 70) return "Advanced";
+  if (wpm >= 55) return "Certified";
   return "Standard";
 }
 
@@ -2150,15 +2150,15 @@ export async function issueCertificate(
   if (!chosen) {
     throw new TypeUZError(
       400,
-      "Sertifikat olish uchun kamida 90% (900+ ball) aniqlik bilan rasmiy imtihondan o'ting",
+      "Sertifikat olish uchun kamida 94% (940+ ball) aniqlik va 55+ WPM bilan rasmiy imtihondan o'ting",
     );
   }
 
   const score = Math.min(1000, Math.round(chosen.acc * 10));
-  if (score < 900 || chosen.wpm < 30) {
+  if (score < 940 || chosen.wpm < 55) {
     throw new TypeUZError(
       400,
-      `Natija: ${Math.round(chosen.wpm)} WPM, ${score}/1000 ball. Sertifikat uchun kamida 30 WPM va 900/1000 ball talab etiladi`,
+      `Natija: ${Math.round(chosen.wpm)} WPM, ${score}/1000 ball. Sertifikat uchun kamida 55 WPM va 940/1000 ball talab etiladi`,
     );
   }
 
@@ -2286,12 +2286,12 @@ export async function submitCertificateExam(
       ? Math.round(Math.max(0, Math.min(100, body.consistency)) * 100) / 100
       : null;
 
-  const passed = score >= 900 && acc >= 90 && finalWpm >= 30;
+  const passed = score >= 940 && acc >= 94 && finalWpm >= 55;
   let failReason: string | null = null;
-  if (score < 900 || acc < 90) {
-    failReason = `Ball yetarli emas: ${score}/1000 (${acc.toFixed(1)}%). Kamida 900/1000 ball kerak.`;
-  } else if (finalWpm < 30) {
-    failReason = `Tezlik yetarli emas: ${Math.round(finalWpm)} WPM. Kamida 30 WPM talab etiladi.`;
+  if (score < 940 || acc < 94) {
+    failReason = `Ball yetarli emas: ${score}/1000 (${acc.toFixed(1)}%). Kamida 940/1000 ball (94% aniqlik) kerak.`;
+  } else if (finalWpm < 55) {
+    failReason = `Tezlik yetarli emas: ${Math.round(finalWpm)} WPM. Kamida 55 WPM talab etiladi.`;
   }
 
   const tier = getCertificateTier(finalWpm);
@@ -2325,7 +2325,7 @@ export async function submitCertificateExam(
   if (!passed || !certId) {
     throw new TypeUZError(
       400,
-      failReason ?? "Sertifikat shartlari bajarilmadi (30+ WPM va 900+ ball).",
+      failReason ?? "Sertifikat shartlari bajarilmadi (55+ WPM va 940+ ball).",
     );
   }
 

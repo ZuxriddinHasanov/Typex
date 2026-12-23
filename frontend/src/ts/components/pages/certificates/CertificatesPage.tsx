@@ -41,8 +41,8 @@ import {
 
 const STAGE_1_SEC = 25;
 const STAGE_2_SEC = 35;
-const PASSING_SCORE = 900; // 900 / 1000 = 90.0%
-const PASSING_WPM = 30; // Minimum 30 WPM required
+const PASSING_SCORE = 940; // 940 / 1000 = 94.0%
+const PASSING_WPM = 55; // Minimum 55 WPM required
 
 type WordToken = {
   word: string;
@@ -429,7 +429,7 @@ export function CertificatesPage(): JSXElement {
       } else {
         const msg =
           (res.body as { message?: string } | undefined)?.message ??
-          "Sertifikat shartlari bajarilmadi (30+ WPM va 900+ ball)";
+          "Sertifikat shartlari bajarilmadi (55+ WPM va 940+ ball)";
         playFailTone(effVol);
         setExamFailResult({
           score,
@@ -450,9 +450,9 @@ export function CertificatesPage(): JSXElement {
         total,
         reason:
           score < PASSING_SCORE
-            ? `Ball yetarli emas: ${score}/1000 (Min 900/1000).`
+            ? `Ball yetarli emas: ${score}/1000 (Min 940/1000 · 94%).`
             : wpm < PASSING_WPM
-              ? `Tezlik yetarli emas: ${wpm} WPM (Min 30 WPM).`
+              ? `Tezlik yetarli emas: ${wpm} WPM (Min 55 WPM).`
               : "Server bilan ulanishda xatolik",
       });
     } finally {
@@ -579,15 +579,15 @@ export function CertificatesPage(): JSXElement {
                 </div>
               </div>
               <div class="rounded-2xl border border-sub/15 bg-bg p-4 text-center shadow-xs">
-                <div class="text-lg font-black text-main">30+ WPM</div>
+                <div class="text-lg font-black text-main">55+ WPM</div>
                 <div class="mt-0.5 text-[11px] font-semibold text-sub">
                   Minimal tezlik
                 </div>
               </div>
               <div class="rounded-2xl border border-sub/15 bg-bg p-4 text-center shadow-xs">
-                <div class="text-lg font-black text-emerald-600">900+ / 1000</div>
+                <div class="text-lg font-black text-emerald-600">940+ / 1000</div>
                 <div class="mt-0.5 text-[11px] font-semibold text-sub">
-                  Minimal ball (90%)
+                  Minimal ball (94%)
                 </div>
               </div>
             </div>
@@ -1118,7 +1118,7 @@ export function CertificatesPage(): JSXElement {
                 <span class="text-rose-500">
                   Xato: {combinedTotals().errors}
                 </span>
-                <span>Minimal talab: 30+ WPM &amp; 900+ ball</span>
+                <span>Minimal talab: 55+ WPM &amp; 940+ ball (94%)</span>
               </div>
             </main>
           </Show>
