@@ -75,27 +75,41 @@ const DEFAULT_GAMES = [
 
 const HEART_PRESETS: Record<
   Difficulty,
-  { hearts: number; chargeMs: number; meteorSpeed: number; meteorInterval: number; label: string }
+  {
+    hearts: number;
+    chargeMs: number;
+    meteorSpeed: number;
+    meteorInterval: number;
+    meteorMaxActive: number;
+    meteorWaveSize: number;
+    label: string;
+  }
 > = {
   easy: {
     hearts: 6,
     chargeMs: 15000,
-    meteorSpeed: 0.78,
-    meteorInterval: 2.3,
+    meteorSpeed: 0.42,
+    meteorInterval: 3.4,
+    meteorMaxActive: 2,
+    meteorWaveSize: 10,
     label: "Oson",
   },
   normal: {
     hearts: 5,
-    chargeMs: 10500,
-    meteorSpeed: 1.05,
-    meteorInterval: 1.8,
+    chargeMs: 11000,
+    meteorSpeed: 0.56,
+    meteorInterval: 2.6,
+    meteorMaxActive: 3,
+    meteorWaveSize: 12,
     label: "O'rta",
   },
   hard: {
-    hearts: 3,
-    chargeMs: 7500,
-    meteorSpeed: 1.38,
-    meteorInterval: 1.35,
+    hearts: 4,
+    chargeMs: 8000,
+    meteorSpeed: 0.78,
+    meteorInterval: 1.9,
+    meteorMaxActive: 4,
+    meteorWaveSize: 15,
     label: "Qiyin",
   },
 };
@@ -277,17 +291,38 @@ export function GamesPage(): JSXElement {
     }, 60);
   };
 
+  let cataclysmTimer = 0;
+  const clearMeteorLossTimer = () => window.clearTimeout(cataclysmTimer);
+  const showMeteorLossOverlay = (snapScore: number, snapDestroyed: number) => {
+    window.clearTimeout(cataclysmTimer);
+    cataclysmTimer = window.setTimeout(
+      () =>
+        setMeteorOutcome({
+          won: false,
+          score: snapScore,
+          destroyed: snapDestroyed,
+        }),
+      950,
+    );
+  };
+
   const resetMeteorGame = () => {
+    clearMeteorLossTimer();
     const preset = HEART_PRESETS[difficulty()];
-    const words = METEOR_WORDS[lang()];
+    const waveWords = METEOR_WORDS[lang()].slice(0, preset.meteorWaveSize);
     setMaxHearts(preset.hearts);
     setMeteorHearts(preset.hearts);
     setMeteorScore(0);
     setMeteorDestroyed(0);
-    setMeteorTotalWave(words.length);
+    setMeteorTotalWave(waveWords.length);
     setMeteorCombo(0);
     setMeteorOutcome(null);
-    meteorScene?.startWave(words, preset.meteorSpeed, preset.meteorInterval);
+    meteorScene?.startWave(
+      waveWords,
+      preset.meteorSpeed,
+      preset.meteorInterval,
+      preset.meteorMaxActive,
+    );
     window.setTimeout(() => {
       if (meteorInputRef) {
         meteorInputRef.value = "";
@@ -342,28 +377,15 @@ export function GamesPage(): JSXElement {
     });
   });
 
-  let cataclysmTimer = 0;
-  const clearMeteorLossTimer = () => window.clearTimeout(cataclysmTimer);
-  const showMeteorLossOverlay = (snapScore: number, snapDestroyed: number) => {
-    window.clearTimeout(cataclysmTimer);
-    cataclysmTimer = window.setTimeout(
-      () =>
-        setMeteorOutcome({
-          won: false,
-          score: snapScore,
-          destroyed: snapDestroyed,
-        }),
-      950,
-    );
-  };
-
   // Mount Three.js Meteor Defense Scene
   createEffect(() => {
     if (getActivePage() !== "games" || activeGame() !== "meteor") return;
     if (!meteorContainerRef) return;
 
     const preset = untrack(() => HEART_PRESETS[difficulty()]);
-    const words = untrack(() => METEOR_WORDS[lang()]);
+    const allWords = untrack(() => METEOR_WORDS[lang()]);
+    const waveWords = allWords.slice(0, preset.meteorWaveSize);
+    untrack(() => setMeteorTotalWave(waveWords.length));
 
     const scene = new MeteorDefenseScene(
       meteorContainerRef,
@@ -397,7 +419,12 @@ export function GamesPage(): JSXElement {
       (items) => setMeteorAsteroids(items),
     );
     meteorScene = scene;
-    scene.startWave(words, preset.meteorSpeed, preset.meteorInterval);
+    scene.startWave(
+      waveWords,
+      preset.meteorSpeed,
+      preset.meteorInterval,
+      preset.meteorMaxActive,
+    );
 
     onCleanup(() => {
       clearMeteorLossTimer();

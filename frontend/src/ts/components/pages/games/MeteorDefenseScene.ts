@@ -83,8 +83,9 @@ export class MeteorDefenseScene {
   private debrisPool: DebrisParticle[] = [];
 
   private wordQueue: string[] = [];
-  private fallSpeed = 2.4;
-  private spawnInterval = 2200;
+  private fallSpeed = 0.55;
+  private spawnInterval = 2600;
+  private maxConcurrent = 3;
   private spawnTimer = 0;
   private active = true;
   private cataclysmActive = false;
@@ -436,10 +437,12 @@ export class MeteorDefenseScene {
     words: string[],
     fallSpeed: number,
     spawnIntervalInput: number,
+    maxConcurrent = 3,
   ): void {
     this.wordQueue = [...words];
     this.fallSpeed = fallSpeed;
-    // GamesPage passes seconds (e.g. 1.8); handle both seconds & ms safely
+    this.maxConcurrent = maxConcurrent;
+    // GamesPage passes seconds (e.g. 2.6); handle both seconds & ms safely
     this.spawnInterval =
       spawnIntervalInput > 20 ? spawnIntervalInput : spawnIntervalInput * 1000;
     this.spawnTimer = 0;
@@ -476,16 +479,22 @@ export class MeteorDefenseScene {
   }
 
   private spawnAsteroid(): void {
-    if (!this.active || this.wordQueue.length === 0) return;
+    if (
+      !this.active ||
+      this.wordQueue.length === 0 ||
+      this.asteroids.length >= this.maxConcurrent
+    ) {
+      return;
+    }
     const word = this.wordQueue.shift() ?? "kiber";
 
     const grp = new THREE.Group();
-    const radius = 0.55 + Math.min(0.45, word.length * 0.05);
+    const radius = 0.65 + Math.min(0.45, word.length * 0.05);
 
     const crustGeo = new THREE.IcosahedronGeometry(radius, 1);
     const pos = crustGeo.attributes["position"] as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
-      const jitter = 0.8 + ((i * 73) % 100) / 250;
+      const jitter = 0.78 + ((i * 73) % 100) / 260;
       pos.setXYZ(
         i,
         pos.getX(i) * jitter,
@@ -495,34 +504,36 @@ export class MeteorDefenseScene {
     }
     crustGeo.computeVertexNormals();
 
+    // Solid cratered volcanic rock body with molten magma glow inside!
     const crust = new THREE.Mesh(
       crustGeo,
       new THREE.MeshStandardMaterial({
-        color: 0x292524,
-        roughness: 0.9,
-        metalness: 0.15,
+        color: 0x3b2f2f,
+        emissive: 0x9a3412,
+        emissiveIntensity: 0.75,
+        roughness: 0.85,
+        metalness: 0.2,
         flatShading: true,
       }),
     );
     grp.add(crust);
 
-    // Molten Magma Core peeking through fractured stone
+    // Subtle Glowing Molten Lava Core inside craters (smaller than crust!)
     const coreMat = new THREE.MeshBasicMaterial({
       color: 0xf97316,
-      wireframe: true,
       transparent: true,
-      opacity: 0.85,
+      opacity: 0.9,
     });
     const core = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(radius * 1.03, 1),
+      new THREE.IcosahedronGeometry(radius * 0.82, 1),
       coreMat,
     );
     grp.add(core);
 
-    const startX = (Math.random() - 0.5) * 11.5;
-    const targetX = (Math.random() - 0.5) * 6.0;
+    const startX = (Math.random() - 0.5) * 10.5;
+    const targetX = (Math.random() - 0.5) * 5.5;
     const startY = 6.2;
-    const startZ = -1.6 + Math.random() * 2.0;
+    const startZ = -1.4 + Math.random() * 1.8;
     grp.position.set(startX, startY, startZ);
 
     const dir = new THREE.Vector3(targetX - startX, -3.2 - startY, -startZ)

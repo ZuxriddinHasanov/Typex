@@ -24,20 +24,17 @@ function createAsphaltTexture(): THREE.CanvasTexture {
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    // Rich dark wet asphalt base
-    ctx.fillStyle = "#101622";
+    ctx.fillStyle = "#111827";
     ctx.fillRect(0, 0, 512, 512);
 
-    // Asphalt micro-grain noise
     for (let i = 0; i < 6500; i++) {
       const x = Math.random() * 512;
       const y = Math.random() * 512;
-      const v = Math.floor(20 + Math.random() * 28);
+      const v = Math.floor(20 + Math.random() * 26);
       ctx.fillStyle = `rgb(${v},${v + 5},${v + 12})`;
       ctx.fillRect(x, y, 2, 2);
     }
 
-    // Center subtle oil sheen
     const grad = ctx.createLinearGradient(0, 0, 512, 0);
     grad.addColorStop(0, "rgba(0,0,0,0.35)");
     grad.addColorStop(0.25, "rgba(56,189,248,0.06)");
@@ -47,13 +44,13 @@ function createAsphaltTexture(): THREE.CanvasTexture {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Bright edge racing stripes
+    // Orange racing curbs
     ctx.fillStyle = "#f97316";
     ctx.fillRect(14, 0, 8, 512);
     ctx.fillRect(490, 0, 8, 512);
 
-    // Crisp dashed lane dividers (4 lanes)
-    ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+    // Crisp dashed lane dividers
+    ctx.fillStyle = "rgba(226, 232, 240, 0.78)";
     for (let y = 16; y < 512; y += 64) {
       ctx.fillRect(132, y, 6, 34);
       ctx.fillRect(253, y, 6, 34);
@@ -67,6 +64,26 @@ function createAsphaltTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function createTireTreadTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, 64, 128);
+    ctx.fillStyle = "#334155";
+    for (let y = 0; y < 128; y += 16) {
+      ctx.fillRect(6, y, 22, 7);
+      ctx.fillRect(36, y + 6, 22, 7);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 export class CyberRaceScene {
   private renderer: THREE.WebGLRenderer;
   private composer: EffectComposer;
@@ -74,9 +91,11 @@ export class CyberRaceScene {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private roadTex: THREE.CanvasTexture;
+  private tireTex: THREE.CanvasTexture;
 
   private playerCar: THREE.Group;
   private playerFlames: THREE.Mesh[] = [];
+  private allWheels: THREE.Group[] = [];
   private botCars: THREE.Group[] = [];
 
   private segments: THREE.Group[] = [];
@@ -108,10 +127,10 @@ export class CyberRaceScene {
     const height = Math.max(container.clientHeight, 260);
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x060914, 0.0115);
+    this.scene.fog = new THREE.FogExp2(0x060914, 0.011);
 
-    this.camera = new THREE.PerspectiveCamera(62, width / height, 0.1, 450);
-    this.camera.position.set(0, 2.35, 5.2);
+    this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 450);
+    this.camera.position.set(0, 2.35, 3.6);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -124,24 +143,22 @@ export class CyberRaceScene {
     container.innerHTML = "";
     container.appendChild(this.renderer.domElement);
 
-    // Post-processing HDR Bloom
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(width, height),
-      0.85,
-      0.42,
-      0.68,
+      0.8,
+      0.4,
+      0.7,
     );
     this.composer.addPass(this.bloomPass);
 
-    // Dramatic Night Horizon + Cyber Sunset Sky Dome
+    // Horizon Glow Sunset + Stars Sky Shader
     this.skyMaterial = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uSpeedRatio: { value: 0 },
       },
       vertexShader: `
         varying vec3 vWorldDir;
@@ -153,7 +170,6 @@ export class CyberRaceScene {
       `,
       fragmentShader: `
         uniform float uTime;
-        uniform float uSpeedRatio;
         varying vec3 vWorldDir;
 
         void main() {
@@ -165,14 +181,12 @@ export class CyberRaceScene {
           vec3 col = mix(horizon, mid, smoothstep(-0.02, 0.18, h));
           col = mix(col, zenith, smoothstep(0.14, 0.65, h));
 
-          // Distant Glowing Cyber Sun near -Z horizon
           vec3 sunDir = normalize(vec3(0.0, 0.12, -1.0));
           float sunDot = max(dot(normalize(vWorldDir), sunDir), 0.0);
           float sunDisc = smoothstep(0.9965, 0.9978, sunDot);
-          float sunHalo = pow(sunDot, 22.0) * 0.65;
-          col += vec3(1.0, 0.48, 0.14) * (sunDisc * 1.4 + sunHalo);
+          float sunHalo = pow(sunDot, 22.0) * 0.6;
+          col += vec3(1.0, 0.48, 0.14) * (sunDisc * 1.3 + sunHalo);
 
-          // Twinkling horizon stars
           float star = fract(sin(dot(floor(vWorldDir.xz * 260.0), vec2(12.9898, 78.233))) * 43758.5453);
           if (h > 0.18 && star > 0.993) {
             col += vec3(0.85, 0.92, 1.0) * (0.4 + 0.4 * sin(uTime * 2.5 + star * 20.0));
@@ -182,16 +196,14 @@ export class CyberRaceScene {
         }
       `,
     });
-    const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(260, 32, 24),
-      this.skyMaterial,
+    this.scene.add(
+      new THREE.Mesh(new THREE.SphereGeometry(260, 32, 24), this.skyMaterial),
     );
-    this.scene.add(skyDome);
 
     // Rich Lighting
-    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.3);
+    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 1.4);
     this.scene.add(hemi);
-    const keyLight = new THREE.DirectionalLight(0xfef3c7, 2.1);
+    const keyLight = new THREE.DirectionalLight(0xfef3c7, 2.2);
     keyLight.position.set(16, 28, 12);
     this.scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8);
@@ -200,6 +212,8 @@ export class CyberRaceScene {
 
     // Wet Asphalt Procedural Road + Ground Plane
     this.roadTex = createAsphaltTexture();
+    this.tireTex = createTireTreadTexture();
+
     const roadGeo = new THREE.PlaneGeometry(14.6, 260, 24, 60);
     roadGeo.rotateX(-Math.PI / 2);
     const roadMat = new THREE.MeshStandardMaterial({
@@ -211,7 +225,6 @@ export class CyberRaceScene {
     roadMesh.position.set(0, 0, -90);
     this.scene.add(roadMesh);
 
-    // Glowing Side Neon Curbs
     for (const side of [-1, 1]) {
       const rail = new THREE.Mesh(
         new THREE.BoxGeometry(0.24, 0.35, 260),
@@ -227,41 +240,37 @@ export class CyberRaceScene {
       this.scene.add(rail);
     }
 
-    // Highway Side Cyber Grid Terrain
-    const terrainMat = new THREE.MeshStandardMaterial({
-      color: 0x070c18,
-      roughness: 0.85,
-      metalness: 0.3,
-    });
     const terrain = new THREE.Mesh(
       new THREE.PlaneGeometry(360, 300),
-      terrainMat,
+      new THREE.MeshStandardMaterial({
+        color: 0x070c18,
+        roughness: 0.85,
+        metalness: 0.3,
+      }),
     );
     terrain.rotation.x = -Math.PI / 2;
     terrain.position.set(0, -0.04, -100);
     this.scene.add(terrain);
 
-    // Repeating Highway Metropolis + Light Towers (36 segments)
     for (let i = 0; i < 36; i++) {
       const seg = this.createTrackSegment(-i * 7.2);
       this.scene.add(seg);
       this.segments.push(seg);
     }
 
-    // Overhead Illuminated Cyber Gantries (every 36m)
     for (let i = 0; i < 7; i++) {
       const gantry = this.createHighwayGantry(-i * 38);
       this.scene.add(gantry);
       this.gantries.push(gantry);
     }
 
-    // Player TypeX GT Supercar (Compact & Sleek, Always Leading Ahead!)
-    this.playerCar = this.buildSupercar(0x2563eb, 0xf97316, true);
-    this.playerCar.scale.setScalar(0.6);
-    this.playerCar.position.set(0, 0, 1.0);
+    // Player GT Le Mans Prototype Supercar — clearly visible cleanly above typing box!
+    this.playerCar = this.buildRealisticRaceCar(0x2563eb, 0xf97316, true);
+    this.playerCar.scale.setScalar(0.68);
+    this.playerCar.position.set(0, 0, -3.6);
     this.scene.add(this.playerCar);
 
-    // 3 Rival AI Supercars
+    // 3 Rival AI Race Cars
     const botThemes: [number, number][] = [
       [0xe11d48, 0xfb7185],
       [0x059669, 0x34d399],
@@ -269,16 +278,16 @@ export class CyberRaceScene {
     ];
     const lanes = [-3.6, 3.6, -1.8];
     botThemes.forEach(([bodyCol, glowCol], idx) => {
-      const bot = this.buildSupercar(bodyCol, glowCol, false);
-      bot.scale.setScalar(0.58);
-      bot.position.set(lanes[idx] ?? 0, 0, -5);
+      const bot = this.buildRealisticRaceCar(bodyCol, glowCol, false);
+      bot.scale.setScalar(0.66);
+      bot.position.set(lanes[idx] ?? 0, 0, -9);
       this.scene.add(bot);
       this.botCars.push(bot);
     });
 
-    // Exhaust / Spark Particle Pool
+    // Exhaust / Tire Smoke Spark Pool
     const sparkGeo = new THREE.BoxGeometry(0.08, 0.08, 0.24);
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 48; i++) {
       const mesh = new THREE.Mesh(
         sparkGeo,
         new THREE.MeshBasicMaterial({
@@ -297,7 +306,7 @@ export class CyberRaceScene {
       });
     }
 
-    // Warp-speed Motion Blur Streaks (subtle perimeter)
+    // Motion Blur Perimeter Streaks
     const pCount = 120;
     const pPos = new Float32Array(pCount * 3);
     this.particleVel = new Float32Array(pCount);
@@ -310,14 +319,16 @@ export class CyberRaceScene {
     }
     const pGeo = new THREE.BufferGeometry();
     pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-    const pMat = new THREE.PointsMaterial({
-      color: 0xe2e8f0,
-      size: 0.14,
-      transparent: true,
-      opacity: 0.45,
-      blending: THREE.AdditiveBlending,
-    });
-    this.speedParticles = new THREE.Points(pGeo, pMat);
+    this.speedParticles = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({
+        color: 0xe2e8f0,
+        size: 0.14,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
     this.scene.add(this.speedParticles);
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -326,7 +337,59 @@ export class CyberRaceScene {
     this.animate();
   }
 
-  private buildSupercar(
+  private buildSpinningWheel(accentColor: number): THREE.Group {
+    const wheelPivot = new THREE.Group();
+
+    const tireMat = new THREE.MeshStandardMaterial({
+      map: this.tireTex,
+      roughness: 0.72,
+      metalness: 0.15,
+    });
+    const tire = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.4, 0.34, 24).rotateZ(Math.PI / 2),
+      tireMat,
+    );
+    wheelPivot.add(tire);
+
+    // Metallic rim & 5 spinning alloy spokes + glowing brake rotor
+    const alloyMat = new THREE.MeshStandardMaterial({
+      color: 0xe2e8f0,
+      metalness: 0.92,
+      roughness: 0.15,
+    });
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.24, 0.035, 8, 20).rotateY(Math.PI / 2),
+      alloyMat,
+    );
+    rimRing.position.x = 0.16;
+    wheelPivot.add(rimRing);
+
+    const rimRingInner = rimRing.clone();
+    rimRingInner.position.x = -0.16;
+    wheelPivot.add(rimRingInner);
+
+    for (let s = 0; s < 5; s++) {
+      const angle = (s / 5) * Math.PI * 2;
+      const spoke = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.44, 0.045),
+        alloyMat,
+      );
+      spoke.rotation.x = angle;
+      wheelPivot.add(spoke);
+    }
+
+    // Glowing brake disc inside hub
+    const brakeGlow = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 0.24, 16).rotateZ(Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: accentColor }),
+    );
+    wheelPivot.add(brakeGlow);
+
+    this.allWheels.push(wheelPivot);
+    return wheelPivot;
+  }
+
+  private buildRealisticRaceCar(
     primaryColor: number,
     accentColor: number,
     isPlayer: boolean,
@@ -335,113 +398,144 @@ export class CyberRaceScene {
 
     const bodyMat = new THREE.MeshStandardMaterial({
       color: primaryColor,
-      metalness: 0.82,
-      roughness: 0.18,
+      metalness: 0.85,
+      roughness: 0.16,
     });
     const carbonMat = new THREE.MeshStandardMaterial({
       color: 0x0b0f17,
       metalness: 0.55,
-      roughness: 0.38,
+      roughness: 0.35,
     });
     const glassMat = new THREE.MeshStandardMaterial({
       color: 0x020617,
-      metalness: 0.95,
-      roughness: 0.08,
+      metalness: 0.96,
+      roughness: 0.06,
     });
     const accentGlowMat = new THREE.MeshBasicMaterial({ color: accentColor });
 
-    // Lower chassis & front splitter
-    const chassis = new THREE.Mesh(
-      new THREE.BoxGeometry(2.04, 0.42, 4.55),
-      bodyMat,
-    );
-    chassis.position.set(0, 0.4, 0);
+    // Sculpted Extrude Side Profile (Aerodynamic Sloped Nose -> Teardrop Canopy -> Diffuser)
+    const sideProfile = new THREE.Shape();
+    sideProfile.moveTo(-2.35, 0.18);
+    sideProfile.lineTo(-2.42, 0.32);
+    sideProfile.quadraticCurveTo(-1.85, 0.56, -1.0, 0.62);
+    sideProfile.quadraticCurveTo(-0.4, 1.02, 0.35, 1.0);
+    sideProfile.lineTo(1.65, 0.72);
+    sideProfile.lineTo(2.38, 0.66);
+    sideProfile.lineTo(2.42, 0.22);
+    sideProfile.lineTo(-2.35, 0.18);
+
+    const chassisGeo = new THREE.ExtrudeGeometry(sideProfile, {
+      depth: 1.88,
+      bevelEnabled: true,
+      bevelThickness: 0.12,
+      bevelSize: 0.1,
+      bevelSegments: 3,
+    });
+    // Rotate so length goes along Z (-Z forward, +Z rear) and center width on X
+    chassisGeo.translate(0, 0, -0.94);
+    chassisGeo.rotateY(-Math.PI / 2);
+    const chassis = new THREE.Mesh(chassisGeo, bodyMat);
     group.add(chassis);
 
-    const splitter = new THREE.Mesh(
-      new THREE.BoxGeometry(2.14, 0.1, 0.6),
-      carbonMat,
-    );
-    splitter.position.set(0, 0.2, -2.25);
-    group.add(splitter);
-
-    // Sculpted Aero Canopy
-    const cabin = new THREE.Mesh(
-      new THREE.BoxGeometry(1.52, 0.4, 2.15),
-      glassMat,
-    );
-    cabin.position.set(0, 0.78, 0.12);
-    group.add(cabin);
-
-    // Center Neon Racing Stripe
-    const hoodStripe = new THREE.Mesh(
-      new THREE.BoxGeometry(0.28, 0.03, 1.85),
-      accentGlowMat,
-    );
-    hoodStripe.position.set(0, 0.62, -1.22);
-    group.add(hoodStripe);
-
-    // Carbon GT Wing & Pylons
-    const wing = new THREE.Mesh(
-      new THREE.BoxGeometry(2.2, 0.08, 0.45),
-      carbonMat,
-    );
-    wing.position.set(0, 1.05, 2.02);
-    group.add(wing);
-
-    for (const sx of [-0.72, 0.72]) {
-      const pylon = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 0.42, 0.26),
+    // Wide Wheel Arch Side Skirts
+    for (const sx of [-1.02, 1.02]) {
+      const skirt = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.22, 4.35),
         carbonMat,
       );
-      pylon.position.set(sx, 0.82, 1.98);
-      group.add(pylon);
+      skirt.position.set(sx, 0.24, 0);
+      group.add(skirt);
     }
 
-    // 4 Wide Performance Tires + Glowing Brake Discs
-    const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 18);
-    wheelGeo.rotateZ(Math.PI / 2);
-    const rimMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.9,
-      roughness: 0.2,
-    });
+    // Front Carbon Aero Splitter
+    const splitter = new THREE.Mesh(
+      new THREE.BoxGeometry(2.26, 0.08, 0.55),
+      carbonMat,
+    );
+    splitter.position.set(0, 0.16, -2.36);
+    group.add(splitter);
+
+    // Smoked Bubble Canopy Cockpit
+    const cabin = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 0.38, 1.75),
+      glassMat,
+    );
+    cabin.position.set(0, 0.86, 0.05);
+    group.add(cabin);
+
+    // Neon Center Racing Stripe
+    const stripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.04, 2.3),
+      accentGlowMat,
+    );
+    stripe.position.set(0, 0.62, -1.25);
+    group.add(stripe);
+
+    // High-Downforce Swan-Neck GT Rear Wing
+    const wing = new THREE.Mesh(
+      new THREE.BoxGeometry(2.38, 0.07, 0.48),
+      carbonMat,
+    );
+    wing.position.set(0, 1.16, 2.12);
+    group.add(wing);
+
+    const wingTipMat = accentGlowMat;
+    for (const sx of [-1.18, 1.18]) {
+      const endplate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.36, 0.56),
+        wingTipMat,
+      );
+      endplate.position.set(sx, 1.14, 2.12);
+      group.add(endplate);
+    }
+    for (const sx of [-0.65, 0.65]) {
+      const strut = new THREE.Mesh(
+        new THREE.BoxGeometry(0.07, 0.48, 0.22),
+        carbonMat,
+      );
+      strut.position.set(sx, 0.88, 2.08);
+      group.add(strut);
+    }
+
+    // 4 Real Spinning Multi-Spoke Wheels + Glowing Calipers
     const wheelCoords: [number, number][] = [
-      [-1.02, -1.36],
-      [1.02, -1.36],
-      [-1.02, 1.38],
-      [1.02, 1.38],
+      [-1.08, -1.45],
+      [1.08, -1.45],
+      [-1.08, 1.42],
+      [1.08, 1.42],
     ];
     for (const [wx, wz] of wheelCoords) {
-      const tire = new THREE.Mesh(wheelGeo, carbonMat);
-      tire.position.set(wx, 0.36, wz);
-      group.add(tire);
-      const rim = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.2, 0.2, 0.3, 10).rotateZ(Math.PI / 2),
-        rimMat,
+      const wGroup = this.buildSpinningWheel(
+        isPlayer ? 0xf97316 : accentColor,
       );
-      rim.position.copy(tire.position);
-      group.add(rim);
+      wGroup.position.set(wx, 0.4, wz);
+      group.add(wGroup);
     }
 
-    // LED Taillight Bar + Exhaust Afterburner Cones
-    const tailMat = new THREE.MeshBasicMaterial({
-      color: isPlayer ? 0xf97316 : 0xf43f5e,
-    });
+    // Glowing LED Taillight Strip + Rear Diffuser
     const tailBar = new THREE.Mesh(
-      new THREE.BoxGeometry(1.88, 0.12, 0.08),
-      tailMat,
+      new THREE.BoxGeometry(1.94, 0.14, 0.1),
+      new THREE.MeshBasicMaterial({
+        color: isPlayer ? 0xf97316 : 0xf43f5e,
+      }),
     );
-    tailBar.position.set(0, 0.52, 2.29);
+    tailBar.position.set(0, 0.55, 2.42);
     group.add(tailBar);
+
+    const diffuser = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 0.18, 0.28),
+      carbonMat,
+    );
+    diffuser.position.set(0, 0.22, 2.38);
+    group.add(diffuser);
 
     // Underglow Aura
     const under = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, 4.1),
+      new THREE.PlaneGeometry(2.1, 4.4),
       new THREE.MeshBasicMaterial({
         color: isPlayer ? 0x38bdf8 : accentColor,
         transparent: true,
-        opacity: isPlayer ? 0.35 : 0.2,
+        opacity: isPlayer ? 0.36 : 0.22,
         side: THREE.DoubleSide,
       }),
     );
@@ -449,19 +543,28 @@ export class CyberRaceScene {
     under.position.y = 0.04;
     group.add(under);
 
+    // Twin Volumetric Nitro Afterburner Exhaust Cones
     if (isPlayer) {
       for (const ex of [-0.46, 0.46]) {
-        const coneGeo = new THREE.ConeGeometry(0.14, 0.9, 10);
-        coneGeo.rotateX(Math.PI / 2);
+        const pipe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.11, 0.11, 0.3, 10).rotateX(Math.PI / 2),
+          carbonMat,
+        );
+        pipe.position.set(ex, 0.32, 2.44);
+        group.add(pipe);
+
+        const coneGeo = new THREE.ConeGeometry(0.16, 1.05, 10).rotateX(
+          Math.PI / 2,
+        );
         const flame = new THREE.Mesh(
           coneGeo,
           new THREE.MeshBasicMaterial({
             color: 0x38bdf8,
             transparent: true,
-            opacity: 0.85,
+            opacity: 0.9,
           }),
         );
-        flame.position.set(ex, 0.32, 2.65);
+        flame.position.set(ex, 0.32, 2.9);
         group.add(flame);
         this.playerFlames.push(flame);
       }
@@ -474,10 +577,8 @@ export class CyberRaceScene {
     const seg = new THREE.Group();
     seg.position.z = zPos;
 
-    // Alternating Neon Pylons + Towers on left & right
     for (const side of [-1, 1]) {
       const col = side === -1 ? 0x0ea5e9 : 0xf97316;
-      // Sleek light pole
       const pole = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 4.4, 0.14),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8 }),
@@ -492,7 +593,6 @@ export class CyberRaceScene {
       beacon.position.set(side * 7.55, 4.35, 0);
       seg.add(beacon);
 
-      // Background skyline building
       const bh = 8 + ((Math.abs(zPos * 19 + side * 7) % 24) | 0);
       const tower = new THREE.Mesh(
         new THREE.BoxGeometry(6.5, bh, 5.2),
@@ -509,11 +609,7 @@ export class CyberRaceScene {
         new THREE.BoxGeometry(0.18, bh * 0.85, 0.25),
         new THREE.MeshBasicMaterial({ color: col }),
       );
-      strip.position.set(
-        tower.position.x - side * 3.28,
-        bh * 0.48,
-        1.2,
-      );
+      strip.position.set(tower.position.x - side * 3.28, bh * 0.48, 1.2);
       seg.add(strip);
     }
 
@@ -545,7 +641,6 @@ export class CyberRaceScene {
     arch.position.set(0, 7.1, 0);
     g.add(arch);
 
-    // Center glowing neon bar
     const neonBar = new THREE.Mesh(
       new THREE.BoxGeometry(12.0, 0.14, 0.7),
       new THREE.MeshBasicMaterial({ color: 0xf97316 }),
@@ -561,16 +656,16 @@ export class CyberRaceScene {
     if (!slot) return;
     slot.life = slot.maxLife;
     slot.mesh.visible = true;
-    const ox = (Math.random() - 0.5) * 0.9;
+    const ox = (Math.random() - 0.5) * 1.1;
     slot.mesh.position.set(
       this.playerCar.position.x + ox,
-      0.22 + Math.random() * 0.18,
-      this.playerCar.position.z + 1.55,
+      0.24 + Math.random() * 0.18,
+      this.playerCar.position.z + 1.85,
     );
     slot.vel.set(
-      (Math.random() - 0.5) * 1.4,
-      0.4 + Math.random() * 1.2,
-      8 + Math.random() * 10,
+      (Math.random() - 0.5) * 1.6,
+      0.4 + Math.random() * 1.3,
+      9 + Math.random() * 12,
     );
   }
 
@@ -598,7 +693,7 @@ export class CyberRaceScene {
     const dt = Math.min((now - this.lastTime) / 1000, 0.05);
     this.lastTime = now;
 
-    const targetSpd = Math.min(28 + this.targetState.wpm * 0.82, 165);
+    const targetSpd = Math.min(28 + this.targetState.wpm * 0.85, 165);
     const boostMult = this.targetState.nitroActive ? 1.38 : 1.0;
     this.currentSpeed = THREE.MathUtils.lerp(
       this.currentSpeed,
@@ -609,19 +704,21 @@ export class CyberRaceScene {
     const dz = this.currentSpeed * dt;
     this.roadScroll += dz * 0.12;
     this.turnAngle += dz * 0.02;
+
     const uTime = this.skyMaterial.uniforms["uTime"];
     if (uTime) uTime.value = now * 0.001;
-    const uSpeed = this.skyMaterial.uniforms["uSpeedRatio"];
-    if (uSpeed) uSpeed.value = this.currentSpeed / 180;
 
-    // Scroll asphalt texture seamlessly
+    // Spin EVERY car wheel & tread realistically based on km/h!
+    const wheelSpin = dz * 2.4;
+    for (const w of this.allWheels) {
+      w.rotation.x -= wheelSpin;
+    }
+
     this.roadTex.offset.y = -this.roadScroll * 0.25;
 
-    // Dynamic winding curve wave
     const curveX = (z: number): number =>
       Math.sin(this.turnAngle + z * 0.028) * 3.8;
 
-    // Recycle side skyline segments & gantries
     for (const seg of this.segments) {
       seg.position.z += dz;
       if (seg.position.z > 12) seg.position.z -= 36 * 7.2;
@@ -633,9 +730,9 @@ export class CyberRaceScene {
       g.position.x = curveX(g.position.z);
     }
 
-    // Player supercar smoothly ahead on track (framed cleanly above visor)
-    const pZ = -0.9;
-    const targetPX = curveX(pZ) + Math.sin(this.turnAngle * 1.4) * 1.1;
+    // Player race car placed FURTHER FORWARD in clear center-lower third above visor!
+    const pZ = -3.8;
+    const targetPX = curveX(pZ) + Math.sin(this.turnAngle * 1.4) * 1.0;
     const prevX = this.playerCar.position.x;
     this.playerCar.position.x = THREE.MathUtils.lerp(prevX, targetPX, 0.14);
     this.playerCar.position.z = pZ;
@@ -651,10 +748,9 @@ export class CyberRaceScene {
       0.16,
     );
 
-    // Exhaust flames + sparks on Nitro / Speed
     const flameScaleZ = this.targetState.nitroActive
-      ? 1.85 + Math.random() * 0.65
-      : 0.4 + (this.currentSpeed / 180) * 0.8;
+      ? 1.9 + Math.random() * 0.65
+      : 0.45 + (this.currentSpeed / 180) * 0.85;
     for (const fl of this.playerFlames) {
       fl.scale.set(
         this.targetState.nitroActive ? 1.3 : 0.85,
@@ -665,24 +761,28 @@ export class CyberRaceScene {
         this.targetState.nitroActive ? 0xf97316 : 0x38bdf8,
       );
     }
-    if (this.currentSpeed > 45 && Math.random() < (this.targetState.nitroActive ? 0.85 : 0.35)) {
+    if (
+      this.currentSpeed > 40 &&
+      Math.random() < (this.targetState.nitroActive ? 0.88 : 0.4)
+    ) {
       this.spawnExhaustSpark();
     }
     for (const sp of this.exhaustPool) {
       if (sp.life <= 0) continue;
       sp.life -= dt;
       sp.mesh.position.addScaledVector(sp.vel, dt);
-      const m = sp.mesh.material as THREE.MeshBasicMaterial;
-      m.opacity = Math.max(0, sp.life / sp.maxLife);
+      (sp.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(
+        0,
+        sp.life / sp.maxLife,
+      );
       if (sp.life <= 0) sp.mesh.visible = false;
     }
 
-    // Bots positioned accurately by real progress delta
     const laneOffsets = [-3.6, 3.6, -1.7];
     this.botCars.forEach((bot, idx) => {
       const botProg = this.targetState.botsProgress[idx] ?? 0;
       const diff = botProg - this.targetState.playerProgress - 0.04;
-      const targetZ = pZ - THREE.MathUtils.clamp(diff * 125, -18, 42);
+      const targetZ = pZ - THREE.MathUtils.clamp(diff * 125, -12, 42);
       bot.position.z = THREE.MathUtils.lerp(bot.position.z, targetZ, 0.08);
       bot.position.x = THREE.MathUtils.lerp(
         bot.position.x,
@@ -691,7 +791,6 @@ export class CyberRaceScene {
       );
     });
 
-    // Warp particles along side walls
     const posAttr = this.speedParticles.geometry.getAttribute(
       "position",
     ) as THREE.BufferAttribute;
@@ -702,20 +801,19 @@ export class CyberRaceScene {
     }
     posAttr.needsUpdate = true;
 
-    // Cinematic Spring-Damper Chase Camera + Speed FOV Surge
     const jitterX =
       (Math.random() - 0.5) * this.targetState.errorJitter * 0.45;
     const jitterY =
       (Math.random() - 0.5) * this.targetState.errorJitter * 0.25;
 
-    const desiredCamX = this.playerCar.position.x * 0.86 + jitterX;
+    const desiredCamX = this.playerCar.position.x * 0.85 + jitterX;
     this.camera.position.x = THREE.MathUtils.lerp(
       this.camera.position.x,
       desiredCamX,
       0.1,
     );
-    this.camera.position.y = 2.32 + jitterY;
-    this.camera.position.z = 5.1;
+    this.camera.position.y = 2.4 + jitterY;
+    this.camera.position.z = 3.5;
     this.camera.rotation.z = THREE.MathUtils.lerp(
       this.camera.rotation.z,
       -steer * 0.2,
@@ -723,12 +821,12 @@ export class CyberRaceScene {
     );
     this.camera.lookAt(
       curveX(-24) * 0.72 + this.playerCar.position.x * 0.28,
-      1.05,
-      -18,
+      0.65,
+      -24,
     );
 
     const desiredFov =
-      60 +
+      58 +
       Math.min(18, (this.currentSpeed / 160) * 14) +
       (this.targetState.nitroActive ? 6 : 0);
     if (Math.abs(this.camera.fov - desiredFov) > 0.1) {
@@ -743,6 +841,7 @@ export class CyberRaceScene {
     window.cancelAnimationFrame(this.animFrameId);
     this.resizeObserver.disconnect();
     this.roadTex.dispose();
+    this.tireTex.dispose();
     this.renderer.dispose();
   }
 }

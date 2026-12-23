@@ -5,10 +5,12 @@ import {
   For,
   JSXElement,
   Show,
+  batch,
   createEffect,
   createMemo,
   createSignal,
   onCleanup,
+  untrack,
 } from "solid-js";
 
 import Ape from "../../../ape";
@@ -151,31 +153,32 @@ export function CertificatesPage(): JSXElement {
 
   const stageDuration = () => (examStage() === 1 ? STAGE_1_SEC : STAGE_2_SEC);
 
-  createEffect(() => {
-    const start = examStartedAt();
-    if (!examActive() || stageIntermission() || start === null) return;
-    const dur = stageDuration();
-    const interval = window.setInterval(() => {
-      const elapsed = Math.floor((Date.now() - start) / 1000);
-      const rem = Math.max(0, dur - elapsed);
-      setSecondsLeft(rem);
-    }, 200);
-    onCleanup(() => window.clearInterval(interval));
-  });
-
-  createEffect(() => {
-    if (
-      examActive() &&
-      !stageIntermission() &&
-      examStartedAt() !== null &&
-      secondsLeft() <= 0
-    ) {
-      if (examStage() === 1) {
+  const onStageTimerExpired = (stageSnapshot: 1 | 2) => {
+    untrack(() => {
+      if (!examActive() || stageIntermission()) return;
+      if (stageSnapshot === 1) {
         completeStage1();
       } else {
         void finishExam();
       }
-    }
+    });
+  };
+
+  createEffect(() => {
+    const start = examStartedAt();
+    if (!examActive() || stageIntermission() || start === null) return;
+    const dur = stageDuration();
+    const stageSnapshot = examStage();
+    const interval = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - start) / 1000);
+      const rem = Math.max(0, dur - elapsed);
+      setSecondsLeft(rem);
+      if (rem <= 0) {
+        window.clearInterval(interval);
+        onStageTimerExpired(stageSnapshot);
+      }
+    }, 200);
+    onCleanup(() => window.clearInterval(interval));
   });
 
   const wordTokens = createMemo(() => tokenizeExamWords(examText()));
@@ -231,17 +234,19 @@ export function CertificatesPage(): JSXElement {
   };
 
   const initStage = (stage: 1 | 2) => {
-    setExamStage(stage);
-    setStageIntermission(false);
-    setExamText(pickExamText(examLang(), stage));
-    setTyped("");
-    setExamStartedAt(null);
-    setSecondsLeft(stage === 1 ? STAGE_1_SEC : STAGE_2_SEC);
-    setTotalKeys(0);
-    setCorrectKeys(0);
-    setErrorKeys(0);
-    setWordsScrollTop(0);
-    setShakeActive(false);
+    batch(() => {
+      setExamStartedAt(null);
+      setSecondsLeft(stage === 1 ? STAGE_1_SEC : STAGE_2_SEC);
+      setExamStage(stage);
+      setStageIntermission(false);
+      setExamText(pickExamText(examLang(), stage));
+      setTyped("");
+      setTotalKeys(0);
+      setCorrectKeys(0);
+      setErrorKeys(0);
+      setWordsScrollTop(0);
+      setShakeActive(false);
+    });
     window.setTimeout(() => {
       if (examInputRef) {
         examInputRef.value = "";
@@ -348,12 +353,9 @@ export function CertificatesPage(): JSXElement {
 
     setTyped(clipped);
 
-    if (clipped.length >= text.length) {
-      if (examStage() === 1) {
-        completeStage1();
-      } else {
-        void finishExam();
-      }
+    // Extend passage seamlessly if candidate nears the end before stage timer expires
+    if (clipped.length >= text.length - 50) {
+      setExamText(`${text} ${pickExamText(examLang(), examStage())}`);
     }
   };
 
