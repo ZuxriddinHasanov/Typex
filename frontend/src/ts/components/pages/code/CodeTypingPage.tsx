@@ -297,6 +297,7 @@ export function CodeTypingPage(): JSXElement {
     setSelectedSnippet(snip);
     resetSession();
     setPhase("typing");
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
 
   const finishSession = (finalDurationMs: number): void => {
