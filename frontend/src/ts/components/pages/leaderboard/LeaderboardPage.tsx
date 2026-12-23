@@ -8,6 +8,7 @@ import {
   getLeaderboardQueryOptions,
   getRankQueryOptions,
 } from "../../../queries/leaderboards";
+import { getConfig } from "../../../config/store";
 import { getActivePage, getUserId, isAuthenticated } from "../../../states/core";
 import {
   getPage,
@@ -517,6 +518,7 @@ export function LeaderboardPage(): JSXElement {
                           const hasCustomPhoto = () =>
                             isRealImageUrl(entry()?.avatar) ||
                             Boolean(entry()?.discordId && entry()?.discordAvatar);
+                          const isDark = () => getConfig.theme !== "typeuz_light";
 
                           return (
                             <Show when={entry()}>
@@ -533,22 +535,29 @@ export function LeaderboardPage(): JSXElement {
                                 class={cn(
                                   "group relative flex flex-col justify-between overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1.5",
                                   orderClass(),
-                                  isFirst()
-                                    ? "md:min-h-[348px] bg-gradient-to-b from-[#1e1b18] via-[#151821] to-[#0e1117] border-2 border-[#ff5a1f] shadow-[0_20px_50px_-15px_rgba(255,90,31,0.45)] z-10"
-                                    : isSecond()
-                                      ? "md:min-h-[306px] bg-gradient-to-b from-[#1c202a] to-[#0f1219] border border-slate-400/45 shadow-lg"
-                                      : "md:min-h-[290px] bg-gradient-to-b from-[#211b17] to-[#101218] border border-amber-500/40 shadow-lg",
+                                  isDark()
+                                    ? isFirst()
+                                      ? "md:min-h-[348px] bg-gradient-to-b from-[#211a16] via-[#151821] to-[#0e1117] border-2 border-[#ff5a1f] shadow-[0_20px_50px_-15px_rgba(255,90,31,0.45)] z-10"
+                                      : isSecond()
+                                        ? "md:min-h-[306px] bg-gradient-to-b from-[#1b1f29] to-[#0f1219] border border-slate-400/45 shadow-lg"
+                                        : "md:min-h-[290px] bg-gradient-to-b from-[#201a16] to-[#101218] border border-amber-500/40 shadow-lg"
+                                    : isFirst()
+                                      ? "md:min-h-[348px] bg-gradient-to-b from-orange-50/90 via-white to-amber-50/50 border-2 border-[#ff5a1f] shadow-[0_18px_42px_-12px_rgba(255,90,31,0.22)] z-10"
+                                      : isSecond()
+                                        ? "md:min-h-[306px] bg-gradient-to-b from-slate-100/90 via-white to-slate-50 border border-slate-300 shadow-md"
+                                        : "md:min-h-[290px] bg-gradient-to-b from-amber-50/85 via-white to-orange-50/40 border border-amber-400/50 shadow-md",
                                 )}
                               >
                                 {/* Radial Top Glow */}
                                 <div
                                   class={cn(
-                                    "pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full blur-2xl opacity-60",
+                                    "pointer-events-none absolute -top-16 left-1/2 h-40 w-56 -translate-x-1/2 rounded-full blur-2xl",
+                                    isDark() ? "opacity-60" : "opacity-40",
                                     isFirst()
                                       ? "bg-[#ff5a1f]/35"
                                       : isSecond()
-                                        ? "bg-slate-300/15"
-                                        : "bg-amber-500/20",
+                                        ? "bg-slate-400/20"
+                                        : "bg-amber-500/25",
                                   )}
                                 ></div>
 
@@ -559,8 +568,8 @@ export function LeaderboardPage(): JSXElement {
                                     isFirst()
                                       ? "bg-gradient-to-r from-amber-400 via-[#ff5a1f] to-amber-400"
                                       : isSecond()
-                                        ? "bg-gradient-to-r from-slate-500 via-slate-200 to-slate-500"
-                                        : "bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700",
+                                        ? "bg-gradient-to-r from-slate-400 via-slate-200 to-slate-400"
+                                        : "bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600",
                                   )}
                                 ></div>
 
@@ -572,10 +581,14 @@ export function LeaderboardPage(): JSXElement {
                                       class={cn(
                                         "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black tracking-wider uppercase",
                                         isFirst()
-                                          ? "bg-[#ff5a1f] text-white shadow-sm shadow-[#ff5a1f]/40"
+                                          ? "bg-[#ff5a1f] text-white shadow-sm shadow-[#ff5a1f]/35"
                                           : isSecond()
-                                            ? "bg-slate-300/15 text-slate-200 border border-slate-300/25"
-                                            : "bg-amber-500/15 text-amber-300 border border-amber-500/25",
+                                            ? isDark()
+                                              ? "bg-slate-300/15 text-slate-200 border border-slate-300/25"
+                                              : "bg-slate-200/80 text-slate-700 border border-slate-300"
+                                            : isDark()
+                                              ? "bg-amber-500/15 text-amber-300 border border-amber-500/25"
+                                              : "bg-amber-100 text-amber-800 border border-amber-300",
                                       )}
                                     >
                                       <i
@@ -591,7 +604,14 @@ export function LeaderboardPage(): JSXElement {
                                       <span>#{pos + 1} · {tierLabel()}</span>
                                     </span>
 
-                                    <span class="rounded-lg bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-slate-200">
+                                    <span
+                                      class={cn(
+                                        "rounded-lg px-2.5 py-0.5 font-mono text-[11px] font-extrabold",
+                                        isDark()
+                                          ? "bg-white/10 text-slate-200"
+                                          : "bg-slate-900/5 text-slate-700 border border-slate-200",
+                                      )}
+                                    >
                                       Lv {levelNum()}
                                     </span>
                                   </div>
@@ -601,10 +621,14 @@ export function LeaderboardPage(): JSXElement {
                                     class={cn(
                                       "relative mb-3 flex items-center justify-center overflow-hidden rounded-full ring-4 transition-transform duration-300 group-hover:scale-105",
                                       isFirst()
-                                        ? "h-24 w-24 ring-[#ff5a1f] shadow-[0_0_25px_rgba(255,90,31,0.4)]"
+                                        ? "h-24 w-24 ring-[#ff5a1f] shadow-[0_0_25px_rgba(255,90,31,0.3)]"
                                         : isSecond()
-                                          ? "h-20 w-20 ring-slate-300/70"
-                                          : "h-20 w-20 ring-amber-400/70",
+                                          ? isDark()
+                                            ? "h-20 w-20 ring-slate-300/70"
+                                            : "h-20 w-20 ring-slate-300"
+                                          : isDark()
+                                            ? "h-20 w-20 ring-amber-400/70"
+                                            : "h-20 w-20 ring-amber-400",
                                     )}
                                   >
                                     <Show
@@ -635,7 +659,8 @@ export function LeaderboardPage(): JSXElement {
                                   {/* Player Name */}
                                   <div
                                     class={cn(
-                                      "max-w-full truncate font-black text-white transition-colors group-hover:text-[#ff7b47]",
+                                      "max-w-full truncate font-black transition-colors group-hover:text-[#ff5a1f]",
+                                      isDark() ? "text-white" : "text-slate-900",
                                       isFirst() ? "text-xl" : "text-lg",
                                     )}
                                   >
@@ -650,13 +675,22 @@ export function LeaderboardPage(): JSXElement {
                                         isFirst()
                                           ? "text-4xl sm:text-[44px] text-[#ff5a1f]"
                                           : isSecond()
-                                            ? "text-3xl sm:text-4xl text-slate-100"
-                                            : "text-3xl sm:text-4xl text-amber-300",
+                                            ? isDark()
+                                              ? "text-3xl sm:text-4xl text-slate-100"
+                                              : "text-3xl sm:text-4xl text-slate-800"
+                                            : isDark()
+                                              ? "text-3xl sm:text-4xl text-amber-300"
+                                              : "text-3xl sm:text-4xl text-amber-700",
                                       )}
                                     >
                                       {scoreMain()}
                                     </span>
-                                    <span class="text-xs font-extrabold text-slate-400 uppercase">
+                                    <span
+                                      class={cn(
+                                        "text-xs font-extrabold uppercase",
+                                        isDark() ? "text-slate-400" : "text-slate-500",
+                                      )}
+                                    >
                                       {scoreUnit()}
                                     </span>
                                   </div>
@@ -664,12 +698,26 @@ export function LeaderboardPage(): JSXElement {
                                   {/* Clean Metadata Chips */}
                                   <div class="mt-3 flex flex-wrap items-center justify-center gap-1.5">
                                     <Show when={accDisplay()}>
-                                      <span class="rounded-lg bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                                      <span
+                                        class={cn(
+                                          "rounded-lg border px-2.5 py-0.5 font-mono text-[11px] font-bold",
+                                          isDark()
+                                            ? "bg-emerald-500/15 border-emerald-400/25 text-emerald-300"
+                                            : "bg-emerald-50 border-emerald-200 text-emerald-700",
+                                        )}
+                                      >
                                         {accDisplay()}
                                       </span>
                                     </Show>
                                     <Show when={badgeText()}>
-                                      <span class="rounded-lg bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-bold text-slate-300">
+                                      <span
+                                        class={cn(
+                                          "rounded-lg px-2.5 py-0.5 font-mono text-[11px] font-bold",
+                                          isDark()
+                                            ? "bg-white/10 text-slate-300"
+                                            : "bg-slate-100 text-slate-600 border border-slate-200",
+                                        )}
+                                      >
                                         {badgeText()}
                                       </span>
                                     </Show>
@@ -680,11 +728,17 @@ export function LeaderboardPage(): JSXElement {
                                 <div
                                   class={cn(
                                     "flex items-center justify-between border-t px-5 py-2.5 text-[11px] font-black tracking-widest uppercase",
-                                    isFirst()
-                                      ? "border-[#ff5a1f]/30 bg-[#ff5a1f]/15 text-[#ff7b47]"
-                                      : isSecond()
-                                        ? "border-white/10 bg-white/[0.04] text-slate-300"
-                                        : "border-white/10 bg-amber-500/[0.06] text-amber-300",
+                                    isDark()
+                                      ? isFirst()
+                                        ? "border-[#ff5a1f]/30 bg-[#ff5a1f]/15 text-[#ff7b47]"
+                                        : isSecond()
+                                          ? "border-white/10 bg-white/[0.04] text-slate-300"
+                                          : "border-white/10 bg-amber-500/[0.06] text-amber-300"
+                                      : isFirst()
+                                        ? "border-[#ff5a1f]/20 bg-orange-100/70 text-[#d9480f]"
+                                        : isSecond()
+                                          ? "border-slate-200 bg-slate-100/80 text-slate-700"
+                                          : "border-amber-200 bg-amber-100/60 text-amber-800",
                                   )}
                                 >
                                   <span>{pos + 1}-O&apos;RIN</span>
