@@ -633,8 +633,8 @@ export class CyberRaceScene {
       g.position.x = curveX(g.position.z);
     }
 
-    // Player supercar smoothly ahead on track
-    const pZ = 1.0;
+    // Player supercar smoothly ahead on track (framed cleanly above visor)
+    const pZ = -0.9;
     const targetPX = curveX(pZ) + Math.sin(this.turnAngle * 1.4) * 1.1;
     const prevX = this.playerCar.position.x;
     this.playerCar.position.x = THREE.MathUtils.lerp(prevX, targetPX, 0.14);

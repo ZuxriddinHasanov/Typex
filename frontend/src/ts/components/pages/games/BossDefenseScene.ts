@@ -768,7 +768,7 @@ export class BossDefenseScene {
       s.group.rotation.z = -(evasiveX - s.group.position.x) * 0.35;
     });
 
-    // Player Starfighter smooth banking track toward locked enemy
+    // Player Starfighter smooth banking track cleanly above bottom visor
     const targetObj = this.enemyShips[this.targetEnemyIdx];
     const desiredPX = targetObj?.alive
       ? targetObj.group.position.x * 0.42
@@ -776,8 +776,8 @@ export class BossDefenseScene {
     const prevPX = this.playerShip.position.x;
     this.playerShip.position.x = THREE.MathUtils.lerp(prevPX, desiredPX, 0.08);
     this.playerRecoilZ = THREE.MathUtils.lerp(this.playerRecoilZ, 0, 0.22);
-    this.playerShip.position.z = 3.3 + this.playerRecoilZ;
-    this.playerShip.position.y = -0.68 + Math.sin(t * 2.8) * 0.08;
+    this.playerShip.position.z = 2.0 + this.playerRecoilZ;
+    this.playerShip.position.y = -0.05 + Math.sin(t * 2.8) * 0.08;
     const bank = this.playerShip.position.x - prevPX;
     this.playerShip.rotation.z = THREE.MathUtils.lerp(
       this.playerShip.rotation.z,

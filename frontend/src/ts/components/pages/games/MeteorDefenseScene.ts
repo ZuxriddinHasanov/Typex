@@ -116,8 +116,8 @@ export class MeteorDefenseScene {
     this.scene.fog = new THREE.FogExp2(0x040714, 0.015);
 
     this.camera = new THREE.PerspectiveCamera(54, width / height, 0.1, 260);
-    this.camera.position.set(0, 1.85, 16.2);
-    this.camera.lookAt(0, 0.4, 0);
+    this.camera.position.set(0, 2.2, 17.5);
+    this.camera.lookAt(0, 0.9, 0);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -517,10 +517,10 @@ export class MeteorDefenseScene {
     );
     grp.add(core);
 
-    const startX = (Math.random() - 0.5) * 12.5;
-    const targetX = (Math.random() - 0.5) * 6.5;
-    const startY = 8.4;
-    const startZ = -1.8 + Math.random() * 2.2;
+    const startX = (Math.random() - 0.5) * 11.5;
+    const targetX = (Math.random() - 0.5) * 6.0;
+    const startY = 6.2;
+    const startZ = -1.6 + Math.random() * 2.0;
     grp.position.set(startX, startY, startZ);
 
     const dir = new THREE.Vector3(targetX - startX, -3.2 - startY, -startZ)
@@ -822,8 +822,9 @@ export class MeteorDefenseScene {
     this.screenShake = Math.max(0, this.screenShake - dt * 2.5);
     this.camera.position.x = (Math.random() - 0.5) * this.screenShake * 0.65;
     this.camera.position.y =
-      1.85 + (Math.random() - 0.5) * this.screenShake * 0.45;
-    this.camera.lookAt(0, 0.35, 0);
+      2.2 + (Math.random() - 0.5) * this.screenShake * 0.45;
+    this.camera.position.z = 17.5;
+    this.camera.lookAt(0, 0.9, 0);
 
     this.composer.render();
   };

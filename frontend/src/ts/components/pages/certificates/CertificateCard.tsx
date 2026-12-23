@@ -662,9 +662,9 @@ export function CertificateCard(props: { cert: CertificateInfo }): JSXElement {
         <polygon points="0,178 38,148 38,184 0,214" fill="#f97316" />
 
         {/* Bottom-Right Geometric Ribbon */}
-        <polygon points="1000,707 780,707 1000,555" fill="#111827" />
-        <polygon points="915,707 802,707 1000,572 1000,645" fill="#f97316" />
-        <polygon points="1000,538 960,568 960,533 1000,503" fill="#f97316" />
+        <polygon points="1000,707 840,707 1000,600" fill="#111827" />
+        <polygon points="935,707 856,707 1000,612 1000,664" fill="#f97316" />
+        <polygon points="1000,582 968,606 968,576 1000,552" fill="#f97316" />
 
         {/* Hairline Frame */}
         <rect

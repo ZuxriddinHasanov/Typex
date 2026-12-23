@@ -1011,8 +1011,16 @@ export function CertificatesPage(): JSXElement {
                 </Show>
               </div>
 
-              {/* Clean 3-Line Gliding Word Window (Zero Wrapping Breaks Inside Words) */}
-              <div class="relative h-[8.4rem] w-full overflow-hidden sm:h-[9.8rem]">
+              {/* Clean 3-Line Gliding Word Window (Zero Clipped Letters at Bottom) */}
+              <div
+                class="relative h-[8.5rem] w-full overflow-hidden sm:h-[9.5rem]"
+                style={{
+                  "mask-image":
+                    "linear-gradient(to bottom, black 78%, transparent 100%)",
+                  "-webkit-mask-image":
+                    "linear-gradient(to bottom, black 78%, transparent 100%)",
+                }}
+              >
                 <div
                   ref={(el) => {
                     wordsInnerRef = el;
